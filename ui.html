@@ -1369,7 +1369,21 @@ async function saveExam(){
 // gravar e barra de progresso. So le o status que o poll ja busca;
 // nao bloqueia cliques nem congela timers.
 let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
+// v0.10.1: Dynamis rodando com cabo/derivacao solta nao mostra o
+// aviso grande central de "Reconectando aparelho" (nem na contagem
+// do reset curto, nem no fallback fechar/reabrir): o aviso fica so
+// no rodape, ao lado da FC estimada. A recuperacao curta da v0.10.0
+// continua igual; detectar/calibrar e erro de aparelho nao encontrado
+// continuam com o aviso grande.
+function dynamisLooseRecovery(st){
+  return st.device==='dynamis'&&(st.loose||
+    (st.loose_leads&&st.loose_leads.length>0)||
+    st.dynamis_recovery_stage>0||st.dynamis_short_resetting||
+    st.dynamis_short_reset_evaluating);
+}
 function deviceNoticeFor(st){
+  if(dynamisLooseRecovery(st)&&(st.state==='rodando'||st.state==='conectando'))
+    return null; // cabo solto no Dynamis: aviso so no rodape, ao lado da FC
   const msg=st.message||'';
   const name=st.device_name||deviceName(currentDevice);
   const port=st.port?' · '+st.port:'';
@@ -1418,6 +1432,12 @@ function deviceNoticeFor(st){
 }
 function updateDeviceNotice(st){
   const box=$('deviceNotice');
+  if(dynamisLooseRecovery(st)&&(st.state==='rodando'||st.state==='conectando')){
+    // sem cartao central e sem "pronto" ao recuperar do cabo solto
+    noticeWasBusy=false;noticeReadyUntil=0;noticeSettleTotal=0;
+    box.classList.add('hidden');
+    return;
+  }
   const n=deviceNoticeFor(st);
   if(n){
     noticeWasBusy=true;noticeReadyUntil=0;
@@ -1635,6 +1655,8 @@ async function livePollLoop(){
           ' · FC estimada: '+(st.heart_rate?st.heart_rate.toFixed(0)+' bpm':'—')+
           (liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
             :(loose?' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)':''))+
+          (loose&&st.device==='dynamis'&&(st.dynamis_short_resetting||st.dynamis_short_reset_evaluating)
+            ?' · tentando recuperar sem fechar a porta'+(st.dynamis_recovery_stage?' (tentativa '+st.dynamis_recovery_stage+')':''):'')+
           (loose&&st.loose_confirmed===false?' · voltando a ler, conferindo o sinal…':'')+
           (loose&&st.auto_reconnect_enabled&&st.auto_reconnect_in_seconds>=0
             ?' · Reconectando automaticamente em '+st.auto_reconnect_in_seconds+' s'+
@@ -1649,7 +1671,14 @@ async function livePollLoop(){
             ?' Tentando de novo sozinho em '+st.retry_in_seconds+' s (tentativa '+(st.retry_attempt+1)+'). Para interromper as tentativas, clique em Parar.'
             :'');
       }else if(st.message){
-        $('liveStatus').textContent=st.message;
+        // fallback do Dynamis por cabo solto: o aviso fica neste
+        // rodape, ao lado da FC, sem cartao central
+        $('liveStatus').textContent=st.message+
+          (dynamisLooseRecovery(st)
+            ?' · FC estimada: —'+
+              (liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
+                :' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)')
+            :'');
       }
       updateDeviceNotice(st);
       updateHeartRate(st);

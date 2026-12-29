@@ -29,7 +29,17 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.0 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.1 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.10.1: cabo solto no Dynamis sem aviso grande
+
+Com o Dynamis rodando e cabo/derivação solta, não aparece mais o
+cartão central de "Reconectando aparelho…" — nem na contagem do
+reset curto, nem no fallback fechar/reabrir a porta (diagnóstico
+de 29/12/2026). O aviso fica só no rodapé, ao lado da FC
+estimada: derivação solta e tentativa de recuperação. A
+recuperação curta da v0.10.0 continua igual; detectar, calibrar
+e aparelho não encontrado continuam com o aviso grande.
 
 ## Ajuste da v0.10.0: reset curto do Dynamis repetido, sem fechar a porta cedo
 
@@ -194,7 +204,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.0, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.1, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

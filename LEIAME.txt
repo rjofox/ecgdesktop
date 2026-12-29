@@ -1,4 +1,4 @@
-ECG Desktop v0.10.0 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.1 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,6 +6,13 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+AJUSTE DA v0.10.1: CABO SOLTO NO DYNAMIS SEM AVISO GRANDE
+Com o Dynamis rodando e cabo/derivacao solta, nao aparece mais o
+aviso grande no meio da tela de "Reconectando aparelho" (nem na
+contagem, nem ao fechar/reabrir a porta). O aviso fica so no
+rodape, ao lado da FC estimada: derivacao solta e a tentativa de
+recuperacao. A recuperacao curta continua igual a v0.10.0.
 
 AJUSTE DA v0.10.0: RESET CURTO DO DYNAMIS REPETIDO
 O relatorio de diagnostico mostrou: o reset curto unico disparava

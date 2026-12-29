@@ -35,8 +35,8 @@ func esperaResetTerminar(t *testing.T, c *dynCapture, fake *fakeDynSerial, escri
 }
 
 func TestResetCurtoRepeteComPausasCrescentesAntesDoFallback(t *testing.T) {
-	if appVersion != "0.10.0" {
-		t.Errorf("appVersion = %q, quer 0.10.0", appVersion)
+	if appVersion != "0.10.1" {
+		t.Errorf("appVersion = %q, quer 0.10.1", appVersion)
 	}
 	esperado := []time.Duration{500 * time.Millisecond, time.Second, 2 * time.Second}
 	if len(dynShortResetPauses) != len(esperado) {
