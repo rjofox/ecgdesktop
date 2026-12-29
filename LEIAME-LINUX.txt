@@ -172,3 +172,13 @@ Sem aparelho conectado, o exame fica travado no site tambem.
 Na primeira vez o navegador pode pedir permissao de rede local:
 permitir e recarregar a pagina. Detalhes tecnicos em
 INTEGRACAO-PLATAFORMA.txt.
+
+ATUALIZAR O SERVICO (versao nova)
+---------------------------------
+Baixou um pacote novo e o site diz "servico de conexao nao
+encontrado"? Provavelmente o servico antigo continua rodando.
+Rode "./atualizar-servico-ecg.sh" deste pacote: ele encerra
+somente o servico antigo (ECGPiloto) e sobe o novo em segundo
+plano. Nas proximas versoes, abrir o executavel novo ja
+substitui o antigo sozinho (gravando exame, ele espera
+terminar). No uso normal continua sem botao desligar/sair.

@@ -131,3 +131,12 @@ Sem aparelho conectado, o exame fica travado no site tambem.
 Na primeira vez o navegador pode pedir permissao de rede local:
 permitir e recarregar a pagina. Detalhes tecnicos em
 INTEGRACAO-PLATAFORMA.txt.
+
+ATUALIZACAO DO SERVICO
+----------------------
+Se o site disser "servico de conexao nao encontrado" depois de
+baixar pacote novo, rode o atualizador do pacote
+(Atualizar-Servico-ECG.bat no Windows, ./atualizar-servico-ecg.sh
+no Linux): ele encerra somente o servico antigo e sobe o novo
+em segundo plano. Nas proximas versoes, abrir o executavel novo
+ja substitui o antigo sozinho.

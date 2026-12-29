@@ -319,6 +319,7 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
+	mux.HandleFunc("/api/piloto-substituir", s.handlePilotoSubstituir)
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
 	mux.HandleFunc("/api/piloto-fechou", s.handlePilotoClosed)
 	mux.HandleFunc("/api/suporte/reiniciar-conexao", s.handlePilotoReiniciarConexao)

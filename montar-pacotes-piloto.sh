@@ -41,25 +41,29 @@ rm -rf "$TMP/win" "$TMP/lin" "$TMP/win-simples" "$TMP/lin-simples"
 mkdir -p "$TMP/win/Drivers-Windows" "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Drivers-Linux" \
   "$TMP/win-simples" "$TMP/lin-simples/ECG-Piloto-Linux"
 
-cp ECGPiloto.exe LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
+cp ECGPiloto.exe Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
 cp Abrir-site-ECG.url "$TMP/win/Abrir site ECG.url"
 cp Coletar-Drivers-ECG.bat Instalar-Drivers-ECG.bat LEIAME-DRIVERS.txt \
   "$TMP/win/Drivers-Windows/"
-cp "$TMP/ECGPiloto.exe" LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
+cp "$TMP/ECGPiloto.exe" Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
 cp Abrir-site-ECG.url "$TMP/win-simples/Abrir site ECG.url"
 
 cp ECGPiloto-linux "$TMP/lin/ECG-Piloto-Linux-com-Drivers/ECGPiloto"
+cp atualizar-servico-ecg.sh "$TMP/lin/ECG-Piloto-Linux-com-Drivers/"
 cp LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
   "$TMP/lin/ECG-Piloto-Linux-com-Drivers/"
 cp Abrir-site-ECG.desktop "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Abrir site ECG.desktop"
 cp 99-ecg-piloto.rules LEIAME-DRIVERS-LINUX.txt \
   "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Drivers-Linux/"
 cp "$TMP/ECGPiloto-linux" "$TMP/lin-simples/ECG-Piloto-Linux/ECGPiloto"
+cp atualizar-servico-ecg.sh "$TMP/lin-simples/ECG-Piloto-Linux/"
 cp LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
   "$TMP/lin-simples/ECG-Piloto-Linux/"
 cp Abrir-site-ECG.desktop "$TMP/lin-simples/ECG-Piloto-Linux/Abrir site ECG.desktop"
 chmod +x "$TMP/lin/ECG-Piloto-Linux-com-Drivers/ECGPiloto" \
-  "$TMP/lin-simples/ECG-Piloto-Linux/ECGPiloto"
+  "$TMP/lin/ECG-Piloto-Linux-com-Drivers/atualizar-servico-ecg.sh" \
+  "$TMP/lin-simples/ECG-Piloto-Linux/ECGPiloto" \
+  "$TMP/lin-simples/ECG-Piloto-Linux/atualizar-servico-ecg.sh"
 
 rm -f ECG-Piloto-Windows-com-Drivers.zip ECG-Piloto-Linux-com-Drivers.tar.gz \
   ECG-Piloto-Simplificado.zip ECG-Piloto-Linux.tar.gz

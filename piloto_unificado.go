@@ -136,6 +136,14 @@ func pilotoUnifiedListen(port int) (net.Listener, string, error) {
 			ports = append(ports, p)
 		}
 	}
+	// servico nosso ja rodando: mesma versao nao duplica; versao
+	// diferente e substituida automaticamente (gravando, recusa e
+	// nada e encerrado). Versao antiga sem endpoint de substituicao
+	// so sai pelo atualizador do pacote; aqui sobe na porta livre
+	// seguinte sem matar processo de ninguem.
+	if pilotoReplaceOlderInstances(ports) {
+		return nil, fmt.Sprintf("http://127.0.0.1:%d/", ports[0]), nil
+	}
 	var lastErr error
 	for _, p := range ports {
 		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
@@ -143,9 +151,6 @@ func pilotoUnifiedListen(port int) (net.Listener, string, error) {
 			return ln, "", nil
 		}
 		lastErr = err
-		if pilotoInstanceRunning(p) {
-			return nil, fmt.Sprintf("http://127.0.0.1:%d/", p), nil
-		}
 	}
 	return nil, "", lastErr
 }
@@ -316,7 +321,8 @@ func pilotoUnifiedAgent(ctx context.Context, opts pilotoUnifiedOptions, server *
 
 func (s *pilotoServer) handlePilotoPing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
-		"app": "ecg-piloto", "version": appVersion, "unified": s.unified})
+		"app": "ecg-piloto", "version": appVersion,
+		"build": pilotoBuild, "unified": s.unified})
 }
 
 func (s *pilotoServer) recordingExamLocked() bool {

@@ -70,6 +70,15 @@ var suporteAtalhoSiteWindows []byte
 //go:embed Abrir-site-ECG.desktop
 var suporteAtalhoSiteLinux []byte
 
+// atualizador: encerra so o servico antigo nosso e sobe o novo
+// em segundo plano (versoes antigas sem substituicao automatica)
+//
+//go:embed Atualizar-Servico-ECG.bat
+var suporteAtualizadorWindows []byte
+
+//go:embed atualizar-servico-ecg.sh
+var suporteAtualizadorLinux []byte
+
 // copias do programa de cada sistema, so na montagem final
 //
 //go:embed all:pacote-completo
@@ -130,6 +139,7 @@ func suporteBinario(sistema string) ([]byte, error) {
 func suportePacoteCompletoWindowsComExe(exe []byte) []suporteArquivo {
 	return []suporteArquivo{
 		{nome: "ECGPiloto.exe", conteudo: exe, modo: 0755},
+		{nome: "Atualizar-Servico-ECG.bat", conteudo: suporteAtualizadorWindows},
 		{nome: "Abrir site ECG.url", conteudo: suporteAtalhoSiteWindows},
 		{nome: "LEIAME-PILOTO.txt", conteudo: suporteLeiamePiloto},
 		{nome: "APRESENTACAO.txt", conteudo: pilotoApresentacaoTxt},
@@ -144,6 +154,7 @@ func suportePacoteCompletoLinuxComExe(exe []byte) []suporteArquivo {
 	raiz := "ECG-Piloto-Linux-com-Drivers/"
 	return []suporteArquivo{
 		{nome: raiz + "ECGPiloto", conteudo: exe, modo: 0755},
+		{nome: raiz + "atualizar-servico-ecg.sh", conteudo: suporteAtualizadorLinux, modo: 0755},
 		{nome: raiz + "Abrir site ECG.desktop", conteudo: suporteAtalhoSiteLinux},
 		{nome: raiz + "LEIAME-LINUX.txt", conteudo: suporteLeiameLinux},
 		{nome: raiz + "APRESENTACAO.txt", conteudo: pilotoApresentacaoTxt},
