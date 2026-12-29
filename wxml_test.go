@@ -127,6 +127,8 @@ func TestSaveExamFormats(t *testing.T) {
 		{examFormatEcgpack, []string{".ecgpack"}},
 		{examFormatWXML, []string{".WXML"}},
 		{examFormatBoth, []string{".ecgpack", ".WXML"}},
+		{examFormatFWC, []string{".FWC"}},
+		{examFormatBothFWC, []string{".ecgpack", ".FWC"}},
 		{"", []string{".ecgpack"}}, // padrao
 	} {
 		cfg.ExamFormat = tc.format
@@ -151,11 +153,11 @@ func TestSaveExamFormats(t *testing.T) {
 		// mesmo numeral nos dois formatos
 		if len(files) == 2 {
 			a := strings.TrimSuffix(files[0]["name"].(string), ".ecgpack")
-			b := strings.TrimSuffix(files[1]["name"].(string), ".WXML")
+			b := strings.TrimSuffix(strings.TrimSuffix(files[1]["name"].(string), ".WXML"), ".FWC")
 			if a != b {
 				t.Errorf("numeral diferente: %q x %q", a, b)
 			}
-			if resp["wxml_name"] != files[1]["name"] {
+			if tc.format == examFormatBoth && resp["wxml_name"] != files[1]["name"] {
 				t.Errorf("wxml_name nao aponta para o .WXML")
 			}
 		}
@@ -187,7 +189,7 @@ func TestExamFormatConfigAndUI(t *testing.T) {
 			t.Errorf("piloto.html sem %q", want)
 		}
 	}
-	if appVersion != "0.10.5" {
-		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
+	if appVersion != "0.10.7" {
+		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
 	}
 }

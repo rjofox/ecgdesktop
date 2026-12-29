@@ -3,7 +3,7 @@
 Programa de computador que captura ECG direto de quatro
 aparelhos (Dynamis, WinCardio v5, Micromed v6 e Rev 2), sem o
 programa do fabricante: tela ao vivo das 12 derivações, gravar
-registro de 10 s, salvar em `.ecgpack`, `.WXML` ou os dois, imprimir em PDF e
+registro de 10 s, salvar em `.ecgpack`, `.WXML`, `.FWC` antigo ou combinações, imprimir em PDF e
 enviar para uma API configurada. Também inclui um serviço
 local que liga um site ao aparelho.
 
@@ -29,7 +29,49 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.5 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.7 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Correção da v0.10.7: número de registros do `.FWC` no offset certo
+
+O `.FWC` de teste da v0.10.6 deu "Stream read error" no
+WinCardio 6.0.1.1. Comparando byte a byte esse arquivo
+(53.591 bytes, 1 registro) com 3 `.FWC` reais (~159.880
+bytes, 3 registros cada), a estrutura é idêntica
+(cabeçalho, registro 12×2200 `int16` com `int32` 26400
+antes, nota length-prefixed após cada registro, tail de
+registro de 175 bytes entre registros e tail final de 149
+bytes) — a única diferença estrutural era o número de
+registros: nos reais ele fica no `int32` em `post+78`
+(`post` = bloco de 394 bytes após o nome, ou seja
+`samplecount-316`), com o byte `post+77` zerado. A v0.10.6
+escrevia em `post+77`, o que zerava o `int32` em `post+78`.
+Corrigido para o offset 78 (byte 77 garantido zero), FC do
+primeiro registro conferida em `post+223` como nos reais, e
+a nota após cada registro agora vai em RTF simples no mesmo
+invólucro length-prefixed dos reais, sem copiar dado de
+arquivo real e sem inventar assinatura. Teste de regressão
+asserta `int32` em `post+78` igual ao número de registros,
+byte 77 zero e o tamanho esperado com 1 registro.
+`FWC-antigo-para-teste.FWC` foi regenerado sintético, sem
+paciente real. Abertura no WinCardio original ainda precisa
+ser confirmada em teste com o arquivo corrigido.
+
+## Novidade da v0.10.6: formato antigo `.FWC` (WinCardio v5)
+
+Análise de `.FWC` original: binário sem texto `Security` e sem
+campo de assinatura aparente. Estrutura repetida em 3 arquivos
+reais: cabeçalho com strings com comprimento, registros de
+12 derivações × 2200 amostras `int16` a 300 Hz (7,33 s), nota
+após cada registro e metadados no fim. As diferenças entre os
+reais ficaram em identificadores, datas, horários, FC, número
+de registros e nota — nenhum bloco aleatório/de assinatura.
+**Configuração → Formato do exame** ganhou **só `.FWC` antigo**
+e **`.ecgpack` + `.FWC`** (executável e web; gerador em
+`fwc.go`), com identificadores neutros, sem copiar dado de
+arquivo real e sem inventar assinatura. Limite: o `.FWC`
+guarda 7,33 s a 300 Hz como o original; o `.ecgpack` continua
+padrão e guarda os 10 s inteiros. Abertura no WinCardio
+original ainda precisa ser confirmada em teste.
 
 ## Conclusão da v0.10.5: `.WXML` gerado não abre no WinCardio original
 
@@ -302,7 +344,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.5, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.7, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

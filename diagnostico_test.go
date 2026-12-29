@@ -16,8 +16,8 @@ import (
 // recuperacao curta do Dynamis no aparelho real.
 
 func TestDiagnosticoUI(t *testing.T) {
-	if appVersion != "0.10.5" {
-		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
+	if appVersion != "0.10.7" {
+		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
 	}
 	html := string(uiHTML)
 	for _, trecho := range []string{
@@ -173,7 +173,7 @@ func TestCapturaDiagnosticoGeraRelatorio(t *testing.T) {
 	}
 	rel := string(data)
 	for _, trecho := range []string{
-		"Relatorio de diagnostico", "versao do programa: 0.10.5",
+		"Relatorio de diagnostico", "versao do programa: 0.10.7",
 		"RESUMO", "etapa 1/2 (reset curto", "etapa 2/2",
 		"ESTADO NO INICIO DA CAPTURA", "ESTADO NO FIM DA CAPTURA",
 		"aparelho=dynamis", "porta=COM9", "flags=0x6D", "saturadas=[V1]",

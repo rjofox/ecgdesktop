@@ -12,7 +12,7 @@
    25 mm/s, 10 mm/mV); salva **só o registro escolhido** no
    seletor, como `NomeDoPaciente_N_AAAA-MM-DD` no formato
    escolhido em **Configuração → Formato do exame**:
-   `.ecgpack` (padrão), `.WXML` ou os dois (mesmo numeral).
+   `.ecgpack` (padrão), `.WXML`, `.FWC` antigo ou combinações (mesmo numeral).
 5. Imprimir gera PDF de uma folha A4 paisagem.
 
 ## Diagnóstico (`diagnostico.go`)
@@ -25,6 +25,29 @@ Downloads com resumo, estado no início/fim e linhas de 1 em 1 s +
 eventos (etapas da recuperação do Dynamis, flags, saturação,
 plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
 senha, chave/token ou serial.
+
+## Formato antigo `.FWC` (`fwc.go`, v0.10.6, corrigido na v0.10.7)
+
+Binário do WinCardio v5 sem texto `Security` e sem campo de
+assinatura aparente, estrutura repetida em 3 arquivos reais:
+12 derivações × 2200 amostras `int16` a 300 Hz (7,33 s), nota
+após cada registro e metadados no fim. Opções só `.FWC` e
+`.ecgpack` + `.FWC` em **Configuração → Formato do exame**
+(executável e web), identificadores neutros, sem copiar dado
+real nem inventar assinatura. Guarda 7,33 s como o original;
+`.ecgpack` continua padrão com os 10 s. Abertura no WinCardio
+original ainda precisa de confirmação em teste.
+
+**Correção da v0.10.7:** o `.FWC` da v0.10.6 deu "Stream read
+error" no WinCardio 6.0.1.1. Na comparação byte a byte com 3
+`.FWC` reais, a única diferença estrutural era o número de
+registros: `int32` em `post+78` (`post` = bloco de 394 bytes
+após o nome, `samplecount-316`), byte `post+77` zerado — a
+v0.10.6 escrevia em `post+77` e zerava o campo. FC do
+primeiro registro em `post+223`, como nos reais; nota após
+cada registro em RTF simples no mesmo invólucro
+length-prefixed dos reais, sem copiar dado real. Teste de
+regressão cobre offset, byte 77 e tamanho com 1 registro.
 
 ## Formato `.WXML` (`wxml.go`)
 

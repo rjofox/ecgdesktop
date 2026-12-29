@@ -51,15 +51,15 @@ type Config struct {
 	// nil = ligado (padrao); a tela pode desligar a reconexao automatica
 	DynamisAutoReconnect *bool `json:"dynamis_auto_reconnect,omitempty"`
 	// filtros da tela ao vivo: nil = ligado (padrao, igual WinCardio)
-	Filter60Hz        *bool  `json:"filter_60hz,omitempty"`
-	FilterMuscular    *bool  `json:"filter_muscular,omitempty"`
+	Filter60Hz     *bool `json:"filter_60hz,omitempty"`
+	FilterMuscular *bool `json:"filter_muscular,omitempty"`
 	// ganho da tela ao vivo (0,5/1/2), salvo pelo botao
 	// Salvar configuracoes da Configuracao em abas
-	LiveGain float64 `json:"live_gain,omitempty"`
-	OutputFolder      string `json:"output_folder"`
+	LiveGain     float64 `json:"live_gain,omitempty"`
+	OutputFolder string  `json:"output_folder"`
 	// formato do exame salvo: "ecgpack" (padrao), "wxml" ou
 	// "ambos"; escolha em Configuracao -> Formato do exame
-	ExamFormat string `json:"exam_format,omitempty"`
+	ExamFormat        string `json:"exam_format,omitempty"`
 	APIURL            string `json:"api_url,omitempty"`
 	APITokenProtected string `json:"api_token_protected,omitempty"`
 	APIAutoSend       bool   `json:"api_auto_send,omitempty"`
@@ -898,7 +898,7 @@ func parseFWC(data []byte) (Patient, []Record, []string) {
 		if notaEnd+4 <= len(data) {
 			nn := int(int32(binary.LittleEndian.Uint32(data[notaEnd:])))
 			if nn >= 2 && nn <= 5000 && notaEnd+4+nn <= len(data) && data[notaEnd+4+nn-1] == 0 {
-				nota = strings.ReplaceAll(latin1(data[notaEnd+4:notaEnd+4+nn-1]), "\r", "")
+				nota = fwcNotePlain(strings.ReplaceAll(latin1(data[notaEnd+4:notaEnd+4+nn-1]), "\r", ""))
 				notaEnd = notaEnd + 4 + nn
 			}
 		}

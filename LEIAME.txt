@@ -1,4 +1,4 @@
-ECG Desktop v0.10.5 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.7 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,7 +6,43 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato
-escolhido em Configuracao: .ecgpack (padrao), .WXML ou os dois.
+escolhido em Configuracao: .ecgpack (padrao), .WXML, .FWC antigo ou combinacoes.
+
+CORRECAO DA v0.10.7: NUMERO DE REGISTROS DO .FWC
+O .FWC de teste da v0.10.6 deu "Stream read error" no
+WinCardio 6.0.1.1. Comparando byte a byte esse arquivo
+(53591 bytes, 1 registro) com 3 .FWC reais (~159880 bytes,
+3 registros cada), a estrutura e identica (cabecalho,
+registro 12x2200 int16 com int32 26400 antes, nota
+length-prefixed apos cada registro, tail de registro de
+175 bytes entre registros e tail final de 149 bytes) - a
+unica diferenca estrutural era o numero de registros: nos
+reais ele fica no int32 em post+78 (post = bloco de 394
+bytes apos o nome, samplecount-316), com o byte post+77
+zerado. A v0.10.6 escrevia em post+77, o que zerava o
+int32 em post+78. Corrigido para o offset 78 (byte 77
+garantido zero), FC do primeiro registro conferida em
+post+223 como nos reais, e a nota apos cada registro agora
+vai em RTF simples no mesmo involucro length-prefixed dos
+reais, sem copiar dado de arquivo real e sem inventar
+assinatura. FWC-antigo-para-teste.FWC foi regenerado
+sintetico, sem paciente real. Abertura no WinCardio
+original ainda precisa ser confirmada em teste com o
+arquivo corrigido.
+
+NOVIDADE DA v0.10.6: FORMATO ANTIGO .FWC (WINCARDIO v5)
+Analise de .FWC original: binario sem texto Security e sem
+campo de assinatura aparente; estrutura repetida em 3 arquivos
+reais (12 derivacoes x 2200 amostras int16 a 300 Hz = 7,33 s,
+nota apos cada registro e metadados no fim). Diferencas entre
+reais: identificadores, datas, horarios, FC, numero de
+registros e nota. Em Configuracao -> Formato do exame, novas
+opcoes: so .FWC antigo ou .ecgpack + .FWC, no executavel e na
+web. Identificadores vao neutros, sem copiar dado de arquivo
+real e sem inventar assinatura. Limite: .FWC guarda 7,33 s a
+300 Hz como o original; .ecgpack continua padrao e guarda os
+10 s inteiros. Abertura no WinCardio original ainda precisa
+ser confirmada em teste com o arquivo gerado.
 
 CONCLUSAO DA v0.10.5: .WXML GERADO NAO ABRE NO WINCARDIO ORIGINAL
 O .WXML corrigido foi testado no WinCardio original e deu o

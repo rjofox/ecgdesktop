@@ -1,6 +1,6 @@
 package main
 
-// v0.10.5: conclusao da investigacao WXML. O .WXML corrigido
+// v0.10.6: conclusao da investigacao WXML. O .WXML corrigido
 // foi testado no WinCardio original e deu o mesmo erro
 // Null/String; unica diferenca estrutural vs WXML real 1.4 e o
 // atributo Security ausente. Aviso claro na tela (executavel e
@@ -16,8 +16,8 @@ import (
 )
 
 func TestWXMLNotice105UI(t *testing.T) {
-	if appVersion != "0.10.5" {
-		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
+	if appVersion != "0.10.7" {
+		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
 	}
 	for nome, html := range map[string]string{
 		"ui.html":     string(uiHTML),

@@ -79,6 +79,7 @@ type pilotoExam struct {
 	Simulated  bool    `json:"simulated,omitempty"`
 	Ecgpack    string  `json:"ecgpack_file,omitempty"`
 	Wxml       string  `json:"wxml_file,omitempty"`
+	Fwc        string  `json:"fwc_file,omitempty"`
 	Format     string  `json:"exam_format,omitempty"`
 	// envio para a plataforma da empresa (piloto_integracao.go)
 	EnvioStatus  string `json:"envio_status,omitempty"`
@@ -136,8 +137,8 @@ type pilotoServer struct {
 	// unificado em segundo plano (iniciar com o computador ligado):
 	// fechar o navegador volta a aguardar, nao encerra o programa
 	keepAlive           atomic.Bool
-	onBrowserClosed     func() // navegador fechou: parar agente e aguardar
-	onRestartConnection func() // reiniciar so a conexao/agente, sem desligar
+	onBrowserClosed     func()               // navegador fechou: parar agente e aguardar
+	onRestartConnection func()               // reiniciar so a conexao/agente, sem desligar
 	ponteSessions       map[string]time.Time // hash do token da ponte -> expiracao
 	presence            *pilotoPresence
 	closeWarning        string // fechamento segurado por gravacao, avisar ao reabrir
@@ -576,7 +577,7 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
 		"exam_format": normalizeExamFormat(e.Format),
-		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "",
+		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "", "has_fwc": e.Fwc != "",
 	}
 }
 
@@ -737,12 +738,29 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		w.Header().Set("Content-Disposition", `attachment; filename="exame-ecg-`+exam.ID+`.WXML"`)
 		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 		_, _ = w.Write(data)
+	case "exame.fwc":
+		s.mu.Lock()
+		file := exam.Fwc
+		s.mu.Unlock()
+		if file == "" {
+			writeJSON(w, 409, map[string]string{"error": "este exame nao foi gravado em .FWC. Escolha o formato em Configuracao, Formato do exame, e grave de novo."})
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado."})
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Disposition", `attachment; filename="exame-ecg-`+exam.ID+`.FWC"`)
+		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+		_, _ = w.Write(data)
 	case "reenviar":
 		if r.Method != http.MethodPost {
 			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
 			return
 		}
-		if exam.Ecgpack == "" && exam.Wxml == "" {
+		if exam.Ecgpack == "" && exam.Wxml == "" && exam.Fwc == "" {
 			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
 			return
 		}
@@ -865,6 +883,7 @@ func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam) {
 	s.mu.Lock()
 	file := exam.Ecgpack
 	wxmlFile := exam.Wxml
+	fwcFile := exam.Fwc
 	s.mu.Unlock()
 	if file == "" && wxmlFile != "" {
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(wxmlFile)))
@@ -873,6 +892,20 @@ func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam) {
 			return
 		}
 		view, err := viewFromWXML(data, exam.Patient)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "nao consegui abrir o tracado deste exame."})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam), "view": view})
+		return
+	}
+	if file == "" && fwcFile != "" {
+		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(fwcFile)))
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado no servidor do piloto."})
+			return
+		}
+		view, err := viewFromFWC(data, exam.Patient)
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": "nao consegui abrir o tracado deste exame."})
 			return
@@ -1008,7 +1041,8 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 	}
 	data := readPart("file")
 	wxmlData := readPart("wxml")
-	if data == nil && wxmlData == nil {
+	fwcData := readPart("fwc")
+	if data == nil && wxmlData == nil && fwcData == nil {
 		writeJSON(w, 400, map[string]string{"error": "arquivo do exame nao veio no envio"})
 		return
 	}
@@ -1021,6 +1055,12 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 	if wxmlData != nil {
 		if _, records, _ := parseWXML(wxmlData); len(records) == 0 {
 			writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .WXML valido."})
+			return
+		}
+	}
+	if fwcData != nil {
+		if _, records, _ := parseFWC(fwcData); len(records) == 0 {
+			writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .FWC valido."})
 			return
 		}
 	}
@@ -1052,8 +1092,22 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		exam.Wxml = name
 		totalBytes += len(wxmlData)
 	}
+	if fwcData != nil {
+		name := exam.ID + ".FWC"
+		if err := os.WriteFile(filepath.Join(s.dir, "exames", name), fwcData, 0600); err != nil {
+			s.mu.Unlock()
+			writeJSON(w, 500, map[string]string{"error": "nao consegui guardar o exame no servidor."})
+			return
+		}
+		exam.Fwc = name
+		totalBytes += len(fwcData)
+	}
 	exam.Format = normalizeExamFormat(r.FormValue("exam_format"))
-	if exam.Ecgpack != "" && exam.Wxml != "" {
+	if exam.Ecgpack != "" && exam.Fwc != "" {
+		exam.Format = examFormatBothFWC
+	} else if exam.Fwc != "" {
+		exam.Format = examFormatFWC
+	} else if exam.Ecgpack != "" && exam.Wxml != "" {
 		exam.Format = examFormatBoth
 	} else if exam.Wxml != "" {
 		exam.Format = examFormatWXML

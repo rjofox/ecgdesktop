@@ -37,7 +37,7 @@ func pilotoEnvioConfig() (url, token string) {
 func (s *pilotoServer) enviarExamePlataforma(examID string) {
 	s.mu.Lock()
 	exam := s.exams[examID]
-	if exam == nil || (exam.Ecgpack == "" && exam.Wxml == "") {
+	if exam == nil || (exam.Ecgpack == "" && exam.Wxml == "" && exam.Fwc == "") {
 		s.mu.Unlock()
 		return
 	}
@@ -77,6 +77,9 @@ func (s *pilotoServer) enviarExamePlataforma(examID string) {
 
 func (s *pilotoServer) postExamePlataforma(exam *pilotoExam) error {
 	arquivo, formato := exam.Ecgpack, "ecgpack"
+	if arquivo == "" && exam.Fwc != "" {
+		arquivo, formato = exam.Fwc, "fwc"
+	}
 	if arquivo == "" {
 		arquivo, formato = exam.Wxml, "wxml"
 	}

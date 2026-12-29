@@ -354,6 +354,12 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		if f["format"] == examFormatWXML {
 			field = "wxml"
 		}
+		if f["format"] == examFormatFWC {
+			field = "fwc"
+		}
+		if f["format"] == examFormatFWC {
+			field = "fwc"
+		}
 		fw, _ := mw.CreateFormFile(field, filepath.Base(path))
 		_, _ = fw.Write(data)
 		totalBytes += len(data)

@@ -615,6 +615,14 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		filesToWrite = append(filesToWrite, examFileToWrite{
 			Format: examFormatEcgpack, Ext: ".ecgpack", Data: buf.Bytes()})
 	}
+	if examFormatIncludesFWC(format) {
+		fwcData, err := buildFWCExam(patient, recs, now)
+		if err != nil {
+			return nil, fmt.Errorf("nao consegui montar o arquivo .FWC do exame: %s", err.Error())
+		}
+		filesToWrite = append(filesToWrite, examFileToWrite{
+			Format: examFormatFWC, Ext: ".FWC", Data: fwcData})
+	}
 	if examFormatIncludesWXML(format) {
 		wxmlData, err := buildWXMLExam(patient, recs, now)
 		if err != nil {
@@ -671,6 +679,11 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 			resp["wxml_name"] = w["name"]
 			resp["wxml_path"] = w["path"]
 			resp["wxml_download_url"] = w["download_url"]
+		}
+		if w["format"] == examFormatFWC {
+			resp["fwc_name"] = w["name"]
+			resp["fwc_path"] = w["path"]
+			resp["fwc_download_url"] = w["download_url"]
 		}
 	}
 	if cfg.APIAutoSend && cfg.APIURL != "" {

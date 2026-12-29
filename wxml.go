@@ -69,11 +69,13 @@ const (
 	examFormatEcgpack = "ecgpack"
 	examFormatWXML    = "wxml"
 	examFormatBoth    = "ambos"
+	examFormatFWC     = "fwc"
+	examFormatBothFWC = "ambos_fwc"
 
-	wxmlRateHz       = 600
-	wxmlCountsPerMV  = 200
-	wxmlLeadGain     = 10
-	wxmlSpeedMMs     = 25
+	wxmlRateHz      = 600
+	wxmlCountsPerMV = 200
+	wxmlLeadGain    = 10
+	wxmlSpeedMMs    = 25
 )
 
 // normalizeExamFormat: vazio/desconhecido volta ao padrao .ecgpack.
@@ -83,6 +85,10 @@ func normalizeExamFormat(s string) string {
 		return examFormatWXML
 	case examFormatBoth:
 		return examFormatBoth
+	case examFormatFWC:
+		return examFormatFWC
+	case examFormatBothFWC:
+		return examFormatBothFWC
 	default:
 		return examFormatEcgpack
 	}
@@ -90,7 +96,7 @@ func normalizeExamFormat(s string) string {
 
 func examFormatIncludesEcgpack(format string) bool {
 	f := normalizeExamFormat(format)
-	return f == examFormatEcgpack || f == examFormatBoth
+	return f == examFormatEcgpack || f == examFormatBoth || f == examFormatBothFWC
 }
 
 func examFormatIncludesWXML(format string) bool {
@@ -99,12 +105,21 @@ func examFormatIncludesWXML(format string) bool {
 }
 
 // rotulo curto para tela/mensagens
+func examFormatIncludesFWC(format string) bool {
+	f := normalizeExamFormat(format)
+	return f == examFormatFWC || f == examFormatBothFWC
+}
+
 func examFormatLabel(format string) string {
 	switch normalizeExamFormat(format) {
 	case examFormatWXML:
 		return ".WXML (WinCardio)"
 	case examFormatBoth:
 		return ".ecgpack + .WXML"
+	case examFormatFWC:
+		return ".FWC (WinCardio antigo)"
+	case examFormatBothFWC:
+		return ".ecgpack + .FWC"
 	default:
 		return ".ecgpack"
 	}
@@ -236,7 +251,7 @@ func buildWXMLExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byt
 		"<MotivosExameSemDor/><Observacoes></Observacoes></HipoteseDiagnostica>" +
 		"<EncaminharPacienteParaInvestigacaoEmOutroServico/>" +
 		"<Medicos><Responsavel><Nome></Nome><CRM></CRM></Responsavel>" +
-		"<Solicitante><Nome></Nome><CRM></CRM><Funcao></Funcao></Solicitante></Medicos>"+
+		"<Solicitante><Nome></Nome><CRM></CRM><Funcao></Funcao></Solicitante></Medicos>" +
 		// v0.10.5: elemento vazio presente num WXML original
 		// Rev 2 (Sensibilidade 384/1mV), ausente no original
 		// 200/1mV; entra por completude estrutural, sem prometer
@@ -373,9 +388,9 @@ func viewFromWXML(data []byte, patient Patient) (*ecgpackView, error) {
 			SamplesPerLead: rec.SamplesPerLead,
 			DurationSecs:   float64(rec.SamplesPerLead) / float64(rec.SamplingRateHz),
 			SignalStatus:   "decodificado", Leads: leads,
-			LeadOrder:    append([]string{}, liveViewOrder...),
-			ViewRateHz:   float64(rec.SamplingRateHz),
-			Calibrated:   true, CountsPerMV: wxmlCountsPerMV,
+			LeadOrder:  append([]string{}, liveViewOrder...),
+			ViewRateHz: float64(rec.SamplingRateHz),
+			Calibrated: true, CountsPerMV: wxmlCountsPerMV,
 			HeartRateBPM: hr,
 		})
 	}

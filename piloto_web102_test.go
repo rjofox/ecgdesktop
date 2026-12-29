@@ -13,8 +13,8 @@ import (
 // Diagnostico dentro de Configuracao, fora da tela principal
 // (executavel e web).
 func TestPilotoWebIgualExecutavel102(t *testing.T) {
-	if appVersion != "0.10.5" {
-		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
+	if appVersion != "0.10.7" {
+		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
 	}
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {

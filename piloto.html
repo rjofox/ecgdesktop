@@ -424,11 +424,13 @@ sudo udevadm control --reload-rules</code>
           <option value="ecgpack">Só .ecgpack (formato do ECG Desktop, padrão)</option>
           <option value="wxml">Só .WXML (padrão WinCardio)</option>
           <option value="ambos">Os dois: .ecgpack + .WXML</option>
+      <option value="fwc">Só .FWC (WinCardio antigo, v5)</option>
+      <option value="ambos_fwc">Os dois: .ecgpack + .FWC (antigo)</option>
         </select>
       </label>
       <p class="mut">Clique em <strong>Salvar configurações</strong> no rodapé para a escolha ficar salva no programa local. Vale para os próximos exames gravados; o exame gravado aparece na lista com o download no formato escolhido.</p>
       <p class="mut">O <strong>.WXML</strong> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada e isso fica avisado dentro do arquivo.</p>
-      <p class="mut"><strong>Aviso importante (confirmado em teste):</strong> o <strong>.WXML gerado aqui abre só no nosso leitor/programa</strong>. O <strong>WinCardio original recusa</strong> esse arquivo (erro “Could not convert variant of type (Null) into type (String)”), porque falta a assinatura <strong>Security</strong> do WXML original, que não sabemos gerar — e não inventamos nem copiamos assinatura. Para uso normal, o <strong>recomendado é o .ecgpack (padrão)</strong>. A opção .WXML continua disponível para quem usa o nosso leitor.</p>
+      <p class="mut"><strong>Aviso importante (confirmado em teste):</strong> o <strong>.WXML gerado aqui abre só no nosso leitor/programa</strong>. O <strong>WinCardio original recusa</strong> esse arquivo (erro “Could not convert variant of type (Null) into type (String)”), porque falta a assinatura <strong>Security</strong> do WXML original, que não sabemos gerar — e não inventamos nem copiamos assinatura. Para abrir no WinCardio original, teste o <strong>.FWC antigo</strong>: ele não tem a assinatura Security, guarda 7,33 s a 300 Hz como o arquivo antigo e ainda precisa de confirmação de abertura no programa original. Para uso normal, o <strong>recomendado é o .ecgpack (padrão)</strong>, que guarda os 10 s inteiros. A opção .WXML continua disponível para quem usa o nosso leitor.</p>
     </div>
 
     <div class="config-pane hidden" id="pane-api">
@@ -629,7 +631,8 @@ function renderClientExams(){
     (gravado
       ? '<button class="sec" onclick="openExam(\''+e.id+'\')">Ver exame</button> '+
         (e.has_ecgpack!==false?'<a href="/api/cliente/exames/'+e.id+'/exame.ecgpack">Baixar exame (.ecgpack)</a> ':"")+
-        (e.has_wxml?'<a href="/api/cliente/exames/'+e.id+'/exame.wxml">Baixar exame (.WXML)</a>':"")+
+        (e.has_wxml?'<a href="/api/cliente/exames/'+e.id+'/exame.wxml">Baixar exame (.WXML)</a> ':"")+
+        (e.has_fwc?'<a href="/api/cliente/exames/'+e.id+'/exame.fwc">Baixar exame (.FWC)</a>':"")+
         (e.envio_status==="falha_envio"
           ? ' <button class="sec" onclick="reenviarExame(\''+e.id+'\')">Reenviar para a plataforma</button>'
           : "")
