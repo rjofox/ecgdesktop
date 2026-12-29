@@ -25,6 +25,7 @@ package main
 // controlado e autorizado.
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -86,6 +87,13 @@ type pilotoExam struct {
 	EnvioDetalhe string `json:"envio_detalhe,omitempty"`
 	EnviadoAt    string `json:"enviado_at,omitempty"`
 	LastError    string `json:"last_error,omitempty"`
+	// auditoria: quem criou/gravou e quando (v0.11.0)
+	CreatedBy  string `json:"created_by,omitempty"`
+	RecordedBy string `json:"recorded_by,omitempty"`
+	RecordedAt string `json:"recorded_at,omitempty"`
+	// fila de envio offline: tentativas e proxima hora
+	EnvioTentativas       int    `json:"envio_tentativas,omitempty"`
+	ProximaTentativaEnvio string `json:"proxima_tentativa_envio,omitempty"`
 	Seq          int64  `json:"seq,omitempty"` // ordem de criacao (desempate)
 }
 
@@ -216,6 +224,9 @@ func newPilotoServer(dir string) (*pilotoServer, error) {
 			return nil, err
 		}
 	}
+	if err := s.applyRealUser(); err != nil {
+		return nil, err
+	}
 	// token de pareamento do agente: hash guardado; o token em si fica
 	// num arquivo so do operador (0600) e e mostrado na subida
 	tokenPath := filepath.Join(dir, "token-agente.txt")
@@ -340,6 +351,9 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/comandos", s.requireAgent(s.handleAgentCommands))
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
+	mux.HandleFunc("/api/atualizacao", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		writeJSON(w, 200, checkUpdate(nil, updateCheckURL()))
+	}))
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
 	mux.HandleFunc("/api/piloto-substituir", s.handlePilotoSubstituir)
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
@@ -576,6 +590,10 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"envio_status": e.EnvioStatus, "envio_detalhe": e.EnvioDetalhe,
 		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
+		"created_by": e.CreatedBy, "recorded_by": e.RecordedBy,
+		"recorded_at": e.RecordedAt,
+		"envio_tentativas": e.EnvioTentativas,
+		"proxima_tentativa_envio": e.ProximaTentativaEnvio,
 		"exam_format": storedExamFormat(e),
 		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "", "has_fwc": e.Fwc != "",
 	}
@@ -655,6 +673,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 		Patient:    patientFromRequest(req.Patient),
 		Status:     pilotoStatusDraft,
 		CreatedAt:  time.Now().Format(time.RFC3339),
+		CreatedBy:  sess.Username,
 	}
 	s.mu.Lock()
 	for _, e := range s.exams {
@@ -1134,6 +1153,10 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		exam.Format = examFormatEcgpack
 	}
 	exam.Status = pilotoStatusQueue // aguardando laudo na plataforma
+	exam.RecordedAt = time.Now().Format(time.RFC3339)
+	if exam.RecordedBy == "" {
+		exam.RecordedBy = exam.ClientUser
+	}
 	exam.LastError = ""
 	s.saveExamsLocked()
 	s.mu.Unlock()
@@ -1202,9 +1225,20 @@ func runPilotoMode(mode string, args []string) {
 		fmt.Println(" controlado e autorizado. Nao substitui validacao")
 		fmt.Println(" clinica nem registro. Ctrl+C encerra.")
 		fmt.Println("==================================================")
+		go server.filaEnvioWorker(context.Background())
 		srv := &http.Server{Addr: ":" + port, Handler: server.handler(),
 			ReadHeaderTimeout: 10 * time.Second}
-		if err := srv.ListenAndServe(); err != nil {
+		cert, key := pilotoTLSConfig(args)
+		if cert != "" && key != "" {
+			fmt.Printf(" HTTPS com o certificado informado (%s)\n", cert)
+			err = srv.ListenAndServeTLS(cert, key)
+		} else if cert != "" || key != "" {
+			fmt.Println("HTTPS precisa de certificado E chave (--tls-cert e --tls-key).")
+			os.Exit(2)
+		} else {
+			err = srv.ListenAndServe()
+		}
+		if err != nil {
 			fmt.Println("Servidor do piloto encerrou:", err)
 			os.Exit(1)
 		}

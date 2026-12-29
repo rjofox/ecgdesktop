@@ -1536,6 +1536,8 @@ func (c *dynCapture) status() map[string]any {
 		// trava de solto: loose_leads guarda a ultima derivacao detectada
 		// solta mesmo depois que saturacao/flags somem pos-reset
 		"loose_leads":      looseLeads,
+		"loose_electrodes": looseElectrodes(looseLeads),
+		"loose_message":    looseMessage(looseLeads),
 		"loose":            loose,
 		"loose_confirmed":  c.looseConfirmed,
 		"buffered_seconds": float64(c.count) / float64(c.sampleRateLocked()),

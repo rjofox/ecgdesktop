@@ -165,3 +165,12 @@ segundo plano, perto do relogio. Nas proximas versoes, abrir o
 executavel novo ja substitui o antigo sozinho (gravando exame,
 ele espera terminar). No uso normal continua sem botao
 desligar/sair.
+
+PRODUCAO (HTTPS + LOGIN DE VERDADE)
+----------------------------------
+Defina ECG_PILOTO_PRODUCAO=1, ECG_PILOTO_USUARIO e
+ECG_PILOTO_SENHA (do operador; fica so com hash) e
+ECG_PILOTO_TLS_CERT/ECG_PILOTO_TLS_KEY com o certificado
+do dominio da empresa. Producao desliga o login de
+demonstracao e recusa subir sem login real. Detalhe em
+docs/06 no repositorio.

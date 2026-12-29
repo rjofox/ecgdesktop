@@ -11,7 +11,8 @@ capítulo é curto e aponta para os arquivos certos do código.
    quatro aparelhos suportados e como conversamos com cada um.
 4. [Fluxo do exame, API e piloto](04-fluxo-exame-api-piloto.md) —
    do cadastro do paciente ao envio, e o serviço local do site.
-5. [Segurança e validação](05-seguranca-e-validacao.md) — o que
+5. [Segurança e validação](05-seguranca-e-validacao.md)
+6. [Calibração, comparação e PC limpo](06-calibracao-comparacao-pc-limpo.md) — o que
    nunca fazer e o que falta validar antes de uso real.
 
 O histórico detalhado de cada versão continua no

@@ -185,6 +185,7 @@
   </section>
 </div>
 <main>
+  <div id="updateBanner" class="hidden" role="status" style="background:#fff3cd;border:1px solid #e6c65c;border-radius:10px;padding:8px 12px;font-size:14px"></div>
   <section class="card">
     <h2>Exame Eletrocardiograma — <span id="examState">Parado</span></h2>
     <p id="deviceStatus"><b>Aparelho: Dynamis</b> · iniciando…</p>
@@ -363,6 +364,7 @@
   <section class="card">
     <h2>Exames recentes nas pastas configuradas</h2>
     <p class="muted">Atualiza sozinho a cada 3 segundos. Capture e salve/exporte no programa original; o arquivo novo aparece aqui.</p>
+    <input type="search" id="recentSearch" placeholder="Buscar exame por paciente ou data (ex.: Maria, 29/12/2026)…" oninput="refresh()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
     <div id="recent"><p class="muted">Carregando…</p></div>
     <label>Ou importe um arquivo manualmente (.FWC, .WXML, PDF/exportação do Dynamis)</label>
     <div class="row">
@@ -382,6 +384,7 @@
 
   <section class="card">
     <h2>Exames salvos (.ecgpack)</h2>
+    <input type="search" id="packageSearch" placeholder="Buscar exame salvo por paciente ou data…" oninput="refresh()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px">
     <div id="packages"><p class="muted">Carregando…</p></div>
   </section>
     </div>
@@ -397,6 +400,15 @@
     <p id="diagStatus" class="muted">Nenhuma captura de diagnóstico rodando.</p>
     <div class="actions">
       <button class="secondary" onclick="downloadDiag()">Baixar log completo de diagnóstico</button>
+    </div>
+    <h3 style="margin:18px 0 8px">Calibração do Dynamis (preparação)</h3>
+    <p class="muted"><b>1.</b> Simulador forma 2 (triangular), visor <b>2 075</b>, amplitude 100 (= 1 mV). <b>2.</b> Grave um registro de 10 s no Dynamis, sem salvar ainda. <b>3.</b> Clique em analisar: o programa mede a amplitude e gera o relatório, <b>sem aplicar</b>. <b>4.</b> Sem mexer no simulador/cabos, faça o mesmo exame no programa do fabricante e envie os dois para conferir. Só depois a escala entra no programa.</p>
+    <div class="actions"><button class="secondary" onclick="analyzeDynamisCalibration()">Analisar registro para calibração do Dynamis</button></div>
+    <p id="calibStatus" class="muted" style="white-space:pre-wrap"></p>
+    <h3 style="margin:18px 0 8px">Atualização do programa</h3>
+    <div class="actions"><button class="secondary" onclick="checkUpdate(true)">Conferir se há versão nova</button></div>
+    <p id="updateStatus" class="muted"></p>
+    <div class="actions">
     </div>
     </div>
     <div class="config-pane hidden" id="pane-pastas">
@@ -756,7 +768,7 @@ let refreshing=false;
 async function refresh(){
   if(refreshing)return;refreshing=true;
   try{
-    const j=await api('/api/recent');
+    const rq=($('recentSearch')||{}).value||'';const j=await api('/api/recent?q='+encodeURIComponent(rq));
     if(!j.files.length){$('recent').innerHTML='<p class="muted">Nenhum arquivo recente. Confira as pastas configuradas e salve/exporte um exame no programa original.</p>';}
     else{
       $('recent').innerHTML='<table><tr><th>Origem</th><th>Arquivo</th><th>Quando</th><th></th></tr>'+
@@ -764,7 +776,7 @@ async function refresh(){
         '<td><button '+(f.stable?'':'disabled')+' onclick="importFile('+i+')">Importar e salvar .ecgpack</button></td></tr>').join('')+'</table>';
       window._recent=j.files;
     }
-    const p=await api('/api/packages');
+    const pq=($('packageSearch')||{}).value||'';const p=await api('/api/packages?q='+encodeURIComponent(pq));
     window._packages=p.packages;
     $('packages').innerHTML=p.packages.length?('<p class="muted">Pasta: '+esc(p.output_folder)+'</p><table>'+
       p.packages.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+Math.round(x.size/1024)+' KB</td>'+
@@ -1667,8 +1679,8 @@ async function livePollLoop(){
           (st.replay?'Reproduzindo arquivo · ':'Capturando na '+st.port+' · ')+
           'pacotes: '+st.packets+' · perdidos: '+st.lost+' · ressincronizações: '+st.resyncs+
           ' · FC estimada: '+(st.heart_rate?st.heart_rate.toFixed(0)+' bpm':'—')+
-          (liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
-            :(loose?' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)':''))+
+          (st.loose_message?' · ATENÇÃO: '+st.loose_message:(liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
+             :(loose?' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)':'')))+
           (loose&&st.device==='dynamis'&&(st.dynamis_short_resetting||st.dynamis_short_reset_evaluating)
             ?' · tentando recuperar sem fechar a porta'+(st.dynamis_recovery_stage?' (tentativa '+st.dynamis_recovery_stage+')':''):'')+
           (loose&&st.loose_confirmed===false?' · voltando a ler, conferindo o sinal…':'')+
@@ -1690,8 +1702,8 @@ async function livePollLoop(){
         $('liveStatus').textContent=st.message+
           (dynamisLooseRecovery(st)
             ?' · FC estimada: —'+
-              (liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
-                :' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)')
+              (st.loose_message?' · ATENÇÃO: '+st.loose_message:(liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
+                :' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)'))
             :'');
       }
       updateDeviceNotice(st);
@@ -1788,6 +1800,29 @@ window.addEventListener('beforeunload',ev=>{
   if(pendingRecords.length||capturingNow){ev.preventDefault();ev.returnValue='';}
 });
 window.addEventListener('beforeunload',sendClosedBeacon);
+
+async function checkUpdate(manual){
+  try{
+    const j=await api('/api/update/check');
+    const b=$('updateBanner'),st=$('updateStatus');
+    if(j.available){
+      const txt='Nova versão disponível: v'+j.latest+' (você está na v'+j.current+'). '+(j.url?'Baixe em '+j.url:'');
+      if(b){b.textContent='⬆ '+txt;b.classList.remove('hidden');}
+      if(st)st.textContent=txt;
+    }else{
+      if(b)b.classList.add('hidden');
+      if(st&&manual)st.textContent='Versão v'+j.current+'. '+(j.note||'');
+    }
+  }catch(e){ if(manual&&$('updateStatus'))$('updateStatus').textContent='Não consegui conferir agora.'; }
+}
+async function analyzeDynamisCalibration(){
+  const st=$('calibStatus');st.textContent='Analisando o último registro gravado…';
+  try{
+    const j=await api('/api/calibracao/dynamis/analisar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amplitude_mv:1})});
+    st.textContent='Amplitude medida: '+j.peak_to_peak_counts.toFixed(1)+' contagens = '+j.counts_per_mv.toFixed(2)+' contagens/mV (ainda não aplicado).\nRelatório: '+j.report_path+'\nAgora, sem mexer no simulador/cabos, faça o mesmo exame no programa do fabricante e envie os dois.';
+  }catch(e){st.textContent=e.message;}
+}
+checkUpdate(false); setInterval(()=>checkUpdate(false),6*60*60*1000);
 </script>
 </body>
 </html>

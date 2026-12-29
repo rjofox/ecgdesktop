@@ -207,7 +207,7 @@ func (a *pilotoAgentClient) sendLive() {
 	lean := map[string]any{}
 	for _, k := range []string{"state", "running", "ready", "phase", "message",
 		"device", "device_name", "detected_auto", "heart_rate", "loose",
-		"loose_leads", "counts_per_mv", "sample_rate_hz", "buffered_seconds",
+		"loose_leads", "loose_electrodes", "loose_message", "counts_per_mv", "sample_rate_hz", "buffered_seconds",
 		"phase_seconds_left", "retry_in_seconds", "replay", "want_running",
 		"auto_reconnect_in_seconds", "auto_reconnect_enabled",
 		"auto_reconnect_attempt", "next_discharge_pause_seconds",

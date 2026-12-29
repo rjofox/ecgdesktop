@@ -17,6 +17,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 3. [Aparelhos e protocolos](docs/03-aparelhos-e-protocolos.md)
 4. [Fluxo do exame, API e piloto](docs/04-fluxo-exame-api-piloto.md)
 5. [Segurança e validação](docs/05-seguranca-e-validacao.md)
+6. [Calibração, comparação e PC limpo](docs/06-calibracao-comparacao-pc-limpo.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -29,7 +30,34 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.9 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.11.0 do programa de computador de captura de ECG (24–28/12/2026).
+
+## v0.11.0: eletrodo nomeado, busca, atualização, instalador
+
+- Aviso de eletrodo solto por nome no rodapé (executável e
+  web): "Confira o eletrodo V3"; nas derivações dos membros,
+  nomeia os eletrodos que a formam (BD/BE/PE).
+- Busca de exames por paciente/data no executável (recentes e
+  salvos, alcançando exames antigos); a web já tinha.
+- Aviso de versão nova: confere o canal de atualização ao
+  abrir e a cada 6 h, com faixa discreta e botão em
+  Configuração → Diagnóstico. Sem versão publicada, avisa
+  isso sem travar nada.
+- Instalador único: `Instalar-ECG-Desktop.bat` (atalhos +
+  drivers assinados se a pasta coletada estiver junto) e
+  `instalar-ecg-desktop.sh` no Linux, com desinstalador que
+  mantém os exames.
+- Web: serviço local com aviso/botão de atualização no
+  Suporte, HTTPS e login de verdade preparados por ambiente
+  (produção desliga a demo e recusa subir sem login real, sem
+  credencial inventada), fila de envio offline com reenvio
+  automático, histórico com busca paciente/data, tela
+  pequena/PC fraco e auditoria de quem fez o exame e quando.
+- Calibração do Dynamis preparada: Configuração →
+  Diagnóstico analisa o registro da triangular (2 075) e
+  gera o relatório com contagens/mV, sem aplicar; roteiro de
+  conferência com o fabricante, comparação dos 4 aparelhos e
+  teste em PC limpo em `docs/06`. Sem `.WXML`/`.FWC` novos.
 
 ## v0.10.9: `.WXML` e `.FWC` suspensos — só `.ecgpack`
 
@@ -379,7 +407,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.9, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.11.0, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

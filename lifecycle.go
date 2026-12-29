@@ -36,7 +36,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.10.9"
+const appVersion = "0.11.0"
 
 const (
 	// sem heartbeat da tela por este tempo, encerra o programa.

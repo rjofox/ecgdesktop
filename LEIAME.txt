@@ -1,3 +1,11 @@
+NOVIDADES v0.11.0
+-----------------
+- Eletrodo solto avisado pelo nome (ex.: Confira o eletrodo V3).
+- Busca de exames por paciente/data.
+- Aviso quando houver versao nova publicada.
+- Instalador unico: Instalar-ECG-Desktop.bat.
+- Calibracao do Dynamis: Configuracao > Diagnostico (roteiro no programa).
+
 ECG Desktop v0.10.9 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 

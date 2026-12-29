@@ -64,11 +64,14 @@ func (s *pilotoServer) enviarExamePlataforma(examID string) {
 	}
 	if erro != nil {
 		exam.EnvioStatus = pilotoEnvioFalha
-		exam.EnvioDetalhe = "Nao consegui enviar para a plataforma agora. O exame esta guardado; use Reenviar."
+		exam.EnvioTentativas++
+		exam.ProximaTentativaEnvio = time.Now().Add(envioBackoff(exam.EnvioTentativas)).Format(time.RFC3339)
+		exam.EnvioDetalhe = "Sem conexao com a plataforma agora: exame guardado na fila e reenviado sozinho quando a internet voltar (ou use Reenviar)."
 		pilotoLog("exame %s: falha no envio para a plataforma (%v)", examID, erro)
 	} else {
 		exam.EnvioStatus = pilotoEnvioEnviado
 		exam.EnvioDetalhe = ""
+		exam.ProximaTentativaEnvio = ""
 		exam.EnviadoAt = time.Now().Format(time.RFC3339)
 		pilotoLog("exame %s: enviado para a plataforma da empresa", examID)
 	}

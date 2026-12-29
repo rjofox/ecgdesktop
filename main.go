@@ -255,6 +255,8 @@ func main() {
 	mux.HandleFunc("/api/ecgpack/pending", handlePendingExam)
 	mux.HandleFunc("/api/open-file", handleOpenFile)
 	mux.HandleFunc("/api/associate-ecgpack", handleAssociateEcgpack)
+	mux.HandleFunc("/api/update/check", handleUpdateCheck)
+	mux.HandleFunc("/api/calibracao/dynamis/analisar", handleDynamisCalibrationAnalyze)
 	mux.HandleFunc("/api/ping", handlePing)
 	mux.HandleFunc("/api/show-window", handleShowWindow)
 	mux.HandleFunc("/api/download-to-downloads", handleDownloadToDownloads)
@@ -495,11 +497,12 @@ type RecentFile struct {
 	Ext     string `json:"ext"`
 }
 
-func scanFolder(source, folder string, out *[]RecentFile) {
+func scanFolder(source, folder string, out *[]RecentFile) { scanFolderDays(source, folder, 30, out) }
+func scanFolderDays(source, folder string, days int, out *[]RecentFile) {
 	if strings.TrimSpace(folder) == "" {
 		return
 	}
-	cutoff := time.Now().AddDate(0, 0, -30)
+	cutoff := time.Now().AddDate(0, 0, -days)
 	_ = filepath.WalkDir(folder, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -530,9 +533,23 @@ func scanFolder(source, folder string, out *[]RecentFile) {
 }
 
 func handleRecent(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	days := 30
+	if q != "" {
+		days = 3650 // busca por paciente/data alcanca exames antigos
+	}
 	files := []RecentFile{}
-	scanFolder("wincardio", cfg.WinCardioFolder, &files)
-	scanFolder("dynamis", cfg.DynamisFolder, &files)
+	scanFolderDays("wincardio", cfg.WinCardioFolder, days, &files)
+	scanFolderDays("dynamis", cfg.DynamisFolder, days, &files)
+	if q != "" {
+		kept := files[:0]
+		for _, f := range files {
+			if examMatchesQuery(f.Name, f.ModTime, q) {
+				kept = append(kept, f)
+			}
+		}
+		files = kept
+	}
 	sort.Slice(files, func(i, j int) bool { return files[i].ModTime > files[j].ModTime })
 	// ordena de verdade por data (o formato acima nao ordena entre meses)
 	sort.Slice(files, func(i, j int) bool {
@@ -612,9 +629,10 @@ func handleUpload(w http.ResponseWriter, r *http.Request) {
 func handlePackages(w http.ResponseWriter, r *http.Request) {
 	entries, _ := os.ReadDir(cfg.OutputFolder)
 	type pkg struct {
-		Name string `json:"name"`
-		Path string `json:"path"`
-		Size int64  `json:"size"`
+		Name    string `json:"name"`
+		Path    string `json:"path"`
+		Size    int64  `json:"size"`
+		ModTime string `json:"mod_time"`
 	}
 	pkgs := []pkg{}
 	for _, e := range entries {
@@ -627,7 +645,14 @@ func handlePackages(w http.ResponseWriter, r *http.Request) {
 		if info != nil {
 			size = info.Size()
 		}
-		pkgs = append(pkgs, pkg{Name: e.Name(), Path: filepath.Join(cfg.OutputFolder, e.Name()), Size: size})
+		modTime := ""
+		if info != nil {
+			modTime = info.ModTime().Format("02/01/2006 15:04:05")
+		}
+		if q := r.URL.Query().Get("q"); q != "" && !examMatchesQuery(e.Name(), modTime, q) {
+			continue
+		}
+		pkgs = append(pkgs, pkg{Name: e.Name(), Path: filepath.Join(cfg.OutputFolder, e.Name()), Size: size, ModTime: modTime})
 	}
 	sort.Slice(pkgs, func(i, j int) bool { return pkgs[i].Name > pkgs[j].Name })
 	writeJSON(w, 200, map[string]any{"packages": pkgs, "output_folder": cfg.OutputFolder})

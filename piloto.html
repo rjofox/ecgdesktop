@@ -125,6 +125,12 @@
     border-radius:10px 10px 0 0;padding:9px 14px;font-size:14px;cursor:pointer;font-weight:400}
   .config-tab.active{background:var(--acc);color:#fff;font-weight:bold}
   .config-pane.hidden{display:none}
+@media (max-width:760px){
+  body{font-size:14px} .card{padding:10px} table{font-size:13px}
+  td,th{padding:6px 4px} button,.download{padding:9px 10px}
+  .live-footer{flex-wrap:wrap;gap:8px} input,select{max-width:100%}
+  .config-tabs{overflow-x:auto;flex-wrap:nowrap}
+}
 </style>
 </head>
 <body>
@@ -299,6 +305,8 @@
            logar como cliente e esperar “Aparelho pronto para o exame”.
            O passo a passo completo vai nos LEIAMEs dentro do pacote.</p>
         <a class="download" href="/suporte/pacote-windows.zip" download>Baixar programa + drivers para Windows</a>
+        <p class="mut" id="serviceUpdateNote">Serviço local: confira se há versão nova e instale/atualize pelo pacote acima (rode <strong>Instalar-ECG-Desktop.bat</strong> no Windows ou <strong>./instalar-ecg-desktop.sh</strong> no Linux, de dentro da pasta extraída). Atualizar não apaga exames.</p>
+        <p><button class="sec" onclick="checkUpdate(true)">Conferir atualização do serviço</button> <span class="mut" id="serviceUpdateStatus"></span></p>
         <p class="mut" style="margin-top:10px">Só os drivers, sem o programa:
            <a href="/suporte/drivers-windows.zip" download>Drivers para Windows</a></p>
       </div>
@@ -375,6 +383,7 @@ sudo udevadm control --reload-rules</code>
     </div>
 
     <div class="card">
+      <div id="updateBanner" class="hidden" role="status" style="background:#fff3cd;border:1px solid #e6c65c;border-radius:10px;padding:8px 12px;margin-bottom:12px"></div>
       <h2 style="margin-top:0">Exames enviados</h2>
       <input id="client-search" type="search" placeholder="Buscar por nome do paciente, CPF ou data…"
              oninput="renderClientExams()" style="margin-bottom:12px">
@@ -563,8 +572,11 @@ async function logout(){
 }
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
-  show("view-client"); loadClient();
-  liveTimer=setInterval(loadLive,250); loadLive(); carregarFiltros();
+  show("view-client"); loadClient(); checkUpdate();
+  /* PC fraco/tela pequena: atualiza o ao vivo mais devagar e
+     pausa com a aba escondida, sem travar a maquina */
+  const weakPC=(navigator.hardwareConcurrency||8)<=2||window.innerWidth<760;
+  liveTimer=setInterval(()=>{if(!document.hidden)loadLive();},weakPC?500:250); loadLive(); carregarFiltros();
   listTimer=setInterval(loadClient,4000);
 }
 function statusBadge(s){
@@ -607,7 +619,9 @@ function renderClientExams(){
     const gravado=e.status==="aguardando_laudo"||e.status==="laudado";
     const envio=envioTexto(e);
     return "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
-    "</td><td>"+fmtDate(e.created_at)+"</td><td>"+statusBadge(e.status)+
+    "</td><td>"+fmtDate(e.created_at)+
+    (e.created_by?'<div class="mut">feito por '+esc(e.created_by)+'</div>':"")+
+    "</td><td>"+statusBadge(e.status)+
     (envio?'<div class="mut">'+esc(envio)+"</div>":"")+
     (e.envio_detalhe?'<div class="mut">'+esc(e.envio_detalhe)+"</div>":"")+
     (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
@@ -636,7 +650,9 @@ async function openExam(id){
     const p=d.exam.patient;
     document.getElementById("exam-patient").textContent=p.name||"Paciente";
     document.getElementById("exam-meta").textContent=
-      [p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
+      [d.exam.created_by?"Feito por "+d.exam.created_by+" em "+fmtDate(d.exam.created_at):"",
+       d.exam.recorded_at?"Gravado em "+fmtDate(d.exam.recorded_at):"",
+       p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
        p.sex,p.note?"Nota: "+p.note:"",
        d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
     if(d.view&&d.view.records.length) drawSheet(d.view.records[0]);
@@ -970,8 +986,8 @@ async function loadLive(){
     note.textContent=
       (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 25 mm/s · 10 mm/mV."
         :"25 mm/s · escala em contagens, sem calibração em mV (Dynamis).")+
-      (liveLoose.size?" ATENÇÃO: "+[...liveLoose].join(", ")+" solto."
-        :(loose?" ATENÇÃO: eletrodo solto/saturado (flags do aparelho).":""))+
+      (s.loose_message?" ATENÇÃO: "+s.loose_message+".":(liveLoose.size?" ATENÇÃO: "+[...liveLoose].join(", ")+" solto."
+        :(loose?" ATENÇÃO: eletrodo solto/saturado (flags do aparelho).":"")))+
       (loose&&s.device==="dynamis"&&(s.dynamis_short_resetting||s.dynamis_short_reset_evaluating)
         ?" Tentando recuperar sem fechar a porta"+(s.dynamis_recovery_stage?" (tentativa "+s.dynamis_recovery_stage+")":"")+".":"")+
       (loose&&s.loose_confirmed===false?" Voltando a ler, conferindo o sinal…":"")+
@@ -1180,6 +1196,16 @@ window.addEventListener("beforeunload",pilotoClosed);
 /* sessao existente? */
 if(new URLSearchParams(location.search).get("suporte")) show("view-support");
 else api("/api/eu").then(d=>{me=d;enter();}).catch(()=>show("view-login"));
+
+async function checkUpdate(manual){
+  const st=document.getElementById("serviceUpdateStatus");
+  try{const j=await api("/api/atualizacao");const b=document.getElementById("updateBanner");
+    if(j.available){const txt="Nova versão disponível: v"+j.latest+" (você está na v"+j.current+"). Baixe o pacote acima e rode o instalador para atualizar o serviço."+(j.url?" "+j.url:"");
+      if(b){b.textContent="⬆ "+txt;b.classList.remove("hidden");}
+      if(st)st.textContent=txt;
+    }else if(manual&&st){st.textContent="Versão v"+j.current+". "+(j.note||"");}
+  }catch(e){ if(manual&&st)st.textContent="Não consegui conferir agora (sem internet?)."; }
+}
 </script>
 </body>
 </html>

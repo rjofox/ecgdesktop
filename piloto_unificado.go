@@ -208,6 +208,7 @@ func runPilotoUnified(opts pilotoUnifiedOptions) error {
 			_ = srv.Close()
 		})
 	}
+	go server.filaEnvioWorker(ctx)
 	go func() { _ = srv.Serve(ln) }()
 	go server.watchPilotoPresence(ctx)
 	diagEvent("piloto unificado em segundo plano em %s, sem janela/navegador", url)
