@@ -59,7 +59,8 @@
   #deviceNotice.ready #deviceNoticeDetail{color:#d3f2e0}
   #deviceNoticeCount{font-size:54px;font-weight:800;line-height:1.05;margin:2px 0 0}
   #deviceNoticeCount small{font-size:18px;font-weight:400}
-  #deviceNoticeCount.hidden,#deviceNoticeBarWrap.hidden{display:none}
+  #deviceNoticeCount.hidden,#deviceNoticeBarWrap.hidden,#btn-restart-conn.hidden{display:none}
+  #btn-restart-conn{pointer-events:auto;margin-top:12px}
   #deviceNoticeBarWrap{height:10px;background:rgba(255,255,255,.25);
     border-radius:999px;margin-top:11px;overflow:hidden}
   #deviceNoticeBar{height:100%;width:0;background:#7fc4e8;
@@ -100,6 +101,7 @@
   <p id="deviceNoticeCount" class="hidden"></p>
   <p id="deviceNoticeDetail"></p>
   <div id="deviceNoticeBarWrap" class="hidden"><div id="deviceNoticeBar"></div></div>
+  <button id="btn-restart-conn" class="hidden" onclick="reiniciarConexao()">Reiniciar conexão</button>
 </div>
 <main>
   <section id="close-warning" class="card hidden" style="border-color:var(--warn)">
@@ -111,7 +113,7 @@
     <button id="btn-support" class="sec" onclick="show('view-support')">Suporte</button>
     <h2 style="margin-top:0">Entrar</h2>
     <label>Usuário</label>
-    <input id="login-user" autocomplete="username" placeholder="cliente ou medico">
+    <input id="login-user" autocomplete="username" placeholder="cliente">
     <label>Senha</label>
     <input id="login-pass" type="password" autocomplete="current-password"
            onkeydown="if(event.key==='Enter')login()">
@@ -122,54 +124,138 @@
   </section>
 
 
-  <!-- SUPORTE (sem login): pacotes de drivers separados -->
+  <!-- SUPORTE (sem login): comunicacao, iniciar com o computador,
+       pacotes completos programa + drivers separados por sistema -->
   <section id="view-support" class="card hidden" style="max-width:860px;margin:40px auto">
     <div class="topbar">
-      <h2 style="margin:0">Suporte — drivers dos aparelhos</h2>
+      <h2 style="margin:0">Suporte — programa, drivers e como funciona</h2>
       <button class="sec" onclick="show('view-login')">Voltar para o login</button>
     </div>
-    <p class="mut">Use quando um computador novo não reconhece o aparelho
-       (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2), sem precisar
-       instalar o programa do fabricante. Baixe o pacote do sistema daquele
-       computador. Os downloads saem deste próprio programa, sem internet.</p>
+
+    <div class="support-box" style="margin-bottom:14px">
+      <h3>Como o site conversa com o aparelho</h3>
+      <p class="mut">O navegador sozinho não fala com o aparelho USB. Quem fala
+         é o <strong>programa local</strong> (este ECGPiloto), rodando no
+         computador onde o aparelho está conectado. É assim:</p>
+      <ol class="mut" style="margin:8px 0;padding-left:22px">
+        <li>O cliente entra no site com login e senha.</li>
+        <li>Ao logar, o programa local detecta o aparelho sozinho
+            (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2),
+            conecta e calibra. O exame só libera depois de
+            “Aparelho pronto para o exame”.</li>
+        <li>O programa local envia o traçado ao vivo para a página.</li>
+        <li>Ao gravar, o exame é enviado e fica
+            <strong>aguardando laudo na plataforma</strong> da empresa:
+            a fila e a conclusão do laudo são lá, nesta versão não há
+            login nem tela de médico.</li>
+        <li>Na lista de exames enviados dá para ver o traçado e baixar
+            o arquivo do exame (.ecgpack). O envio automático para o
+            website da empresa é configurável na integração
+            (INTEGRACAO-PLATAFORMA.txt, dentro do pacote), sem endereço
+            inventado aqui.</li>
+      </ol>
+      <p class="mut">O link público de demonstração não acessa USB nenhum:
+         ele só mostra o fluxo. Quem acessa o aparelho é o programa
+         local, neste computador. Este piloto roda só neste computador;
+         servidor definitivo com HTTPS ainda não está no ar.</p>
+    </div>
+
+    <div class="support-box" style="margin-bottom:14px">
+      <h3>Programa em segundo plano, sempre ligado</h3>
+      <p class="mut">O executável é só o agente em segundo plano: ele sobe
+         junto com o <span id="autostart-sistema">Windows/Linux</span>,
+         <strong>sem janela e sem abrir o navegador sozinho</strong>, e fica
+         aguardando. Nenhuma informação aparece pelo programa — aparelho,
+         calibração, traçado, erros e suporte aparecem <strong>unicamente
+         neste site</strong>. Não há opção de desligar/sair nem de desativar
+         o início automático na interface, para o sistema não ser desativado
+         no dia a dia.</p>
+      <p class="mut" id="autostart-estado">Conferindo o início automático…</p>
+      <div class="support-grid" style="margin-top:14px">
+        <div>
+          <strong>No Windows</strong>
+          <ol class="mut" style="margin:8px 0;padding-left:22px">
+            <li>Perto do relógio fica um ícone discreto do ECG Piloto.</li>
+            <li>Clique nele: o menu só tem <strong>Abrir o site</strong> e
+                <strong>Reiniciar conexão</strong>. Também dá para usar o
+                atalho <strong>Abrir site ECG</strong> do pacote. Suporte e
+                conferência do aparelho ficam dentro do site.</li>
+            <li>Logue como cliente: aí ele conecta no aparelho. Fechar o
+                navegador não fecha o programa — ele volta a aguardar.</li>
+          </ol>
+        </div>
+        <div>
+          <strong>No Linux</strong>
+          <ol class="mut" style="margin:8px 0;padding-left:22px">
+            <li>O programa roda em segundo plano, sem janela. Se o ambiente
+                suportar, fica um ícone discreto perto do relógio, só com
+                <strong>Abrir o site</strong> e <strong>Reiniciar
+                conexão</strong>.</li>
+            <li>Abra o site pelo ícone ou pelo atalho
+                <strong>Abrir site ECG</strong> do pacote.</li>
+            <li>Logue como cliente: aí ele conecta no aparelho. Fechar o
+                navegador não fecha o programa — ele volta a aguardar.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
     <div class="support-box" style="margin-bottom:14px">
       <h3>Demonstração com aparelho e simulador</h3>
       <p class="mut">Antes de apresentar, confira se o aparelho está visto
          neste computador. Feche o programa do fabricante (WinCardio ou
          Dynamis), conecte o aparelho no USB e ligue os cabos no simulador
          de paciente SKX-2000C na forma 1, visor <strong>1 060</strong>
-         (ECG normal, 60 bpm). O roteiro completo, na ordem exata, vai no
+         (ECG normal, 60 bpm). Sem aparelho conectado/identificado, o
+         exame fica travado, sem traçado sintético: a demonstração é com
+         aparelho real. O roteiro completo, na ordem exata, vai no
          arquivo abaixo e também dentro do pacote do programa.</p>
       <div class="row" style="align-items:center">
         <button onclick="conferirAparelho()">Conferir aparelho agora</button>
+        <button class="sec" onclick="reiniciarConexao()">Reiniciar conexão</button>
         <a class="download" href="/suporte/apresentacao.txt" download>Baixar roteiro da demonstração</a>
       </div>
       <div id="conferencia" style="margin-top:12px"></div>
     </div>
+
+    <p class="mut">Pacotes completos, com programa e drivers juntos, separados
+       por sistema. Use quando um computador novo não reconhece o aparelho
+       (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2), sem precisar
+       instalar o programa do fabricante. Os downloads saem deste próprio
+       programa, sem internet.</p>
     <div class="support-grid">
       <div class="support-box">
-        <h3>Drivers para Windows</h3>
-        <p class="mut">Para computador Windows novo que não reconhece o aparelho.
-           O pacote <strong>não contém driver de terceiro</strong>: ele traz um
+        <h3>Programa + drivers para Windows</h3>
+        <p class="mut">Pacote completo: <strong>ECGPiloto.exe</strong>, LEIAME,
+           roteiro e a pasta <strong>Drivers-Windows</strong>. O pacote
+           <strong>não contém driver de terceiro</strong>: ele traz um
            coletor e um instalador. Primeiro rode
            <strong>Coletar-Drivers-ECG.bat</strong> no PC onde os aparelhos já
            funcionam — ele exporta os drivers assinados já instalados lá.
            Depois leve o pacote gerado ao PC novo, extraia e rode
-           <strong>Instalar-Drivers-ECG.bat</strong>. O passo a passo completo
-           vai no LEIAME dentro do pacote.</p>
-        <a class="download" href="/suporte/drivers-windows.zip" download>Baixar drivers para Windows</a>
+           <strong>Instalar-Drivers-ECG.bat</strong>. Com os drivers
+           instalados e o aparelho conectado, é só abrir o ECGPiloto.exe,
+           logar como cliente e esperar “Aparelho pronto para o exame”.
+           O passo a passo completo vai nos LEIAMEs dentro do pacote.</p>
+        <a class="download" href="/suporte/pacote-windows.zip" download>Baixar programa + drivers para Windows</a>
+        <p class="mut" style="margin-top:10px">Só os drivers, sem o programa:
+           <a href="/suporte/drivers-windows.zip" download>Drivers para Windows</a></p>
       </div>
       <div class="support-box">
-        <h3>Drivers para Linux</h3>
-        <p class="mut">No Linux o driver já vem no sistema, não precisa instalar
-           nada do fabricante. O pacote só traz a <strong>regra de permissão</strong>
-           do aparelho, para instalar uma vez no computador da unidade.
-           Extraia o pacote e, na pasta dele, rode:</p>
+        <h3>Programa + drivers para Linux</h3>
+        <p class="mut">Pacote completo: <strong>ECGPiloto</strong>, LEIAME,
+           roteiro e a <strong>regra de permissão</strong> do aparelho.
+           No Linux o driver já vem no sistema, não precisa instalar
+           nada do fabricante. Extraia o pacote e, na pasta dele, rode
+           uma vez:</p>
         <code>sudo cp 99-ecg-piloto.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules</code>
-        <p class="mut">Depois desconecte e conecte o aparelho de novo. No dia a
-           dia ninguém precisa de senha de administrador.</p>
-        <a class="download" href="/suporte/drivers-linux.zip" download>Baixar drivers para Linux</a>
+        <p class="mut">Depois desconecte e conecte o aparelho de novo e abra
+           o ECGPiloto. No dia a dia ninguém precisa de senha de
+           administrador.</p>
+        <a class="download" href="/suporte/pacote-linux.tar.gz" download>Baixar programa + drivers para Linux</a>
+        <p class="mut" style="margin-top:10px">Só a permissão, sem o programa:
+           <a href="/suporte/drivers-linux.zip" download>Drivers para Linux</a></p>
       </div>
     </div>
   </section>
@@ -177,10 +263,11 @@ sudo udevadm control --reload-rules</code>
   <!-- CLIENTE -->
   <section id="view-client" class="hidden">
     <div class="card hidden" id="sim-banner" style="border-color:var(--warn)">
-      <strong>SIMULADOR DE APRESENTAÇÃO</strong>
-      <div class="mut">Nenhum aparelho foi encontrado neste computador, então o
-      traçado é sintético, só para demonstrar o sistema. Para usar o aparelho
-      de verdade: conecte ele no USB, feche o programa do fabricante, feche o navegador e abra o programa de novo.</div>
+      <strong>SIMULADOR INTERNO DE DESENVOLVIMENTO</strong>
+      <div class="mut">Modo ligado só pela flag explícita de desenvolvimento,
+      fora da demonstração real. O traçado é sintético. Para usar o aparelho
+      de verdade: feche o programa, conecte ele no USB, feche o programa do
+      fabricante e abra o programa sem a flag.</div>
     </div>
     <div class="card">
       <h2 style="margin-top:0">Novo exame</h2>
@@ -207,45 +294,34 @@ sudo udevadm control --reload-rules</code>
 
     <div class="card">
       <div style="margin-top:16px" class="row">
-        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar exame (10 s) e enviar para laudo</button>
+        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar exame (10 s) e enviar</button>
       </div>
       <div class="mut" id="exam-lock-note" style="margin-top:10px"></div>
       <div id="client-msg"></div>
     </div>
 
     <div class="card">
-      <h2 style="margin-top:0">Meus exames</h2>
+      <h2 style="margin-top:0">Exames enviados</h2>
       <input id="client-search" type="search" placeholder="Buscar por nome do paciente, CPF ou data…"
              oninput="renderClientExams()" style="margin-bottom:12px">
       <table><thead><tr><th>Paciente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
       <tbody id="client-exams"></tbody></table>
+      <p class="mut">A fila e a conclusão do laudo ficam na plataforma da
+         empresa. Aqui o exame fica aguardando laudo na plataforma, com o
+         arquivo .ecgpack para baixar.</p>
+    </div>
+    <div class="card hidden" id="exam-detail">
+      <h2 style="margin-top:0" id="exam-patient"></h2>
+      <div class="mut" id="exam-meta"></div>
+      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px"></canvas>
     </div>
   </section>
 
-  <!-- MEDICO -->
-  <section id="view-doctor" class="hidden">
-    <div class="card">
-      <h2 style="margin-top:0">Fila de laudos</h2>
-      <input id="doctor-search" type="search" placeholder="Buscar por nome do paciente, CPF ou data…"
-             oninput="renderDoctorExams()" style="margin-bottom:12px">
-      <table><thead><tr><th>Paciente</th><th>Cliente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
-      <tbody id="doctor-exams"></tbody></table>
-    </div>
-    <div class="card hidden" id="doctor-detail">
-      <h2 style="margin-top:0" id="doctor-patient"></h2>
-      <div class="mut" id="doctor-meta"></div>
-      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px"></canvas>
-      <label>Laudo</label>
-      <textarea id="report" placeholder="Escreva o laudo do exame…"></textarea>
-      <div style="margin-top:14px"><button onclick="submitReport()">Concluir laudo</button></div>
-      <div id="doctor-msg"></div>
-    </div>
-  </section>
 </main>
 
 <script>
 let me=null, currentExam=null, liveTimer=null, listTimer=null;
-let clientExams=[], doctorExams=[];
+let clientExams=[];
 let examReady=false, examLockReason="Detectando o aparelho conectado…", recordingNow=false;
 const LEADS=["D1","D2","D3","AVR","AVL","AVF","V1","V2","V3","V4","V5","V6"];
 const LABELS={D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF",
@@ -264,11 +340,26 @@ async function api(path,opts){
   return data;
 }
 function show(id){
-  for(const v of ["view-login","view-support","view-client","view-doctor"])
+  for(const v of ["view-login","view-support","view-client"])
     document.getElementById(v).classList.toggle("hidden",v!==id);
   document.getElementById("userbox").classList.toggle("hidden",
     id==="view-login"||id==="view-support");
   if(id!=="view-client") document.getElementById("deviceNotice").classList.add("hidden");
+  if(id==="view-support") carregarAutostart();
+}
+/* programa em segundo plano, sempre ligado (Suporte): so mostra
+   o estado do iniciar automatico, sem opcao de desativar */
+async function carregarAutostart(){
+  const est=document.getElementById("autostart-estado");
+  try{
+    const d=await api("/api/suporte/autostart");
+    document.getElementById("autostart-sistema").textContent=d.sistema||"computador";
+    est.textContent=d.enabled
+      ? "Início automático ligado: sobe em segundo plano ao ligar, sem abrir o navegador, e aguarda o cliente logar."
+      : "Início automático será registrado ao abrir o programa; ele fica aguardando em segundo plano, sem janela.";
+  }catch(e){
+    est.textContent="Programa local em segundo plano, aguardando o cliente logar.";
+  }
 }
 /* conferencia pre-demonstracao no Suporte, sem logar: aparelho
    visto ou nao, programa do fabricante segurando, permissao no
@@ -289,6 +380,21 @@ async function conferirAparelho(){
     box.innerHTML='<p class="err">Não consegui conferir agora: '+esc(e.message)+"</p>";
   }
 }
+async function reiniciarConexao(){
+  const btn=document.getElementById("btn-restart-conn");
+  btn.disabled=true; btn.textContent="Reiniciando…";
+  try{
+    const d=await api("/api/suporte/reiniciar-conexao",{method:"POST",body:{}});
+    document.getElementById("deviceNoticeDetail").textContent=d.mensagem||"Reiniciando a conexão com o aparelho…";
+    const box=document.getElementById("conferencia");
+    if(box) box.innerHTML='<p class="mut">'+esc(d.mensagem||"Reiniciando a conexão com o aparelho…")+"</p>";
+  }catch(e){
+    document.getElementById("deviceNoticeDetail").textContent=e.message;
+    const box=document.getElementById("conferencia");
+    if(box) box.innerHTML='<p class="err">'+esc(e.message)+"</p>";
+  }
+  btn.disabled=false; btn.textContent="Reiniciar conexão";
+}
 function msg(id,text,ok){
   const el=document.getElementById(id);
   el.className=ok?"ok":"err"; el.textContent=text||"";
@@ -307,16 +413,14 @@ async function logout(){
 }
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
-  if(me.role==="medico"){ show("view-doctor"); loadDoctor(); }
-  else{
-    show("view-client"); loadClient();
-    liveTimer=setInterval(loadLive,600); loadLive();
-  }
-  listTimer=setInterval(()=>{ me.role==="medico"?loadDoctor():loadClient(); },4000);
+  show("view-client"); loadClient();
+  liveTimer=setInterval(loadLive,600); loadLive();
+  listTimer=setInterval(loadClient,4000);
 }
 function statusBadge(s){
   const map={rascunho:["Rascunho",""],gravando:["Gravando…","rec"],
-    aguardando_laudo:["Aguardando laudo","queue"],laudado:["Laudado","done"]};
+    aguardando_laudo:["Aguardando laudo na plataforma","queue"],
+    laudado:["Laudado na plataforma","done"]};
   const m=map[s]||[s,""];
   return '<span class="badge '+m[1]+'">'+m[0]+"</span>";
 }
@@ -340,17 +444,52 @@ function recentFirst(list){
     String(b.created_at).localeCompare(String(a.created_at))||
     (b.seq||0)-(a.seq||0));
 }
+function envioTexto(e){
+  const map={enviado:"Enviado para a plataforma",enviando:"Enviando para a plataforma…",
+    falha_envio:"Falha no envio para a plataforma",
+    aguardando_integracao:"Guardado aqui, aguardando integração com a plataforma"};
+  return map[e.envio_status]||"";
+}
 function renderClientExams(){
   const q=document.getElementById("client-search").value;
   const list=recentFirst(clientExams).filter(e=>examMatches(e,q));
-  document.getElementById("client-exams").innerHTML=list.map(e=>
-    "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
+  document.getElementById("client-exams").innerHTML=list.map(e=>{
+    const gravado=e.status==="aguardando_laudo"||e.status==="laudado";
+    const envio=envioTexto(e);
+    return "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
     "</td><td>"+fmtDate(e.created_at)+"</td><td>"+statusBadge(e.status)+
+    (envio?'<div class="mut">'+esc(envio)+"</div>":"")+
+    (e.envio_detalhe?'<div class="mut">'+esc(e.envio_detalhe)+"</div>":"")+
     (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
-    (e.status==="laudado"
-      ? '<a href="/api/cliente/exames/'+e.id+'/laudo.pdf">Baixar laudo (PDF)</a>'
-      : "")+"</td></tr>").join("") ||
+    (gravado
+      ? '<button class="sec" onclick="openExam(\''+e.id+'\')">Ver exame</button> '+
+        '<a href="/api/cliente/exames/'+e.id+'/exame.ecgpack">Baixar exame (.ecgpack)</a>'+
+        (e.envio_status==="falha_envio"
+          ? ' <button class="sec" onclick="reenviarExame(\''+e.id+'\')">Reenviar para a plataforma</button>'
+          : "")
+      : "")+"</td></tr>";}).join("") ||
     '<tr><td colspan="4" class="mut">'+(q?"Nenhum exame encontrado para essa busca.":"Nenhum exame ainda.")+"</td></tr>";
+}
+async function reenviarExame(id){
+  try{
+    const d=await api("/api/cliente/exames/"+id+"/reenviar",{method:"POST",body:{}});
+    msg("client-msg",d.ok,true); loadClient();
+  }catch(e){ msg("client-msg",e.message); }
+}
+async function openExam(id){
+  try{
+    const d=await api("/api/cliente/exames/"+id+"/ver");
+    currentExam=d.exam;
+    document.getElementById("exam-detail").classList.remove("hidden");
+    const p=d.exam.patient;
+    document.getElementById("exam-patient").textContent=p.name||"Paciente";
+    document.getElementById("exam-meta").textContent=
+      [p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
+       p.sex,p.note?"Nota: "+p.note:"",
+       d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
+    if(d.view&&d.view.records.length) drawSheet(d.view.records[0]);
+    document.getElementById("exam-detail").scrollIntoView({behavior:"smooth"});
+  }catch(e){ msg("client-msg",e.message); }
 }
 async function loadClient(){
   try{
@@ -372,7 +511,7 @@ async function createAndRecord(){
       note:document.getElementById("p-note").value}}});
     const rec=await api("/api/cliente/exames/"+created.exam.id+"/gravar",
       {method:"POST",body:{}});
-    msg("client-msg",rec.ok+" Acompanhe em Meus exames: quando o médico concluir, o PDF aparece para baixar.",true);
+    msg("client-msg",rec.ok+" Acompanhe em Exames enviados: ele fica aguardando laudo na plataforma da empresa.",true);
     loadClient();
   }catch(e){ msg("client-msg",e.message); }
   recordingNow=false; updateExamLock();
@@ -385,7 +524,7 @@ async function createAndRecord(){
 // segundos ao liberar. Cadastrar/gravar so depois de pronto.
 let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
 function deviceNoticeFor(d){
-  if(d.simulated) return null; // simulador: banner proprio, sem fingir calibracao
+  if(d.simulated) return null; // simulador so com flag de desenvolvimento: banner proprio
   if(!d.online)
     return {kind:"busy",title:"Detectando aparelho…",
       detail:"Procurando o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2 conectado neste computador. O exame libera somente após a detecção, a calibração e a preparação."};
@@ -430,8 +569,9 @@ function deviceNoticeFor(d){
       seconds:s.retry_in_seconds>=0?s.retry_in_seconds:undefined,
       progress:s.retry_in_seconds>=0?(15-s.retry_in_seconds)/15:undefined,
       detail:(msg||"Confira o cabo do aparelho.")+
+        " Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botão Suporte)."+
         (s.retry_in_seconds>=0?" Nova tentativa automática em "+s.retry_in_seconds+" s.":"")+
-        " O exame só libera com o aparelho pronto."};
+        " Cadastro e gravação ficam travados, sem traçado sintético: o exame só libera com o aparelho pronto."};
   if(s.state==="parado"||s.state==="parando")
     return {kind:"busy",title:"Detectando aparelho…",
       detail:"Procurando o aparelho conectado neste computador."};
@@ -439,13 +579,14 @@ function deviceNoticeFor(d){
 }
 function updateDeviceNotice(d){
   const box=document.getElementById("deviceNotice");
-  if(!me||me.role==="medico"){ box.classList.add("hidden"); return; }
+  if(!me){ box.classList.add("hidden"); return; }
   const n=deviceNoticeFor(d);
   if(n){
     noticeWasBusy=true; noticeReadyUntil=0;
     box.className=n.kind==="error"?"error":"";
     document.getElementById("deviceNoticeTitle").textContent=n.title;
     document.getElementById("deviceNoticeDetail").textContent=n.detail||"";
+    document.getElementById("btn-restart-conn").classList.toggle("hidden",n.kind!=="error");
     const count=document.getElementById("deviceNoticeCount");
     if(n.seconds!==undefined&&n.seconds>=0){
       count.classList.remove("hidden");
@@ -472,6 +613,7 @@ function updateDeviceNotice(d){
     document.getElementById("deviceNoticeBar").style.width="100%";
     return;
   }
+  document.getElementById("btn-restart-conn").classList.add("hidden");
   if(noticeReadyUntil&&Date.now()<noticeReadyUntil) return;
   noticeReadyUntil=0;
   if(!d.ready) noticeWasBusy=false;
@@ -505,7 +647,7 @@ async function loadLive(){
     }
     const s=d.status||{};
     st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
-      (d.simulated?" · SIMULADOR DE TESTE":"");
+      (d.simulated?" · SIMULADOR DE DESENVOLVIMENTO":"");
     const fcOk=d.ready&&s.heart_rate>=20&&s.heart_rate<=220&&
       !(s.loose_leads||[]).includes("DII");
     document.getElementById("fc").textContent=
@@ -519,7 +661,7 @@ async function loadLive(){
 }
 // tela ao vivo leve: fundo preto, grade discreta escura e tracado
 // em linha branca fina, sem preenchimento. A folha rosa fica so na
-// folha do exame/laudo/impressao. Pontos limitados por quadro
+// folha do exame enviado. Pontos limitados por quadro
 // (decimacao) e recorte na borda de cada derivacao: sinal saturado
 // ou fora de escala encosta na borda, nunca vira bloco cheio.
 function grid(ctx,W,H){
@@ -559,41 +701,7 @@ function drawLive(leads,countsPerMV){
     ctx.stroke(); ctx.restore();
   }
 }
-/* ---------- medico ---------- */
-function renderDoctorExams(){
-  const q=document.getElementById("doctor-search").value;
-  const list=recentFirst(doctorExams).filter(e=>examMatches(e,q));
-  document.getElementById("doctor-exams").innerHTML=list.map(e=>
-    "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
-    "</td><td>"+esc(e.client_user)+"</td><td>"+fmtDate(e.created_at)+"</td><td>"+
-    statusBadge(e.status)+'</td><td><button class="sec" onclick="openExam(\''+e.id+
-    '\')">Abrir</button></td></tr>').join("") ||
-    '<tr><td colspan="5" class="mut">'+(q?"Nenhum exame encontrado para essa busca.":"Nenhum exame na fila.")+"</td></tr>";
-}
-async function loadDoctor(){
-  try{
-    const d=await api("/api/medico/exames");
-    doctorExams=d.exams||[];
-    renderDoctorExams();
-  }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
-}
-async function openExam(id){
-  try{
-    const d=await api("/api/medico/exames/"+id+"/ver");
-    currentExam=d.exam;
-    document.getElementById("doctor-detail").classList.remove("hidden");
-    const p=d.exam.patient;
-    document.getElementById("doctor-patient").textContent=p.name||"Paciente";
-    document.getElementById("doctor-meta").textContent=
-      [p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
-       p.sex,p.note?"Nota: "+p.note:"",
-       d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
-    document.getElementById("report").value=d.report||"";
-    msg("doctor-msg","",true);
-    if(d.view&&d.view.records.length) drawSheet(d.view.records[0]);
-    document.getElementById("doctor-detail").scrollIntoView({behavior:"smooth"});
-  }catch(e){ msg("doctor-msg",e.message); }
-}
+/* folha do exame enviado (cliente) */
 function drawSheet(rec){
   const cv=document.getElementById("sheet"),ctx=cv.getContext("2d");
   const W=cv.width,H=cv.height; grid(ctx,W,H);
@@ -617,17 +725,6 @@ function drawSheet(rec){
     ctx.stroke();
   }
 }
-async function submitReport(){
-  if(!currentExam) return;
-  try{
-    const d=await api("/api/medico/exames/"+currentExam.id+"/laudar",
-      {method:"POST",body:{report:document.getElementById("report").value}});
-    msg("doctor-msg",d.ok,true);
-    loadDoctor();
-  }catch(e){ msg("doctor-msg",e.message); }
-}
-
-
 /* presenca da pagina: fechar o navegador/aba encerra o programa.
    Heartbeat a cada 2 s; recarregar manda beacon mas a pagina nova
    volta a mandar heartbeat dentro da margem, sem encerrar. Se o
@@ -654,7 +751,8 @@ window.addEventListener("pagehide",pilotoClosed);
 window.addEventListener("beforeunload",pilotoClosed);
 
 /* sessao existente? */
-api("/api/eu").then(d=>{me=d;enter();}).catch(()=>show("view-login"));
+if(new URLSearchParams(location.search).get("suporte")) show("view-support");
+else api("/api/eu").then(d=>{me=d;enter();}).catch(()=>show("view-login"));
 </script>
 </body>
 </html>

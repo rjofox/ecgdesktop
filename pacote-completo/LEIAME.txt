@@ -1,0 +1,10 @@
+Esta pasta guarda, so durante a montagem dos pacotes finais, uma
+copia do programa de cada sistema (ECGPiloto.exe e ECGPiloto-linux),
+para o botao Suporte conseguir baixar o pacote completo Windows e
+o pacote completo Linux a partir de qualquer um dos dois.
+
+Os binarios nao ficam no repositorio: quem monta os pacotes e o
+script montar-pacotes-piloto.sh, que apaga as copias ao terminar.
+Sem essas copias (build comum), o Suporte baixa o pacote completo
+do sistema onde o programa esta rodando, usando o proprio
+executavel, e avisa no outro sistema.

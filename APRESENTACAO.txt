@@ -4,6 +4,18 @@ ROTEIRO DE DEMONSTRACAO - APARELHO REAL + SIMULADOR SKX-2000C
 Para apresentar o piloto com o aparelho de verdade ligado no
 simulador de paciente. Siga a ordem, sem pular passos.
 
+COMO FUNCIONA, EM UMA FRASE
+---------------------------
+O cliente loga no site; o programa local, no computador do
+aparelho, detecta e calibra o aparelho (Dynamis, v5, v6 ou
+Rev 2), envia o tracado ao vivo para a pagina e, ao gravar, o
+exame fica aguardando laudo na plataforma da empresa, onde
+ficam a fila e a conclusao do laudo (aqui nao ha login de
+medico). O link publico de demonstracao nao acessa USB: quem acessa
+o aparelho e o programa local. Pacote completo com programa e
+drivers juntos: ECG-Piloto-Windows-com-Drivers.zip e
+ECG-Piloto-Linux-com-Drivers.tar.gz (tambem no botao Suporte).
+
 ANTES DE COMECAR
 ----------------
 1. Feche o programa do fabricante (WinCardio ou Dynamis), se
@@ -25,9 +37,11 @@ ANTES DE COMECAR
 
 APRESENTACAO, PASSO A PASSO
 ----------------------------
-1. De dois cliques no executavel do piloto (ECGPiloto.exe no
-   Windows, ECGPiloto no Linux). O navegador abre sozinho na
-   tela de login. Nao tem janela preta nem codigo para colar.
+1. O programa ja esta rodando em segundo plano, sem janela e
+   sem abrir navegador sozinho (sobe junto com o Windows/Linux,
+   sempre ligado). Abra o site voce mesmo: no Windows, pelo
+   icone perto do relogio, menu "Abrir o site"; no Linux, pelo
+   atalho "Abrir site ECG" do pacote.
 2. Entre como cliente:  usuario cliente   senha cliente123
    A conexao com o aparelho comeca assim que o cliente loga.
 3. Espere o aviso destacado no meio da tela terminar:
@@ -41,30 +55,42 @@ APRESENTACAO, PASSO A PASSO
    confira o encaixe dos eletrodos no simulador, principalmente
    o de referencia/perna direita.
 5. Cadastre um paciente de teste (nome de teste, sem paciente
-   real) e clique em "Gravar exame (10 s) e enviar para laudo".
-   O exame cai na fila do medico sozinho.
-6. Clique em Sair e entre como medico:
-   usuario medico   senha medico123
-   Abra o exame na fila (busca por nome, CPF ou data; mais
-   recentes em cima), confira a folha das 12 derivacoes,
-   escreva o laudo e clique em "Concluir laudo".
-7. Clique em Sair, entre como cliente de novo e baixe o laudo
-   em PDF em "Meus exames".
-8. Para encerrar, feche o navegador: o programa fecha junto,
-   sem ficar nada rodando escondido.
+   real) e clique em "Gravar exame (10 s) e enviar".
+6. Confira em "Exames enviados" (busca por nome, CPF ou data;
+   mais recentes em cima): o exame fica aguardando laudo na
+   plataforma da empresa. Da para ver a folha das 12 derivacoes
+   e baixar o arquivo .ecgpack. Fila e conclusao do laudo sao
+   na plataforma que a empresa ja tem.
+7. Para encerrar a apresentacao, feche o navegador. O
+   programa continua aguardando em segundo plano, sempre
+   ligado, sem opcao de desligar/sair na interface.
+
+COMO ABRIR O SITE (o programa nao mostra nada)
+----------------------------------------------
+No Windows: icone discreto perto do relogio, menu minimo com
+"Abrir o site" e "Reiniciar conexao", so esses dois. Tambem da pelo atalho "Abrir site ECG" do pacote.
+No Linux: se o ambiente suportar, icone discreto perto do
+relogio, so com "Abrir o site" e "Reiniciar conexao"; tambem
+pelo atalho "Abrir site ECG" do pacote. Toda informacao
+(aparelho, calibracao, tracado, erros, suporte) aparece
+unicamente no site. Em erro/sem aparelho, "Reiniciar conexao"
+no site ou no icone restabelece a comunicacao sem desligar o
+sistema e sem perder exame ja enviado; gravando, avisa e
+segura.
 
 SE ALGO DER ERRADO
 ------------------
-- "Aparelho nao encontrado" / nenhum aparelho visto: confira o
-  cabo USB do aparelho e se ele esta ligado. Sem nenhum
-  aparelho, o sistema entra no simulador interno de
-  apresentacao, com aviso em destaque na tela: o tracado e
-  sintetico, so para mostrar o fluxo. Para voltar ao aparelho
-  de verdade, conecte ele, feche o navegador e abra de novo.
+- "Aparelho nao encontrado" / nenhum aparelho visto: o exame
+  fica travado, sem tracado sintetico, porque a demonstracao e
+  real. Confira: aparelho conectado no USB e ligado, cabos no
+  simulador de paciente, programa do fabricante fechado e
+  drivers instalados (botao Suporte). O sistema faz nova
+  tentativa automatica; conecte o aparelho e aguarde detectar,
+  calibrar e aparecer "Aparelho pronto para o exame".
 - Aparelho visto, mas nao responde: quase sempre e o programa
   do fabricante aberto segurando o aparelho. Feche ele e
-  aguarde a nova tentativa automatica; o sistema nao cai no
-  simulador interno escondido nesse caso.
+  aguarde a nova tentativa automatica; cadastro e gravacao
+  continuam travados ate o aparelho ficar pronto.
 - Linux, sem permissao: instale a regra de permissao uma vez
   (botao Suporte, "Drivers para Linux"), desconecte e conecte
   o aparelho de novo.

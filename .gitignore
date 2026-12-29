@@ -37,3 +37,8 @@ __pycache__/
 
 # Loader do WebView2 vendorizado (janela propria v0.9.0)
 !vendor/**/*.dll
+
+# Copias do programa so durante a montagem dos pacotes completos
+pacote-completo/ECGPiloto-linux
+pacote-completo/*.gz
+*.tar.gz

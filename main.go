@@ -159,10 +159,10 @@ func main() {
 		}
 		os.Exit(0)
 	}
-	// piloto simplificado (um exe so): dois cliques no ECGPiloto.exe
-	// sobem servidor + agente juntos e abrem o navegador no login,
-	// sem cmd nem token. O aparelho conecta ao logar como cliente
-	// e fechar o navegador encerra o programa.
+	// piloto simplificado (um exe so): ECGPiloto.exe e so agente
+	// em segundo plano, sem janela e sem abrir navegador; toda
+	// informacao aparece unicamente no site, que a pessoa abre
+	// pelo atalho/endereco local. No Windows, icone na bandeja.
 	// O demo com vencimento continua valendo tambem aqui.
 	exeName, _ := os.Executable()
 	if pilotoUnifiedRequested(os.Args[1:], exeName) {

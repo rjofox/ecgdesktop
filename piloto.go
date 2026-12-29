@@ -3,7 +3,9 @@ package main
 // Piloto da plataforma web de ECG (projeto piloto para apresentacao).
 //
 // A administracao quer: cliente loga no website, roda o exame direto
-// dele, salva e ja cai para o medico laudar. O navegador nao fala com
+// dele, grava e envia; a fila e a conclusao do laudo ficam na
+// plataforma que a empresa ja tem (esta versao e so do cliente, sem
+// login/fila/laudo de medico). O navegador nao fala com
 // os aparelhos, entao o desenho e:
 //
 //   site (este servidor)  <->  agente local (piloto-agente, no PC do
@@ -13,11 +15,11 @@ package main
 // Modos novos do mesmo executavel, sem mudar o comportamento padrao:
 //   ECGPiloto.exe piloto-servidor [--porta 8090] [--dados pasta]
 //   ECGPiloto.exe piloto-agente --servidor http://... --token XXX
-//                               [--simulador]
+//                               [--simulador]  (so desenvolvimento/teste)
 //
 // Seguranca minima do piloto: senhas com hash salgado, sessao com
 // cookie HttpOnly e expiracao, token de pareamento do agente, cliente
-// so ve os proprios exames, medico ve a fila, logs sem dado de
+// so ve os proprios exames enviados, logs sem dado de
 // paciente/CPF/senha/token. E PILOTO: nao substitui validacao
 // clinica nem registro; nao usar com paciente real fora de teste
 // controlado e autorizado.
@@ -38,6 +40,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -55,7 +58,6 @@ const (
 	pilotoStatusQueue  = "aguardando_laudo"
 	pilotoStatusDone   = "laudado"
 	pilotoRoleClient   = "cliente"
-	pilotoRoleDoctor   = "medico"
 	pilotoLoginMaxFail = 5
 )
 
@@ -76,11 +78,12 @@ type pilotoExam struct {
 	AgentName  string  `json:"agent_name,omitempty"`
 	Simulated  bool    `json:"simulated,omitempty"`
 	Ecgpack    string  `json:"ecgpack_file,omitempty"`
-	Report     string  `json:"report,omitempty"`
-	DoctorUser string  `json:"doctor_user,omitempty"`
-	ReportAt   string  `json:"report_at,omitempty"`
-	LastError  string  `json:"last_error,omitempty"`
-	Seq        int64   `json:"seq,omitempty"` // ordem de criacao (desempate)
+	// envio para a plataforma da empresa (piloto_integracao.go)
+	EnvioStatus  string `json:"envio_status,omitempty"`
+	EnvioDetalhe string `json:"envio_detalhe,omitempty"`
+	EnviadoAt    string `json:"enviado_at,omitempty"`
+	LastError    string `json:"last_error,omitempty"`
+	Seq          int64  `json:"seq,omitempty"` // ordem de criacao (desempate)
 }
 
 type pilotoSession struct {
@@ -117,14 +120,21 @@ type pilotoServer struct {
 	agents       map[string]*pilotoAgent
 	pairingHash  string
 	pairingToken string // so para mostrar ao operador na subida
+	envioURL     string // integracao: endereco da plataforma (env)
+	envioToken   string
 	loginFails   map[string][]time.Time
 	// modo unificado (um exe so, apresentacao): libera os botoes
 	// de iniciar com o Windows e fechar programa na pagina
 	unified       bool
 	onShutdown    func()
 	onClientLogin func() // unificado: cliente logou, conectar aparelho
-	presence      *pilotoPresence
-	closeWarning  string // fechamento segurado por gravacao, avisar ao reabrir
+	// unificado em segundo plano (iniciar com o computador ligado):
+	// fechar o navegador volta a aguardar, nao encerra o programa
+	keepAlive           atomic.Bool
+	onBrowserClosed     func() // navegador fechou: parar agente e aguardar
+	onRestartConnection func() // reiniciar so a conexao/agente, sem desligar
+	presence            *pilotoPresence
+	closeWarning        string // fechamento segurado por gravacao, avisar ao reabrir
 }
 
 func pilotoHashPassword(salt, password string) string {
@@ -154,15 +164,17 @@ func pilotoHashToken(token string) string {
 var pilotoSeedUsers = []struct{ user, role, password string }{
 	{"cliente", pilotoRoleClient, "cliente123"},
 	{"cliente2", pilotoRoleClient, "cliente123"},
-	{"medico", pilotoRoleDoctor, "medico123"},
 }
 
 func newPilotoServer(dir string) (*pilotoServer, error) {
 	if err := os.MkdirAll(filepath.Join(dir, "exames"), 0755); err != nil {
 		return nil, err
 	}
+	envioURL, envioToken := pilotoEnvioConfig()
 	s := &pilotoServer{
 		dir:        dir,
+		envioURL:   envioURL,
+		envioToken: envioToken,
 		users:      map[string]*pilotoUser{},
 		exams:      map[string]*pilotoExam{},
 		sessions:   map[string]*pilotoSession{},
@@ -177,6 +189,9 @@ func newPilotoServer(dir string) (*pilotoServer, error) {
 			return nil, fmt.Errorf("usuarios.json danificado: %v", err)
 		}
 		for _, u := range list {
+			if u.Role != pilotoRoleClient {
+				continue // versao so cliente: medico antigo sai
+			}
 			s.users[u.Username] = u
 		}
 	}
@@ -235,8 +250,15 @@ func (s *pilotoServer) saveExamsLocked() {
 	}
 }
 
-// log do piloto: nunca dado de paciente, CPF, senha ou token
+// log do piloto: nunca dado de paciente, CPF, senha ou token.
+// No modo unificado fica silencioso: nenhuma informacao fora
+// do site (executavel e so servico em segundo plano).
+var pilotoQuietLog atomic.Bool
+
 func pilotoLog(format string, args ...any) {
+	if pilotoQuietLog.Load() {
+		return
+	}
 	fmt.Printf("[piloto %s] %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
 }
 
@@ -257,6 +279,28 @@ func (s *pilotoServer) handler() http.Handler {
 		s.handleSuporteDownload("Drivers-ECG-Windows.zip", suportePacoteWindows()))
 	mux.HandleFunc("/suporte/drivers-linux.zip",
 		s.handleSuporteDownload("Drivers-ECG-Linux.zip", suportePacoteLinux()))
+	// pacotes completos programa + drivers, separados por sistema
+	mux.HandleFunc("/suporte/pacote-windows.zip",
+		s.handleSuportePacote("ECG-Piloto-Windows-com-Drivers.zip", "application/zip",
+			func() ([]byte, error) {
+				arquivos, err := suportePacoteCompletoWindows()
+				if err != nil {
+					return nil, err
+				}
+				return suporteZip(arquivos)
+			}))
+	mux.HandleFunc("/suporte/pacote-linux.tar.gz",
+		s.handleSuportePacote("ECG-Piloto-Linux-com-Drivers.tar.gz", "application/gzip",
+			func() ([]byte, error) {
+				arquivos, err := suportePacoteCompletoLinux()
+				if err != nil {
+					return nil, err
+				}
+				return suporteTarGz(arquivos)
+			}))
+	// iniciar junto com o computador, em segundo plano (Suporte,
+	// so no modo unificado local): piloto_autostart.go
+	mux.HandleFunc("/api/suporte/autostart", s.handlePilotoAutostart)
 	// demonstracao com aparelho real + simulador SKX-2000C:
 	// roteiro baixavel e conferencia pre-demonstracao, sem login
 	// (so presenca/estado do aparelho, sem dado de paciente)
@@ -267,8 +311,6 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/eu", s.requireRole("", s.handleMe))
 	mux.HandleFunc("/api/cliente/exames", s.requireRole(pilotoRoleClient, s.handleClientExams))
 	mux.HandleFunc("/api/cliente/exames/", s.requireRole(pilotoRoleClient, s.handleClientExamAction))
-	mux.HandleFunc("/api/medico/exames", s.requireRole(pilotoRoleDoctor, s.handleDoctorExams))
-	mux.HandleFunc("/api/medico/exames/", s.requireRole(pilotoRoleDoctor, s.handleDoctorExamAction))
 	mux.HandleFunc("/api/ao-vivo", s.requireRole(pilotoRoleClient, s.handleLive))
 	mux.HandleFunc("/api/agente/parear", s.handleAgentPair)
 	mux.HandleFunc("/api/agente/ao-vivo", s.requireAgent(s.handleAgentLive))
@@ -278,6 +320,7 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
 	mux.HandleFunc("/api/piloto-fechou", s.handlePilotoClosed)
+	mux.HandleFunc("/api/suporte/reiniciar-conexao", s.handlePilotoReiniciarConexao)
 	return mux
 }
 
@@ -401,12 +444,14 @@ func (s *pilotoServer) agentOnlineLocked() *pilotoAgent {
 }
 
 // aparelho pronto para exame: so depois de detectar, calibrar e
-// assentar. Simulador de apresentacao libera sem fingir calibracao
-// de aparelho real (a tela avisa que e teste). A trava vale no
-// servidor, nao so nos botoes da pagina.
+// assentar. Sem aparelho conectado/identificado, cadastro e
+// gravacao ficam travados: demonstracao real nao usa tracado
+// sintetico. Simulador interno so com a flag explicita de
+// desenvolvimento --simulador, fora da experiencia normal. A
+// trava vale no servidor, nao so nos botoes da pagina.
 func pilotoAgentReady(agent *pilotoAgent) (bool, string) {
 	if agent == nil {
-		return false, "nenhum aparelho conectado ainda. Aguarde a deteccao do aparelho neste computador."
+		return false, "nenhum aparelho conectado/identificado ainda. Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botao Suporte). Nova tentativa automatica em andamento; o exame so libera com o aparelho pronto."
 	}
 	if agent.Simulated {
 		return true, ""
@@ -434,7 +479,7 @@ func pilotoAgentReady(agent *pilotoAgent) (bool, string) {
 	case state == dynStateError:
 		msg, _ := st["message"].(string)
 		if msg == "" {
-			msg = "aparelho nao encontrado. Confira o cabo e se o programa do fabricante esta fechado."
+			msg = "aparelho nao encontrado. Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botao Suporte)."
 		}
 		return false, msg + " O exame so libera com o aparelho pronto."
 	default:
@@ -476,12 +521,13 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"id": e.ID, "patient": e.Patient, "status": e.Status,
 		"created_at": e.CreatedAt, "agent_name": e.AgentName,
 		"simulated": e.Simulated, "last_error": e.LastError,
-		"doctor_user": e.DoctorUser, "report_at": e.ReportAt,
+		"envio_status": e.EnvioStatus, "envio_detalhe": e.EnvioDetalhe,
+		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
 	}
 }
 
-// mais recentes em cima, mais antigos descendo (cliente e medico)
+// mais recentes em cima, mais antigos descendo
 func sortPilotoExamsRecentFirst(out []map[string]any) {
 	sort.Slice(out, func(i, j int) bool {
 		if out[i]["created_at"] != out[j]["created_at"] {
@@ -551,7 +597,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 	writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam)})
 }
 
-// /api/cliente/exames/{id}/gravar | /laudo.pdf | /ver
+// /api/cliente/exames/{id}/gravar | /ver | /exame.ecgpack | /reenviar
 func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/cliente/exames/"), "/"), "/")
 	if len(parts) != 2 {
@@ -600,27 +646,42 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		s.saveExamsLocked()
 		s.mu.Unlock()
 		pilotoLog("exame %s: gravacao pedida ao agente %s", exam.ID, agent.Name)
-		writeJSON(w, 200, map[string]any{"ok": "Gravando 10 segundos no aparelho e enviando para a fila do medico…",
+		writeJSON(w, 200, map[string]any{"ok": "Gravando 10 segundos no aparelho e enviando o exame…",
 			"exam": pilotoExamSummary(exam)})
 	case "ver":
-		s.writeExamView(w, exam, false)
-	case "laudo.pdf":
+		s.writeExamView(w, exam)
+	case "exame.ecgpack":
 		s.mu.Lock()
-		status, report := exam.Status, exam.Report
+		file := exam.Ecgpack
 		s.mu.Unlock()
-		if status != pilotoStatusDone || strings.TrimSpace(report) == "" {
-			writeJSON(w, 409, map[string]string{"error": "o laudo ainda nao ficou pronto."})
+		if file == "" {
+			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
 			return
 		}
-		pdf, err := s.buildReportPDF(exam)
+		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
 		if err != nil {
-			writeJSON(w, 500, map[string]string{"error": "nao consegui gerar o PDF do laudo."})
+			writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado."})
 			return
 		}
-		w.Header().Set("Content-Type", "application/pdf")
-		w.Header().Set("Content-Disposition", `attachment; filename="laudo-ecg-`+exam.ID+`.pdf"`)
-		w.Header().Set("Content-Length", strconv.Itoa(len(pdf)))
-		_, _ = w.Write(pdf)
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Disposition", `attachment; filename="exame-ecg-`+exam.ID+`.ecgpack"`)
+		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+		_, _ = w.Write(data)
+	case "reenviar":
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+			return
+		}
+		if exam.Ecgpack == "" {
+			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
+			return
+		}
+		if s.envioURL == "" {
+			writeJSON(w, 409, map[string]string{"error": "envio automatico ainda nao configurado (ver INTEGRACAO-PLATAFORMA.txt). O exame esta guardado e baixavel em .ecgpack."})
+			return
+		}
+		go s.enviarExamePlataforma(exam.ID)
+		writeJSON(w, 200, map[string]any{"ok": "Reenviando o exame para a plataforma…"})
 	default:
 		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
 	}
@@ -648,73 +709,7 @@ func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *
 	writeJSON(w, 200, out)
 }
 
-// ---------- medico ----------
-
-func (s *pilotoServer) handleDoctorExams(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
-	s.mu.Lock()
-	out := []map[string]any{}
-	for _, e := range s.exams {
-		if e.Status == pilotoStatusQueue || e.Status == pilotoStatusDone {
-			out = append(out, pilotoExamSummary(e))
-		}
-	}
-	s.mu.Unlock()
-	sortPilotoExamsRecentFirst(out)
-	writeJSON(w, 200, map[string]any{"exams": out})
-}
-
-// /api/medico/exames/{id}/ver | /laudar
-func (s *pilotoServer) handleDoctorExamAction(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
-	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/medico/exames/"), "/"), "/")
-	if len(parts) != 2 {
-		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
-		return
-	}
-	id, action := parts[0], parts[1]
-	s.mu.Lock()
-	exam := s.exams[id]
-	s.mu.Unlock()
-	if exam == nil || (exam.Status != pilotoStatusQueue && exam.Status != pilotoStatusDone) {
-		writeJSON(w, 404, map[string]string{"error": "exame nao encontrado na fila."})
-		return
-	}
-	switch action {
-	case "ver":
-		s.writeExamView(w, exam, true)
-	case "laudar":
-		if r.Method != http.MethodPost {
-			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
-			return
-		}
-		var req struct {
-			Report string `json:"report"`
-		}
-		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
-		report := strings.TrimSpace(req.Report)
-		if report == "" {
-			writeJSON(w, 400, map[string]string{"error": "escreva o laudo antes de concluir."})
-			return
-		}
-		if len([]rune(report)) > 8000 {
-			writeJSON(w, 400, map[string]string{"error": "laudo longo demais para o piloto (maximo 8000 caracteres)."})
-			return
-		}
-		s.mu.Lock()
-		exam.Report = report
-		exam.DoctorUser = sess.Username
-		exam.ReportAt = time.Now().Format(time.RFC3339)
-		exam.Status = pilotoStatusDone
-		s.saveExamsLocked()
-		s.mu.Unlock()
-		pilotoLog("exame %s laudado por %s", exam.ID, sess.Username)
-		writeJSON(w, 200, map[string]any{"ok": "Laudo concluido. O cliente ja pode baixar o PDF.",
-			"exam": pilotoExamSummary(exam)})
-	default:
-		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
-	}
-}
-
-func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam, doctor bool) {
+func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam) {
 	s.mu.Lock()
 	file := exam.Ecgpack
 	s.mu.Unlock()
@@ -732,11 +727,7 @@ func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam, do
 		writeJSON(w, 500, map[string]string{"error": "nao consegui abrir o tracado deste exame."})
 		return
 	}
-	out := map[string]any{"exam": pilotoExamSummary(exam), "view": view}
-	if doctor || exam.Status == pilotoStatusDone {
-		out["report"] = exam.Report
-	}
-	writeJSON(w, 200, out)
+	writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam), "view": view})
 }
 
 // ---------- agente local ----------
@@ -865,11 +856,12 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	exam.Ecgpack = name
-	exam.Status = pilotoStatusQueue
+	exam.Status = pilotoStatusQueue // aguardando laudo na plataforma
 	exam.LastError = ""
 	s.saveExamsLocked()
 	s.mu.Unlock()
-	pilotoLog("exame %s recebido do agente (%d KB), na fila do medico", exam.ID, len(data)/1024)
+	pilotoLog("exame %s recebido do agente (%d KB), aguardando laudo na plataforma", exam.ID, len(data)/1024)
+	go s.enviarExamePlataforma(exam.ID)
 	writeJSON(w, 200, map[string]any{"ok": true, "status": pilotoStatusQueue})
 }
 
@@ -925,8 +917,8 @@ func runPilotoMode(mode string, args []string) {
 		fmt.Printf(" Site:   http://localhost:%s\n", port)
 		fmt.Println("         (de outro computador da rede: troque localhost")
 		fmt.Println("          pelo IP deste computador)")
-		fmt.Println(" Logins piloto: cliente / cliente123")
-		fmt.Println("                medico  / medico123")
+		fmt.Println(" Login piloto: cliente / cliente123 (so cliente;")
+		fmt.Println(" fila e laudo ficam na plataforma da empresa)")
 		fmt.Printf(" Token do agente local: %s\n", server.pairingToken)
 		fmt.Printf(" Dados do piloto em: %s\n", dir)
 		fmt.Println(" PILOTO: nao usar com paciente real fora de teste")

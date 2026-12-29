@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Link
+Name=Abrir site ECG
+Comment=Abre o site local do ECG Piloto (o programa roda em segundo plano)
+URL=http://127.0.0.1:8090/
+Icon=icone.png

@@ -1,8 +1,10 @@
 package main
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -73,6 +75,26 @@ func TestPilotoSuporteSemLogin(t *testing.T) {
 		"não contém driver de terceiro",
 		"driver já vem no sistema",
 		"99-ecg-piloto.rules",
+		// comunicacao site <-> aparelho e pacotes completos
+		"Como o site conversa com o aparelho",
+		"programa local",
+		"link público de demonstração não acessa USB",
+		"Programa + drivers para Windows",
+		"Programa + drivers para Linux",
+		`href="/suporte/pacote-windows.zip"`,
+		`href="/suporte/pacote-linux.tar.gz"`,
+		// segundo plano sempre ligado, sem janela/navegador sozinho
+		"Programa em segundo plano, sempre ligado",
+		"sem janela e sem abrir o navegador sozinho",
+		"unicamente",
+		"Não há opção de desligar/sair",
+		"Perto do relógio",
+		"Abrir o site",
+		"Abrir site ECG",
+		"Reiniciar conexão",
+		// so cliente: fila/laudo na plataforma da empresa
+		"aguardando laudo na plataforma",
+		"INTEGRACAO-PLATAFORMA.txt",
 	} {
 		if !strings.Contains(html, trecho) {
 			t.Errorf("pagina de suporte sem %q", trecho)
@@ -159,5 +181,84 @@ func TestPilotoSuporteSemLogin(t *testing.T) {
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusMethodNotAllowed {
 		t.Errorf("POST no download: %d, quer 405", resp.StatusCode)
+	}
+}
+
+// pacote completo: programa + drivers juntos, separados por sistema
+func TestPilotoPacotesCompletos(t *testing.T) {
+	win := suportePacoteCompletoWindowsComExe([]byte("exe-fake"))
+	nomes := map[string]bool{}
+	for _, a := range win {
+		nomes[a.nome] = true
+		baixo := strings.ToLower(a.nome)
+		for _, proibido := range []string{".sys", ".inf", ".cat", ".dll"} {
+			if strings.HasSuffix(baixo, proibido) {
+				t.Errorf("pacote completo Windows com binario de driver de terceiro: %s", a.nome)
+			}
+		}
+	}
+	for _, want := range []string{"ECGPiloto.exe", "Abrir site ECG.url", "LEIAME-PILOTO.txt", "APRESENTACAO.txt",
+		"Drivers-Windows/Coletar-Drivers-ECG.bat",
+		"Drivers-Windows/Instalar-Drivers-ECG.bat",
+		"Drivers-Windows/LEIAME-DRIVERS.txt", "INTEGRACAO-PLATAFORMA.txt"} {
+		if !nomes[want] {
+			t.Errorf("pacote completo Windows sem %s", want)
+		}
+	}
+	leiame := ""
+	for _, a := range win {
+		if a.nome == "LEIAME-PILOTO.txt" {
+			leiame = string(a.conteudo)
+		}
+	}
+	for _, trecho := range []string{"COMO O SITE CONVERSA COM O APARELHO",
+		"SEMPRE LIGADO, EM SEGUNDO PLANO",
+		"ECG-Piloto-Windows-com-Drivers.zip"} {
+		if !strings.Contains(leiame, trecho) {
+			t.Errorf("LEIAME-PILOTO sem %q", trecho)
+		}
+	}
+
+	lin := suportePacoteCompletoLinuxComExe([]byte("bin-fake"))
+	nomes = map[string]bool{}
+	for _, a := range lin {
+		nomes[a.nome] = true
+		if strings.HasSuffix(a.nome, "/ECGPiloto") && a.modo != 0755 {
+			t.Error("ECGPiloto do pacote Linux sem permissao de execucao")
+		}
+	}
+	for _, want := range []string{
+		"ECG-Piloto-Linux-com-Drivers/ECGPiloto",
+		"ECG-Piloto-Linux-com-Drivers/Abrir site ECG.desktop",
+		"ECG-Piloto-Linux-com-Drivers/LEIAME-LINUX.txt",
+		"ECG-Piloto-Linux-com-Drivers/APRESENTACAO.txt",
+		"ECG-Piloto-Linux-com-Drivers/99-ecg-piloto.rules",
+		"ECG-Piloto-Linux-com-Drivers/Drivers-Linux/LEIAME-DRIVERS-LINUX.txt",
+		"ECG-Piloto-Linux-com-Drivers/INTEGRACAO-PLATAFORMA.txt"} {
+		if !nomes[want] {
+			t.Errorf("pacote completo Linux sem %s", want)
+		}
+	}
+	data, err := suporteTarGz(lin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gz, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := tar.NewReader(gz)
+	achouExe := false
+	for {
+		hdr, err := tr.Next()
+		if err != nil {
+			break
+		}
+		if strings.HasSuffix(hdr.Name, "/ECGPiloto") {
+			achouExe = hdr.Mode == 0755
+		}
+	}
+	if !achouExe {
+		t.Error("tar.gz Linux sem ECGPiloto executavel")
 	}
 }

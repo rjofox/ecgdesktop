@@ -40,14 +40,14 @@ func TestHeartRateSaturadoNaoEstima(t *testing.T) {
 }
 
 // tela ao vivo do piloto: fundo preto, linha branca fina, recorte
-// por derivacao e pontos limitados; folha rosa so no exame/laudo
+// por derivacao e pontos limitados; folha rosa so no exame enviado
 func TestPilotoLivePretoBrancoLeve(t *testing.T) {
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {
 		t.Fatal(err)
 	}
 	html := string(data)
-	live := html[strings.Index(html, "function grid"):strings.Index(html, "/* ---------- medico")]
+	live := html[strings.Index(html, "function grid"):strings.Index(html, "/* folha do exame enviado")]
 	for _, want := range []string{`fillStyle="#000"`, `strokeStyle="#fff"`,
 		"ctx.clip()", "maxPts", "lineWidth=1.5"} {
 		if !strings.Contains(live, want) {

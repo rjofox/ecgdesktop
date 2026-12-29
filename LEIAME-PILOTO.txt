@@ -1,20 +1,23 @@
-ECG - PLATAFORMA DE LAUDOS (PROJETO PILOTO)
+ECG - ENVIO DE EXAME DO CLIENTE (PROJETO PILOTO)
 ==========================================
 
-Um programa so. Sem janela preta, sem codigo para colar.
+Um programa so, so agente em segundo plano: sem janela, sem
+abrir navegador sozinho e sem nenhuma informacao na tela pelo
+executavel. Toda informacao aparece unicamente no site.
 
-PARA APRESENTAR (3 passos)
---------------------------
-1. De dois cliques em "ECGPiloto.exe".
-   O navegador abre sozinho na tela de login do sistema.
+PARA APRESENTAR (2 passos, so cliente)
+--------------------------------------
+1. O programa ja sobe sozinho junto com o Windows, em segundo
+   plano, sem mostrar nada. Perto do relogio fica um icone
+   discreto: clique nele e escolha "Abrir o site" (ou use o
+   atalho "Abrir site ECG" do pacote). Quem abre o site e voce.
 2. Entre como cliente:  usuario cliente   senha cliente123
    Cadastre um paciente de teste e clique em
-   "Gravar exame (10 s) e enviar para laudo".
-3. Clique em Sair, entre como medico:  usuario medico  senha medico123
-   Abra o exame na fila, escreva o laudo e clique em "Concluir laudo".
-   Depois entre como cliente de novo e baixe o laudo em PDF
-   em "Meus exames" (mais recentes em cima, com busca por nome,
-   CPF ou data).
+   "Gravar exame (10 s) e enviar". O exame aparece em
+   "Exames enviados" (mais recentes em cima, com busca por
+   nome, CPF ou data), aguardando laudo na plataforma da
+   empresa. A fila e a conclusao do laudo sao na plataforma
+   que a empresa ja tem; aqui nao ha login de medico.
 
 COM APARELHO DE VERDADE
 -----------------------
@@ -24,7 +27,7 @@ neste pacote (tambem baixavel no botao Suporte, com a
 conferencia "Conferir aparelho agora" antes de logar).
 Resumo: feche o programa do fabricante, conecte o aparelho e o
 simulador na forma 1, visor "1 060" (ECG normal, 60 bpm), abra
-o programa, logue como cliente e espere "Aparelho pronto para
+o site pelo icone/atalho, logue como cliente e espere "Aparelho pronto para
 o exame" antes de cadastrar e gravar.
 
 Conecte o aparelho no USB deste computador (Dynamis, WinCardio v5,
@@ -37,45 +40,99 @@ segundos: um aviso destacado no meio da tela mostra a calibracao
 e a contagem da preparacao, e o cadastro/gravacao do exame so
 liberam depois que aparece "Aparelho pronto para o exame".
 
-SEM APARELHO (so para demonstrar)
---------------------------------
-Se nenhum aparelho for encontrado, o sistema entra no SIMULADOR DE
-APRESENTACAO: o tracado e sintetico e a tela avisa em destaque.
-Serve para mostrar o fluxo inteiro sem equipamento. Para voltar ao
-aparelho de verdade: conecte ele, feche o navegador e abra o ECGPiloto.exe de novo.
-
-COMO ABRE E COMO FECHA
-----------------------
-Dois cliques no ECGPiloto.exe abre tudo e o navegador cai na tela de
-login. A conexao com o aparelho comeca assim que o cliente loga:
-um aviso destacado mostra detectando/calibracao/preparacao e o
-exame so libera depois de "Aparelho pronto para o exame".
-Fechar o navegador (ou a aba) fecha o programa de verdade, sem
-ficar nada rodando escondido. Recarregar a pagina nao fecha. Se
-fechar com um exame gravando, o programa segura o fechamento para
-nao perder o exame e avisa ao reabrir a pagina.
-
-SUPORTE (drivers, sem logar)
+SEM APARELHO: EXAME TRAVADO
 ----------------------------
-Na tela de login, no canto, o botao "Suporte" abre a area de
-drivers, sem precisar logar: download separado "Drivers para
-Windows" (coletor + instalador, sem binario de driver de
-terceiro) e "Drivers para Linux" (regra de permissao, o driver
-ja vem no sistema). Os downloads saem do proprio programa, sem
+Se nenhum aparelho for conectado/identificado, o sistema NAO
+funciona para exame: cadastro e gravacao ficam travados, a tela
+mostra o erro e o que conferir, e ele faz nova tentativa
+automatica. Nao ha tracado sintetico na demonstracao: ela e com
+aparelho real ligado no simulador de paciente. Confira: aparelho
+conectado no USB e ligado, cabos no simulador de paciente,
+programa do fabricante fechado e drivers instalados (botao
+Suporte). Simulador interno so existe com flag explicita de
+desenvolvimento, fora da experiencia normal.
+
+COMO ABRE (E POR QUE NAO FECHA)
+-------------------------------
+O ECGPiloto.exe e so o agente em segundo plano: sobe junto com o
+Windows, sem janela e sem abrir navegador sozinho, e fica
+aguardando. Sempre ligado: nao ha funcao de desligar/sair nem
+opcao de desativar o iniciar com o sistema na interface, para
+o sistema nao ser desativado no dia a dia. Quem abre o site e
+voce, pelo icone perto do relogio (menu so com Abrir o site e Reiniciar conexao) ou pelo atalho "Abrir site ECG" do pacote. A conexao com o
+aparelho comeca assim que o cliente loga: um aviso destacado
+no site mostra detectando/calibracao/preparacao e o exame so
+libera depois de "Aparelho pronto para o exame". Fechar o
+navegador NAO fecha o programa: ele volta a aguardar em
+segundo plano. Em erro/sem aparelho, use "Reiniciar conexao"
+no site ou no icone perto do relogio: reinicia so a
+conexao/agente, sem desligar o sistema e sem perder exame ja
+enviado; gravando, ele avisa e segura.
+
+SUPORTE (programa + drivers, sem logar)
+---------------------------------------
+Na tela de login, no canto, o botao "Suporte" abre, sem precisar
+logar: a explicacao de como o site conversa com o aparelho, a
+o estado do iniciar com o Windows (sempre ligado), a conferencia
+do aparelho e os pacotes completos separados por sistema -
+"Programa + drivers para Windows" (ECGPiloto.exe, LEIAME,
+roteiro e pasta Drivers-Windows com coletor + instalador, sem
+binario de driver de terceiro) e "Programa + drivers para
+Linux" (ECGPiloto, LEIAME, roteiro e regra de permissao; o
+driver ja vem no sistema). Tambem da para baixar so os drivers
+de cada sistema. Os downloads saem do proprio programa, sem
 internet.
+Este pacote (ECG-Piloto-Windows-com-Drivers.zip) ja vem com o
+programa e a pasta Drivers-Windows juntos: num PC novo, rode o
+coletor no PC onde os aparelhos funcionam, instale os drivers
+coletados no PC novo (passo a passo em
+Drivers-Windows/LEIAME-DRIVERS.txt), conecte o aparelho e abra
+o ECGPiloto.exe.
+
+COMO O SITE CONVERSA COM O APARELHO
+-----------------------------------
+O navegador sozinho nao fala com o aparelho USB. Quem fala e o
+programa local (este ECGPiloto), rodando no computador onde o
+aparelho esta conectado. E assim:
+1. O cliente entra no site com login e senha.
+2. Ao logar, o programa local detecta o aparelho sozinho
+   (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2),
+   conecta e calibra. O exame so libera depois de "Aparelho
+   pronto para o exame".
+3. O programa local envia o tracado ao vivo para a pagina.
+4. Ao gravar, o exame e enviado e fica aguardando laudo na
+   plataforma da empresa (fila e conclusao do laudo sao la).
+5. Na lista de exames enviados da para ver o tracado e baixar
+   o arquivo do exame (.ecgpack). Envio automatico para o
+   website da empresa: ver INTEGRACAO-PLATAFORMA.txt.
+O link publico de demonstracao nao acessa USB nenhum: ele so
+mostra o fluxo. Quem acessa o aparelho e o programa local, neste
+computador. Este piloto roda so neste computador; servidor
+definitivo com HTTPS ainda nao esta no ar.
+
+SEMPRE LIGADO, EM SEGUNDO PLANO
+--------------------------------
+O programa registra sozinho o iniciar junto com o Windows e
+sobe em segundo plano ao ligar o computador, SEM janela e SEM
+abrir navegador. Nao ha opcao de desligar/sair nem de
+desativar o iniciar automatico na interface. Para usar, abra
+o site pelo icone perto do relogio ou pelo atalho "Abrir site ECG" e logue como cliente: ai ele conecta
+no aparelho. Fechar o navegador nao fecha o programa: ele
+volta a aguardar a proxima abertura. Em erro, "Reiniciar
+conexao" no site ou no icone restabelece a comunicacao com o
+aparelho sem desligar o sistema.
 
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------
-  cliente  / cliente123   (faz exame, baixa laudo)
+  cliente  / cliente123   (cadastra, grava e envia o exame)
   cliente2 / cliente123   (segundo cliente: um nao ve exame do outro)
-  medico   / medico123    (ve a fila, abre a folha, lauda)
+  Nao ha login de medico nesta versao.
 
 Sao senhas de demonstracao: nao usar assim em producao.
 
 ONDE FICAM OS DADOS
 -------------------
-Na pasta "dados-piloto", ao lado do programa: usuarios, exames e
-laudos. O sistema escuta so neste computador, nao expoe exame na
+Na pasta "dados-piloto", ao lado do programa: usuarios e exames enviados. O sistema escuta so neste computador, nao expoe exame na
 rede. Apagar a pasta zera o piloto.
 
 LIMITES (falar na apresentacao)

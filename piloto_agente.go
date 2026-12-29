@@ -6,9 +6,10 @@ package main
 // registro de 10 s, monta o .ecgpack (mesmo formato do programa) e
 // envia ao servidor, onde o exame cai na fila do medico.
 //
-// Com --simulador, nenhum aparelho e usado: um tracado sintetico
-// claramente marcado como teste alimenta o mesmo caminho (tela ao
-// vivo, gravacao, .ecgpack, fila), para apresentar sem aparelho.
+// Com --simulador, flag explicita so de desenvolvimento/teste,
+// nenhum aparelho e usado: um tracado sintetico claramente
+// marcado alimenta o mesmo caminho. Nunca e automatico: sem
+// aparelho e sem a flag, o exame fica travado com nova tentativa.
 
 import (
 	"bytes"
@@ -22,6 +23,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -31,8 +33,9 @@ type pilotoAgentOptions struct {
 	Name      string
 	Simulated bool
 	// modo unificado: a captura ja foi iniciada pelo supervisor
-	// (que decidiu aparelho x simulador), nao iniciar de novo
+	// (aparelho real, ou simulador so com flag de desenvolvimento)
 	captureStarted bool
+	quiet          bool // modo unificado: nenhuma informacao fora do site
 }
 
 type pilotoAgentClient struct {
@@ -95,6 +98,12 @@ func (a *pilotoAgentClient) getJSON(path string, out any) error {
 	return json.Unmarshal(body, out)
 }
 
+func (a *pilotoAgentClient) logf(format string, args ...any) {
+	if !a.opts.quiet {
+		fmt.Printf(format+"\n", args...)
+	}
+}
+
 func runPilotoAgent(opts pilotoAgentOptions) error {
 	return runPilotoAgentCtx(context.Background(), opts)
 }
@@ -104,7 +113,7 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 		host, _ := os.Hostname()
 		opts.Name = "agente " + host
 		if opts.Simulated {
-			opts.Name = "agente simulador (teste, sem aparelho)"
+			opts.Name = "agente simulador de desenvolvimento (teste, sem aparelho)"
 		}
 	}
 	a := &pilotoAgentClient{opts: opts, http: &http.Client{Timeout: 30 * time.Second}}
@@ -122,28 +131,28 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 			a.agentID, a.agentToken = out.AgentID, out.AgentToken
 			break
 		}
-		fmt.Println("Agente: nao pareou ainda (" + err.Error() + "). Nova tentativa em 3 s…")
+		a.logf("Agente: nao pareou ainda (%s). Nova tentativa em 3 s…", err.Error())
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-time.After(3 * time.Second):
 		}
 	}
-	fmt.Println("==================================================")
-	fmt.Println(" ECG - AGENTE LOCAL DO PILOTO")
-	fmt.Println("==================================================")
-	fmt.Println(" Conectado ao servidor:", opts.ServerURL)
+	a.logf("==================================================")
+	a.logf(" ECG - AGENTE LOCAL DO PILOTO")
+	a.logf("==================================================")
+	a.logf(" Conectado ao servidor: %s", opts.ServerURL)
 	if opts.Simulated {
-		fmt.Println(" MODO SIMULADOR DE TESTE: tracado sintetico,")
-		fmt.Println(" nenhum aparelho real esta sendo lido.")
+		a.logf(" MODO SIMULADOR DE DESENVOLVIMENTO: tracado sintetico,")
+		a.logf(" nenhum aparelho real esta sendo lido.")
 		startPilotoSimulator(ctx)
 	} else if !opts.captureStarted {
-		fmt.Println(" Detectando o aparelho conectado (automatico)…")
-		fmt.Println(" Feche o programa do fabricante antes, se estiver aberto.")
+		a.logf(" Detectando o aparelho conectado (automatico)…")
+		a.logf(" Feche o programa do fabricante antes, se estiver aberto.")
 		startPilotoRealCapture()
 	}
-	fmt.Println(" Deixe esta janela aberta durante o exame. Ctrl+C encerra.")
-	fmt.Println("==================================================")
+	a.logf(" Deixe esta janela aberta durante o exame. Ctrl+C encerra.")
+	a.logf("==================================================")
 
 	liveTicker := time.NewTicker(200 * time.Millisecond)
 	defer liveTicker.Stop()
@@ -161,6 +170,8 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 	}
 }
 
+var pilotoAutoTickOnce sync.Once
+
 // captura real: mesma deteccao automatica e sessoes do programa
 func startPilotoRealCapture() {
 	dynCap.mu.Lock()
@@ -174,13 +185,16 @@ func startPilotoRealCapture() {
 		go startSessionForDevice(gen, "")
 	}
 	// reconexao automatica/retentativas, como na tela do programa
-	go func() {
-		ticker := time.NewTicker(time.Second)
-		defer ticker.Stop()
-		for range ticker.C {
-			dynCap.autoTick(time.Now())
-		}
-	}()
+	// (um vigia so, mesmo com o agente parando e voltando a aguardar)
+	pilotoAutoTickOnce.Do(func() {
+		go func() {
+			ticker := time.NewTicker(time.Second)
+			defer ticker.Stop()
+			for range ticker.C {
+				dynCap.autoTick(time.Now())
+			}
+		}()
+	})
 }
 
 func (a *pilotoAgentClient) sendLive() {
@@ -254,7 +268,7 @@ func pilotoCaptureReady(simulated bool) (bool, string) {
 
 func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand) {
 	fail := func(msg string) {
-		fmt.Println("Agente: gravacao falhou:", msg)
+		a.logf("Agente: gravacao falhou: %s", msg)
 		_ = a.postJSON("/api/agente/erro", map[string]any{"exam_id": cmd.ExamID, "error": msg}, nil)
 	}
 	seconds := cmd.Seconds
@@ -339,7 +353,7 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		fail("servidor recusou o exame: " + e.Error)
 		return
 	}
-	fmt.Printf("Agente: exame gravado e enviado para a fila do medico (%d KB).\n", len(data)/1024)
+	a.logf("Agente: exame gravado e enviado (%d KB).", len(data)/1024)
 }
 
 // ---------- simulador interno de teste ----------

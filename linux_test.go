@@ -3,7 +3,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -186,11 +185,8 @@ func TestLinuxSerialPTY(t *testing.T) {
 
 // sem permissao nao vira simulador: aparelho presente continua real
 func TestLinuxPermissaoNaoViraSimulador(t *testing.T) {
-	st := map[string]any{"state": dynStateError,
-		"message": "aparelho conectado, mas sem permissao para acessar ele neste computador."}
-	if pilotoDecideSimulated(context.Background(), false,
-		func() map[string]any { return st }, 200*time.Millisecond) {
-		t.Error("erro de permissao nao pode ligar o simulador")
+	if pilotoUnifiedSimulated(pilotoUnifiedOptions{}) {
+		t.Error("sem flag de desenvolvimento, erro de permissao nao pode ligar o simulador")
 	}
 	noteProbeError(fmt.Errorf("sem permissao para acessar: %w", os.ErrPermission))
 	if !probePermissionDenied.Load() {

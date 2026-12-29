@@ -27,31 +27,18 @@ func TestPilotoUnificadoReconheceExeEArgumentos(t *testing.T) {
 	}
 }
 
-func TestPilotoDecideSimuladorSoSemAparelho(t *testing.T) {
-	cases := []struct {
-		name   string
-		status map[string]any
-		want   bool
-	}{
-		{"rodando", map[string]any{"state": dynStateRunning}, false},
-		{"nenhum aparelho", map[string]any{"state": dynStateError,
-			"message": "nenhum aparelho encontrado para detectar."}, true},
-		{"presente sem responder nao cai no simulador", map[string]any{"state": dynStateError,
-			"message": "nenhum aparelho identificado (COM9)."}, false},
-		{"outro erro continua real", map[string]any{"state": dynStateError,
-			"message": "porta COM9 ocupada pelo programa do fabricante"}, false},
-		{"conectando/calibrando", map[string]any{"state": dynStateConnecting}, false},
+// sem aparelho nunca entra simulador sozinho: so a flag explicita
+// de desenvolvimento liga o tracado sintetico
+func TestPilotoSimuladorSoComFlagExplicita(t *testing.T) {
+	if pilotoUnifiedSimulated(pilotoUnifiedOptions{}) {
+		t.Error("sem flag, simulador nao pode ligar sozinho")
 	}
-	for _, tc := range cases {
-		got := pilotoDecideSimulated(context.Background(), false,
-			func() map[string]any { return tc.status }, 300*time.Millisecond)
-		if got != tc.want {
-			t.Errorf("%s: simulador=%v, quer %v", tc.name, got, tc.want)
-		}
+	if !pilotoUnifiedSimulated(pilotoUnifiedOptions{ForceSimulated: true}) {
+		t.Error("--simulador explicito devia ligar o simulador de desenvolvimento")
 	}
-	if !pilotoDecideSimulated(context.Background(), true,
-		func() map[string]any { return map[string]any{"state": dynStateRunning} }, time.Second) {
-		t.Error("--simulador forcado devia ligar o simulador")
+	opts := pilotoUnifiedOptionsFromArgs([]string{"piloto"})
+	if opts.ForceSimulated {
+		t.Error("abertura normal nao pode forcar simulador")
 	}
 }
 
@@ -71,25 +58,27 @@ func TestPilotoPresencaLoginEFechamento(t *testing.T) {
 	ts.Close()
 
 	server.unified = true
-	server.presence = newPilotoPresence(true, 300*time.Millisecond, 2*time.Second)
+	server.keepAlive.Store(true) // sempre segundo plano aguardando
+	server.presence = newPilotoPresence(false, 300*time.Millisecond, 2*time.Second)
 	started := make(chan struct{}, 2)
 	server.onClientLogin = func() { started <- struct{}{} }
 	closed := make(chan struct{}, 1)
 	server.onShutdown = func() { closed <- struct{}{} }
+	voltou := make(chan struct{}, 4)
+	server.onBrowserClosed = func() { voltou <- struct{}{} }
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go server.watchPilotoPresence(ctx)
 	ts = httptest.NewServer(server.handler())
 	defer ts.Close()
 
-	// pagina aberta (heartbeat), medico loga: aparelho nao inicia
+	// pagina aberta (heartbeat), sem login: aparelho nao inicia
 	if code, _ := pilotoDo(t, anon, "POST", ts.URL+"/api/piloto-presenca", map[string]any{}); code != 200 {
 		t.Fatalf("heartbeat da pagina: %d", code)
 	}
-	_ = pilotoLogin(t, ts.URL, "medico", "medico123")
 	select {
 	case <-started:
-		t.Fatal("aparelho iniciou no login do medico")
+		t.Fatal("aparelho iniciou antes do login do cliente")
 	case <-time.After(300 * time.Millisecond):
 	}
 	// cliente loga: aparelho inicia a conexao
@@ -130,20 +119,30 @@ func TestPilotoPresencaLoginEFechamento(t *testing.T) {
 	if warn, _ := pres["close_warning"].(string); !strings.Contains(warn, "gravando") {
 		t.Errorf("aviso ao reabrir sem mencionar gravacao: %v", pres)
 	}
-	// gravacao terminou e pagina fechou de vez: encerra
+	// gravacao terminou e pagina fechou: volta a aguardar em
+	// segundo plano, sem encerrar (sempre ligado)
 	server.mu.Lock()
 	server.exams["exame1"].Status = pilotoStatusQueue
 	server.mu.Unlock()
 	_, _ = pilotoDo(t, cliente, "POST", ts.URL+"/api/piloto-fechou", map[string]any{})
 	select {
+	case <-voltou:
 	case <-closed:
+		t.Fatal("fechar o navegador encerrou o programa em segundo plano")
 	case <-time.After(3 * time.Second):
-		t.Fatal("fechar o navegador nao encerrou o programa")
+		t.Fatal("fechar o navegador nao voltou a aguardar")
+	}
+	select {
+	case <-closed:
+		t.Fatal("programa encerrou sozinho em segundo plano")
+	case <-time.After(600 * time.Millisecond):
 	}
 }
 
-// um exe so: sobe servidor+agente simulador, segunda abertura
-// reaproveita a instancia, fechar o navegador encerra o processo
+// um exe so: sobe servidor+agente (simulador so pela flag de
+// desenvolvimento, no teste), segunda abertura
+// reaproveita a instancia sem mostrar nada; fechar o navegador
+// volta a aguardar e so o encerramento interno para o processo
 func TestPilotoUnificadoSobeSozinhoEFecha(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -154,12 +153,17 @@ func TestPilotoUnificadoSobeSozinhoEFecha(t *testing.T) {
 
 	oldCfg := cfg
 	defer func() { cfg = oldCfg }()
+	oldSet := pilotoAutostartSetFunc
+	pilotoAutostartSetFunc = func(bool) error { return nil }
+	defer func() { pilotoAutostartSetFunc = oldSet }()
+	var serverRef *pilotoServer
 	done := make(chan error, 1)
 	go func() {
 		done <- runPilotoUnified(pilotoUnifiedOptions{
 			ForceSimulated: true, NoBrowser: true,
 			Port: port, DataDir: t.TempDir(),
 			presenceGrace: 300 * time.Millisecond,
+			onStarted:     func(srv *pilotoServer) { serverRef = srv },
 		})
 	}()
 	base := fmt.Sprintf("http://127.0.0.1:%d", port)
@@ -210,7 +214,13 @@ func TestPilotoUnificadoSobeSozinhoEFecha(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 	}
 
-	// fechar o navegador (beacon, sem heartbeat novo) encerra
+	// reiniciar conexao pelo site: so a conexao/agente, sem
+	// desligar o sistema
+	if code, out := pilotoDo(t, cliente, "POST", base+"/api/suporte/reiniciar-conexao",
+		map[string]any{}); code != 200 || out["ok"] != true {
+		t.Fatalf("reiniciar conexao: %d %v", code, out)
+	}
+	// fechar o navegador: volta a aguardar, nao encerra
 	if code, _ := pilotoDo(t, cliente, "POST", base+"/api/piloto-presenca",
 		map[string]any{}); code != 200 {
 		t.Fatalf("presenca da pagina: %d", code)
@@ -221,13 +231,26 @@ func TestPilotoUnificadoSobeSozinhoEFecha(t *testing.T) {
 	}
 	select {
 	case err := <-done:
+		t.Fatalf("fechar o navegador encerrou o segundo plano: %v", err)
+	case <-time.After(1200 * time.Millisecond):
+	}
+	if !pilotoInstanceRunning(port) {
+		t.Fatal("instancia parou de responder em segundo plano")
+	}
+	// encerramento interno (teste): processo para de verdade
+	if serverRef == nil || serverRef.onShutdown == nil {
+		t.Fatal("servidor do teste nao foi capturado")
+	}
+	serverRef.onShutdown()
+	select {
+	case err := <-done:
 		if err != nil {
 			t.Fatalf("piloto unificado encerrou com erro: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("programa nao encerrou ao fechar o navegador")
+		t.Fatal("programa nao encerrou no encerramento interno")
 	}
 	if pilotoInstanceRunning(port) {
-		t.Error("instancia continuou respondendo depois de fechar")
+		t.Error("instancia continuou respondendo depois de encerrar")
 	}
 }

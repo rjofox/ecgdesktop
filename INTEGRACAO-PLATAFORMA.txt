@@ -1,0 +1,48 @@
+INTEGRACAO COM O WEBSITE DA EMPRESA - PONTO DE ENVIO DO EXAME
+=============================================================
+
+Esta versao e so do cliente: cadastrar paciente, conectar no
+aparelho, gravar e enviar o exame. A fila de laudos e a conclusao
+do laudo ficam na plataforma que a empresa ja tem; aqui nao ha
+login de medico nem tela de laudar.
+
+O QUE SAI DAQUI
+---------------
+Cada exame gravado vira um arquivo .ecgpack (metadados do exame
++ sinal bruto original do aparelho + tracado decodificado das 12
+derivacoes). Na lista "Exames enviados" o cliente pode baixar
+esse arquivo. O status do exame fica "Aguardando laudo na
+plataforma".
+
+ENVIO AUTOMATICO CONFIGURAVEL (quando a empresa passar o endereco)
+------------------------------------------------------------------
+Nenhum endereco e inventado aqui. Quando a empresa definir para
+onde o exame deve ir, quem instala configura duas variaveis de
+ambiente no computador/servidor do piloto e reinicia o programa:
+
+  ECG_PILOTO_ENVIO_URL    endereco que recebe o exame (obrigatorio
+                          para o envio automatico)
+  ECG_PILOTO_ENVIO_TOKEN  token de acesso, se o endereco pedir
+                          (opcional; vai como Authorization: Bearer)
+
+Com a URL configurada, ao terminar de gravar o programa envia um
+POST multipart/form-data para esse endereco com:
+  arquivo          o .ecgpack do exame
+  exame_id         identificador do exame neste piloto
+  cliente          usuario cliente que fez o exame
+  paciente_nome    nome cadastrado
+  paciente_cpf     CPF, se cadastrado
+  paciente_nascimento, paciente_sexo, nota
+  criado_em        data/hora do exame (RFC3339)
+  simulado         true so no simulador interno de desenvolvimento (flag explicita); na demonstracao real, sem aparelho o exame nem grava
+
+Resposta 2xx = exame recebido: a lista mostra "Enviado para a
+plataforma". Erro de rede ou resposta diferente de 2xx = a lista
+mostra "Falha no envio" com botao "Reenviar para a plataforma";
+o exame nao se perde, fica guardado neste computador.
+Sem URL configurada, nada e enviado para fora: o exame fica
+guardado e baixavel em .ecgpack, aguardando a integracao.
+
+O formato final (campos, autenticacao, retorno do status do
+laudo) e definido junto com a empresa ao integrar no website
+dela. Log do programa nao guarda nome, CPF nem nota do paciente.

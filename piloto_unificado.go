@@ -1,19 +1,25 @@
 package main
 
-// Piloto simplificado para apresentacao: UM executavel, dois cliques.
+// Piloto simplificado: UM executavel, so agente em segundo plano.
 //
 // O ECGPiloto.exe (ou qualquer copia com "piloto" no nome, ou o
 // argumento "piloto") sobe servidor + agente juntos no mesmo
-// processo, sem cmd, sem bat e sem token para colar: o pareamento
-// entre site e agente e interno e automatico. Detecta o aparelho
-// com a logica existente (Dynamis, v5, v6, Rev 2); se nenhum
-// aparelho for encontrado, entra no simulador de apresentacao,
-// claramente marcado na tela. Abre o navegador padrao direto na
-// tela de login; a conexao com o aparelho comeca assim que o
-// cliente loga. Fechar o navegador/aba encerra o programa de
-// verdade (presenca da pagina, com margem para recarregar e sem
-// matar exame gravando). Instancia unica: abrir de novo so abre
-// a pagina da instancia que ja esta rodando.
+// processo, sem cmd, sem bat, sem token, SEM janela e SEM abrir
+// navegador sozinho: nenhuma informacao aparece na tela pelo
+// executavel. Quem abre o site e a pessoa (atalho "Abrir site
+// ECG" do pacote ou o endereco local), e toda informacao
+// (aparelho, calibracao, tracado, erros, suporte) aparece so na
+// pagina. No Windows fica um icone discreto na bandeja, perto do
+// relogio, com menu minimo (abrir o site, Suporte, iniciar com o
+// Windows, sair). Detecta o aparelho com a logica existente
+// (Dynamis, v5, v6, Rev 2) quando o cliente loga. Sem aparelho
+// conectado/identificado, o exame fica travado com erro claro e
+// nova tentativa automatica: demonstracao real nao usa tracado
+// sintetico. Simulador interno so com a flag explicita de
+// desenvolvimento --simulador, fora da experiencia normal.
+// Fechar o navegador nao encerra: volta a aguardar. Sempre
+// ligado, sem sair/desativar na interface. Instancia
+// unica: abrir de novo nao mostra nada nem duplica.
 //
 // O site escuta so neste computador (127.0.0.1): e apresentacao
 // local, sem expor exame na rede.
@@ -35,13 +41,14 @@ import (
 const pilotoUnifiedPort = 8090
 
 type pilotoUnifiedOptions struct {
-	Background     bool // compatibilidade: sobe sem abrir navegador
-	ForceSimulated bool // --simulador: apresentacao sem aparelho
+	Background     bool // sempre segundo plano; flag mantida por compatibilidade
+	ForceSimulated bool // --simulador: desenvolvimento/teste, nunca automatico
 	Port           int  // 0 = 8090..8099
 	DataDir        string
-	NoBrowser      bool // teste automatizado
+	NoBrowser      bool // compatibilidade; navegador nunca abre sozinho
 	presenceGrace  time.Duration
 	presenceLimit  time.Duration
+	onStarted      func(*pilotoServer) // teste automatizado
 }
 
 // o executavel do piloto se reconhece pelo nome: dois cliques nele
@@ -66,7 +73,7 @@ func pilotoUnifiedRequested(args []string, exeName string) bool {
 
 func pilotoUnifiedOptionsFromArgs(args []string) pilotoUnifiedOptions {
 	opts := pilotoUnifiedOptions{
-		Background:     pilotoFlagBool(args, "--segundo-plano"),
+		Background:     true, // executavel e so agente em segundo plano
 		ForceSimulated: pilotoFlagBool(args, "--simulador"),
 		DataDir:        pilotoFlagValue(args, "--dados", ""),
 	}
@@ -119,7 +126,7 @@ func pilotoInstanceRunning(port int) bool {
 }
 
 // abre a porta local do piloto; se ja houver instancia nossa,
-// devolve a URL dela para so abrir a pagina e sair
+// devolve a URL dela e quem chamou sai sem mostrar nada
 func pilotoUnifiedListen(port int) (net.Listener, string, error) {
 	ports := []int{}
 	if port > 0 {
@@ -143,50 +150,22 @@ func pilotoUnifiedListen(port int) (net.Listener, string, error) {
 	return nil, "", lastErr
 }
 
-// decide aparelho real x simulador de apresentacao: comeca a
-// deteccao automatica e espera o desfecho. Aparelho rodando (ou
-// calibrando/assentando) = real. Simulador, marcado como teste,
-// SO quando nada esta conectado ("nenhum aparelho encontrado
-// para detectar": nenhuma candidata FTDI/USB). Aparelho presente
-// mas sem responder ("nenhum aparelho identificado", ex.:
-// programa do fabricante aberto segurando) continua real, com as
-// novas tentativas automaticas, para nao mascarar aparelho
-// presente com tracado sintetico escondido.
-func pilotoDecideSimulated(ctx context.Context, force bool, status func() map[string]any, wait time.Duration) bool {
-	if force {
-		return true
-	}
-	deadline := time.Now().Add(wait)
-	for {
-		st := status()
-		switch st["state"] {
-		case dynStateRunning:
-			return false
-		case dynStateError:
-			msg, _ := st["message"].(string)
-			return strings.HasPrefix(msg, "nenhum aparelho encontrado para detectar")
-		}
-		if time.Now().After(deadline) {
-			return false // conectando/calibrando: aparelho presente
-		}
-		select {
-		case <-ctx.Done():
-			return false
-		case <-time.After(250 * time.Millisecond):
-		}
-	}
+// simulador interno so com flag explicita de desenvolvimento:
+// sem aparelho, nunca entra sozinho (demonstracao real)
+func pilotoUnifiedSimulated(opts pilotoUnifiedOptions) bool {
+	return opts.ForceSimulated
 }
 
 func runPilotoUnified(opts pilotoUnifiedOptions) error {
+	pilotoQuietLog.Store(true)
 	loadConfig()
 	_ = os.MkdirAll(cfg.OutputFolder, 0755)
 
 	ln, existingURL, err := pilotoUnifiedListen(opts.Port)
 	if existingURL != "" {
-		// ja esta rodando: so abre a pagina, sem duplicar nada
-		if !opts.Background && !opts.NoBrowser {
-			openBrowser(existingURL)
-		}
+		// ja esta rodando em segundo plano: nao mostra nada,
+		// nao abre navegador, nao duplica
+		_ = existingURL
 		return nil
 	}
 	if err != nil {
@@ -205,12 +184,20 @@ func runPilotoUnified(opts pilotoUnifiedOptions) error {
 	srv := &http.Server{Handler: recoverHandler(server.handler()),
 		ReadHeaderTimeout: 10 * time.Second}
 	server.unified = true
-	server.presence = newPilotoPresence(!opts.Background && !opts.NoBrowser,
+	server.presence = newPilotoPresence(false,
 		opts.presenceGrace, opts.presenceLimit)
+	// sempre segundo plano aguardando: fechar o navegador volta
+	// a aguardar, nunca encerra o agente
+	server.keepAlive.Store(true)
+	// sempre ligado: registra o iniciar junto com o sistema a
+	// cada subida, sem opcao de desativar na interface
+	if err := pilotoAutostartSetFunc(true); err != nil {
+		diagEvent("piloto: nao consegui registrar iniciar com o sistema: %v", err)
+	}
 	var shutdownOnce sync.Once
 	server.onShutdown = func() {
 		shutdownOnce.Do(func() {
-			diagEvent("piloto unificado: navegador fechado, encerrando o programa")
+			diagEvent("piloto unificado: encerrando pelo Suporte/bandeja")
 			cancel()
 			dynShutdown()
 			_ = srv.Close()
@@ -218,17 +205,75 @@ func runPilotoUnified(opts pilotoUnifiedOptions) error {
 	}
 	go func() { _ = srv.Serve(ln) }()
 	go server.watchPilotoPresence(ctx)
-	diagEvent("piloto unificado aberto em %s (segundo plano=%v)", url, opts.Background)
+	diagEvent("piloto unificado em segundo plano em %s, sem janela/navegador", url)
 
 	// agente interno: pareamento automatico com o token do proprio
 	// servidor, sem a pessoa ver nem colar nada. So comeca quando o
-	// cliente loga no site: ai detecta/calibra o aparelho.
-	var startOnce sync.Once
-	server.onClientLogin = func() {
-		startOnce.Do(func() { go pilotoUnifiedAgent(ctx, opts, server, url) })
+	// cliente loga no site: ai detecta/calibra o aparelho. Ao
+	// fechar o navegador no modo aguardando, o agente para e o
+	// programa volta a esperar a proxima abertura/login.
+	var agentMu sync.Mutex
+	var agentCancel context.CancelFunc
+	agentGen := 0
+	startAgentLocked := func() {
+		actx, cancel := context.WithCancel(ctx)
+		agentCancel = cancel
+		go pilotoUnifiedAgent(actx, opts, server, url)
 	}
-	if !opts.Background && !opts.NoBrowser {
-		openBrowser(url)
+	server.onClientLogin = func() {
+		agentMu.Lock()
+		defer agentMu.Unlock()
+		if agentCancel != nil {
+			return // ja conectado nesta abertura do site
+		}
+		startAgentLocked()
+	}
+	server.onBrowserClosed = func() {
+		agentMu.Lock()
+		agentGen++
+		cancel := agentCancel
+		agentCancel = nil
+		agentMu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
+		dynShutdown() // libera o aparelho ate a proxima abertura
+		diagEvent("piloto unificado: navegador fechado, programa aguardando em segundo plano")
+	}
+	// reiniciar so a conexao/agente em caso de erro: nao desliga o
+	// sistema, nao apaga exame enviado; quem chama segura se
+	// estiver gravando (endpoint/bandeja conferem pilotoBusy)
+	server.onRestartConnection = func() {
+		agentMu.Lock()
+		agentGen++
+		gen := agentGen
+		cancel := agentCancel
+		agentCancel = nil
+		agentMu.Unlock()
+		if cancel != nil {
+			cancel()
+		}
+		dynShutdown() // solta o aparelho para reconectar limpo
+		diagEvent("piloto unificado: reiniciando a conexao com o aparelho")
+		go func() {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(400 * time.Millisecond):
+			}
+			agentMu.Lock()
+			defer agentMu.Unlock()
+			if gen == agentGen && agentCancel == nil && ctx.Err() == nil {
+				startAgentLocked()
+			}
+		}()
+	}
+	// bandeja do Windows (icone perto do relogio, menu minimo);
+	// nos outros sistemas nao mostra nada
+	stopTray := pilotoTrayStart(url, server)
+	defer stopTray()
+	if opts.onStarted != nil {
+		opts.onStarted(server)
 	}
 	<-ctx.Done()
 	_ = srv.Close()
@@ -236,21 +281,18 @@ func runPilotoUnified(opts pilotoUnifiedOptions) error {
 }
 
 func pilotoUnifiedAgent(ctx context.Context, opts pilotoUnifiedOptions, server *pilotoServer, url string) {
-	simulated := opts.ForceSimulated
+	simulated := pilotoUnifiedSimulated(opts)
 	captureStarted := false
 	if !simulated {
+		// aparelho real sempre: sem aparelho, a captura fica em
+		// erro com nova tentativa automatica e o exame travado,
+		// sem cair em tracado sintetico
 		startPilotoRealCapture()
 		captureStarted = true
-		simulated = pilotoDecideSimulated(ctx, false, dynCap.status, 25*time.Second)
-		if simulated {
-			dynShutdown() // para as retentativas do aparelho ausente
-			captureStarted = false
-			diagEvent("piloto unificado: nenhum aparelho encontrado, simulador de apresentacao ligado")
-		}
 	}
 	name := "aparelho deste computador"
 	if simulated {
-		name = "simulador de apresentacao (teste, sem aparelho)"
+		name = "simulador interno de desenvolvimento (teste, sem aparelho)"
 	}
 	for ctx.Err() == nil {
 		_ = runPilotoAgentCtx(ctx, pilotoAgentOptions{
@@ -259,6 +301,7 @@ func pilotoUnifiedAgent(ctx context.Context, opts pilotoUnifiedOptions, server *
 			Name:           name,
 			Simulated:      simulated,
 			captureStarted: captureStarted,
+			quiet:          true, // nenhuma informacao fora do site
 		})
 		captureStarted = true // simulador/captura ja estao de pe
 		select {
@@ -333,6 +376,18 @@ func (p *pilotoPresence) closed(now time.Time) {
 	p.mu.Unlock()
 }
 
+// volta a aguardar: nenhuma pagina aberta, sem encerrar o
+// programa (modo segundo plano / iniciar com o computador)
+func (p *pilotoPresence) reset(now time.Time) {
+	p.mu.Lock()
+	p.startedAt = now
+	p.browserLaunched = false
+	p.seen = false
+	p.lastPing = time.Time{}
+	p.closedAt = time.Time{}
+	p.mu.Unlock()
+}
+
 // motivo para encerrar agora, ou "" para continuar
 func (p *pilotoPresence) exitReason(now time.Time) string {
 	p.mu.Lock()
@@ -362,8 +417,10 @@ func (s *pilotoServer) pilotoBusy() bool {
 	return recording || dynRecording() || pendingCount() > 0
 }
 
-// vigia: navegador fechado encerra de verdade, sem processo
-// escondido. Gravando exame (ou registro nao salvo), segura o
+// vigia: navegador fechado volta a aguardar em segundo plano
+// (o executavel e so agente; sair e pela bandeja/Suporte).
+// Gravando exame
+// (ou registro nao salvo), segura o
 // fechamento: avisa na pagina ao reabrir e so encerra depois que
 // a gravacao terminar, se a pagina nao voltar.
 func (s *pilotoServer) watchPilotoPresence(ctx context.Context) {
@@ -385,6 +442,16 @@ func (s *pilotoServer) watchPilotoPresence(ctx context.Context) {
 					diagEvent("piloto unificado: fechamento segurado, exame gravando")
 				}
 				s.mu.Unlock()
+				continue
+			}
+			if s.keepAlive.Load() {
+				// iniciar com o computador ligado: nao mata o
+				// programa; para o agente/aparelho e volta a
+				// aguardar a proxima abertura do site
+				s.presence.reset(now)
+				if s.onBrowserClosed != nil {
+					s.onBrowserClosed()
+				}
 				continue
 			}
 			diagEvent("piloto unificado: encerrando (%s)", reason)
@@ -416,4 +483,25 @@ func (s *pilotoServer) handlePilotoClosed(w http.ResponseWriter, r *http.Request
 	}
 	s.presence.closed(time.Now())
 	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+// reiniciar a conexao pelo site (erro/sem aparelho) ou suporte:
+// so a conexao/agente, sem desligar o sistema e sem perder exame
+// ja enviado. Gravando, segura e avisa.
+func (s *pilotoServer) handlePilotoReiniciarConexao(w http.ResponseWriter, r *http.Request) {
+	if !s.unified || r.Method != http.MethodPost {
+		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
+		return
+	}
+	if s.pilotoBusy() {
+		writeJSON(w, 409, map[string]string{"error": "ha um exame gravando ou registro nao salvo. Aguarde terminar antes de reiniciar a conexao."})
+		return
+	}
+	if s.onRestartConnection == nil {
+		writeJSON(w, 409, map[string]string{"error": "programa local ainda nao esta pronto para reiniciar a conexao."})
+		return
+	}
+	s.onRestartConnection()
+	writeJSON(w, 200, map[string]any{"ok": true,
+		"mensagem": "Reiniciando a conexao com o aparelho. Aguarde detectar, calibrar e aparecer Aparelho pronto para o exame."})
 }

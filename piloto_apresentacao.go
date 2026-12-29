@@ -9,11 +9,11 @@ package main
 // USB Micromed) e le o estado do agente, se ele ja comecou: nao
 // abre o aparelho nem envia comando nenhum, para nao perturbar a
 // captura nem a descarga do Dynamis. Cada caso diz o que fazer:
-// aparelho pronto/detectado, nenhum aparelho (ai sim entra o
-// simulador interno, avisado na tela), aparelho presente mas sem
-// responder (programa do fabricante segurando) e falta de
-// permissao no Linux. Aparelho presente com erro nunca cai no
-// simulador interno escondido (pilotoDecideSimulated).
+// aparelho pronto/detectado, nenhum aparelho (exame travado, sem
+// tracado sintetico: demonstracao real), aparelho presente mas
+// sem responder (programa do fabricante segurando) e falta de
+// permissao no Linux. Simulador interno so com a flag explicita
+// de desenvolvimento --simulador, nunca automatico.
 
 import (
 	_ "embed"
@@ -105,6 +105,11 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 				ID: "aparelho", Titulo: "Aparelho conectado, sem permissao", Estado: "erro",
 				Detalhe: "O aparelho esta neste computador, mas o sistema nao deixa o programa acessar ele.",
 				Acao:    "No Linux, baixe \"Drivers para Linux\" aqui no Suporte, instale a regra de permissao uma vez, desconecte e conecte o aparelho de novo."})
+		case state == dynStateError && strings.HasPrefix(msg, "nenhum aparelho encontrado"):
+			itens = append(itens, pilotoConferenciaItem{
+				ID: "aparelho", Titulo: "Nenhum aparelho encontrado: exame travado", Estado: "erro",
+				Detalhe: "Nenhum aparelho foi conectado/identificado neste computador. Cadastro e gravacao ficam travados, sem tracado sintetico, e o sistema faz nova tentativa automatica.",
+				Acao:    "Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botao Suporte)."})
 		case state == dynStateError:
 			onde := presenca.descricao()
 			if onde == "" {
@@ -112,7 +117,7 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 			}
 			itens = append(itens, pilotoConferenciaItem{
 				ID: "aparelho", Titulo: "Aparelho presente, mas nao responde", Estado: "erro",
-				Detalhe: "Algo esta conectado (" + onde + "), mas nao respondeu a identificacao. Quase sempre e o programa do fabricante aberto segurando o aparelho. O sistema continua tentando e nao cai no simulador interno escondido.",
+				Detalhe: "Algo esta conectado (" + onde + "), mas nao respondeu a identificacao. Quase sempre e o programa do fabricante aberto segurando o aparelho. O exame fica travado e o sistema continua tentando, sem tracado sintetico.",
 				Acao:    "Feche o programa do fabricante (WinCardio ou Dynamis), confira o cabo USB e aguarde a nova tentativa automatica."})
 		default:
 			itens = append(itens, pilotoConferenciaItem{
@@ -124,9 +129,9 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 
 	if agent != nil && agent.Simulated {
 		itens = append(itens, pilotoConferenciaItem{
-			ID: "aparelho", Titulo: "Nenhum aparelho: simulador interno ligado", Estado: "aviso",
-			Detalhe: "Nenhum aparelho foi encontrado, entao o tracado e sintetico, so para demonstrar o fluxo. A tela do cliente avisa em destaque.",
-			Acao:    "Para demonstrar com aparelho de verdade: conecte ele no USB, feche o programa do fabricante, feche o navegador e abra o programa de novo."})
+			ID: "aparelho", Titulo: "Simulador interno de desenvolvimento ligado", Estado: "aviso",
+			Detalhe: "Este modo so existe com a flag explicita --simulador, para desenvolvimento/teste. Na demonstracao real ele nao entra sozinho: sem aparelho, o exame fica travado.",
+			Acao:    "Para demonstrar com aparelho de verdade: feche o programa, conecte o aparelho no USB, feche o programa do fabricante e abra o programa sem a flag --simulador."})
 		return append(itens, pilotoConferenciaSimuladorItem())
 	}
 
@@ -145,9 +150,9 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 			Acao:    "Antes de logar, feche o programa do fabricante (WinCardio ou Dynamis): com ele aberto, ele segura o aparelho e a conexao nao estabelece."})
 	default:
 		itens = append(itens, pilotoConferenciaItem{
-			ID: "aparelho", Titulo: "Nenhum aparelho visto", Estado: "aviso",
-			Detalhe: "Nao foi visto Dynamis, WinCardio v5, WinCardio v6 nem WinCardio Rev 2 neste computador. Ao logar como cliente, o sistema entra no simulador interno de apresentacao, com aviso em destaque.",
-			Acao:    "Para demonstrar com aparelho de verdade: conecte ele no USB, feche o programa do fabricante e aperte \"Conferir aparelho agora\" de novo."})
+			ID: "aparelho", Titulo: "Nenhum aparelho visto: exame travado", Estado: "erro",
+			Detalhe: "Nao foi visto Dynamis, WinCardio v5, WinCardio v6 nem WinCardio Rev 2 neste computador. Sem aparelho, cadastro e gravacao ficam travados, sem tracado sintetico: a demonstracao e com aparelho real.",
+			Acao:    "Conecte o aparelho no USB, feche o programa do fabricante (WinCardio ou Dynamis), confira os drivers no Suporte e aperte \"Conferir aparelho agora\" de novo. Ao logar, o sistema tenta detectar de novo automaticamente."})
 	}
 	return append(itens, pilotoConferenciaSimuladorItem())
 }

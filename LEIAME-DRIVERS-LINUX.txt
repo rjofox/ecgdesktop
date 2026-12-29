@@ -1,0 +1,26 @@
+DRIVERS DOS APARELHOS ECG NO LINUX
+==================================
+
+No Linux nao precisa instalar driver do fabricante nem programa do
+aparelho: o driver ja vem no sistema.
+
+- Dynamis e WinCardio v5 aparecem como porta serial do sistema
+  (/dev/ttyUSB...), pelo driver FTDI incluido no Linux.
+- WinCardio v6 e WinCardio Rev 2 sao acessados direto pelo USB,
+  sem driver extra.
+
+O unico passo e a permissao de acesso ao aparelho, uma vez so, na
+instalacao do computador da unidade. Quem instala faz assim, na
+pasta onde extraiu este pacote:
+
+  sudo cp 99-ecg-piloto.rules /etc/udev/rules.d/
+  sudo udevadm control --reload-rules
+
+Depois desconecte e conecte o aparelho de novo. Pronto: no dia a
+dia ninguem precisa de senha de administrador nem de root.
+
+Este pacote nao contem binario de driver de terceiro: e so a
+regra de permissao (99-ecg-piloto.rules) e esta instrucao.
+
+Se a permissao faltar, a tela do sistema avisa com essa instrucao
+em vez de fingir que nao ha aparelho.

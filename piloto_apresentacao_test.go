@@ -41,32 +41,35 @@ func TestPilotoApresentacaoRoteiro(t *testing.T) {
 		"2 075", "amplitude 100 (1 mV)",
 		"SEM mexer no simulador",
 		"usuario cliente", "senha cliente123",
-		"usuario medico", "senha medico123",
 		"Aparelho pronto para o exame",
 		"paciente de teste",
-		"Concluir laudo",
-		"baixe o laudo",
+		"aguardando laudo na",
+		"Exames enviados",
+		"COMO ABRIR O SITE",
+		"icone perto do relogio",
+		"Abrir site ECG",
+		"Reiniciar conexao",
+		"sempre",
+		"sem opcao de desligar/sair",
 		"feche o navegador",
-		"nao cai no\n  simulador interno escondido",
+		"exame\n  fica travado, sem tracado sintetico",
 	} {
 		if !strings.Contains(roteiro, trecho) {
 			t.Errorf("roteiro sem %q", trecho)
 		}
 	}
 	// ordem exata: fechar fabricante -> conectar -> abrir -> logar
-	// cliente -> esperar calibracao -> cadastrar -> gravar -> medico
-	// lauda -> cliente baixa PDF
+	// cliente -> esperar calibracao -> cadastrar -> gravar e enviar
+	// -> conferir em Exames enviados
 	ordem := []string{
 		"Feche o programa do fabricante",
 		"Conecte o aparelho no USB",
-		"De dois cliques no executavel",
+		"Abra o site voce mesmo",
 		"Entre como cliente",
 		"Espere o aviso destacado",
 		"Cadastre um paciente de teste",
 		"Gravar exame (10 s)",
-		"entre como medico",
-		"Concluir laudo",
-		"baixe o laudo",
+		"Exames enviados",
 	}
 	ultimo := -1
 	for _, trecho := range ordem {
@@ -127,15 +130,20 @@ func TestPilotoConferenciaCasos(t *testing.T) {
 			"state":   dynStateError,
 			"message": "nenhum aparelho identificado (COM9). Confira: programa original fechado."}),
 			pilotoPresenca{PortasFTDI: []string{"COM9"}}, "erro",
-			[]string{"nao responde", "programa do fabricante", "nao cai no simulador"}},
+			[]string{"nao responde", "programa do fabricante", "travado", "sem tracado sintetico"}},
 		{"sem permissao agente", agente(false, map[string]any{
 			"state":   dynStateError,
 			"message": "aparelho conectado, mas sem permissao para acessar ele neste computador."}),
 			pilotoPresenca{PortasFTDI: []string{"/dev/ttyUSB0"}}, "erro",
 			[]string{"sem permissao", "Drivers para Linux", "regra de permissao"}},
-		{"simulador interno avisado", agente(true, map[string]any{}),
+		{"simulador so com flag de desenvolvimento", agente(true, map[string]any{}),
 			pilotoPresenca{}, "aviso",
-			[]string{"simulador interno", "sintetico", "feche o navegador"}},
+			[]string{"desenvolvimento", "--simulador", "nao entra sozinho", "exame fica travado"}},
+		{"nenhum aparelho encontrado pelo agente", agente(false, map[string]any{
+			"state":   dynStateError,
+			"message": "nenhum aparelho encontrado para detectar. Confira: aparelho conectado no USB e programa original fechado."}),
+			pilotoPresenca{}, "erro",
+			[]string{"exame travado", "sem tracado sintetico", "nova tentativa automatica", "drivers"}},
 		{"antes do login, aparelho visto", nil,
 			pilotoPresenca{WinCardioRev2: true}, "ok",
 			[]string{"visto", "Rev 2", "feche o programa do fabricante"}},
@@ -143,8 +151,8 @@ func TestPilotoConferenciaCasos(t *testing.T) {
 			pilotoPresenca{PortasFTDI: []string{"/dev/ttyUSB0"}, SemPermissao: true}, "erro",
 			[]string{"sem permissao", "Drivers para Linux"}},
 		{"antes do login, nenhum aparelho", nil,
-			pilotoPresenca{}, "aviso",
-			[]string{"Nenhum aparelho visto", "simulador interno", "Conferir aparelho agora"}},
+			pilotoPresenca{}, "erro",
+			[]string{"Nenhum aparelho visto", "exame travado", "sem tracado sintetico", "Conferir aparelho agora"}},
 	}
 	for _, tc := range casos {
 		itens := pilotoConferencia(tc.agent, tc.presenca)
