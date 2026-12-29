@@ -1,4 +1,4 @@
-ECG Desktop v0.9.7 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.9.8 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,6 +6,10 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+AJUSTE DA v0.9.8: RESET CURTO DO DYNAMIS SEM CAIR NO FALLBACK
+A avaliacao apos o reset curto usa so amostras novas e o fechar/
+reabrir so acontece depois de confirmar que nao recuperou.
 
 AJUSTE DA v0.9.7: RECUPERACAO DO DYNAMIS SEM FECHAR A PORTA
 Provado no simulador: derivacao solta do Dynamis nao voltou ao

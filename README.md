@@ -29,7 +29,17 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.9.7 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.8 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.9.8: reset curto do Dynamis avaliado sem cair no fallback
+
+No aparelho real a v0.9.7 ainda fechava a porta: amostras saturadas
+anteriores ao reset curto continuavam no buffer e contaminavam a
+avaliação, disparando o fallback antes de a trava limpar. Agora a
+avaliação usa só amostras novas da sessão pós-reset e o fallback
+fechar/reabrir fica proibido durante a janela de avaliação (8 s),
+só liberado após confirmar que não recuperou, com log claro das
+etapas 1/2 e 2/2 no diagnóstico.
 
 ## Ajuste da v0.9.7: recuperação do Dynamis sem fechar a porta
 
@@ -152,7 +162,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.7, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.8, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

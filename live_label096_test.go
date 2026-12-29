@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// v0.9.7: rotulos D1..V6 e D2 ritmo solidos e firmes captando
+// v0.9.8: rotulos D1..V6 e D2 ritmo solidos e firmes captando
 // normal (desenhados depois da grade/tracado); solto desbotado.
 func TestLiveRotuloSolido096(t *testing.T) {
 	b, err := os.ReadFile("ui.html")
@@ -28,7 +28,7 @@ func TestLiveRotuloSolido096(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.9.7" {
-		t.Errorf("appVersion = %q, quer 0.9.7", appVersion)
+	if appVersion != "0.9.8" {
+		t.Errorf("appVersion = %q, quer 0.9.8", appVersion)
 	}
 }
