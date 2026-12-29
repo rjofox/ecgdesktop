@@ -1,3 +1,12 @@
+NOVIDADES v0.11.1
+-----------------
+- Web: HTTPS isolado de verificacao sem dominio:
+  Iniciar-HTTPS-Verificacao.bat sobe https://localhost:8443
+  so neste computador, certificado autoassinado local e
+  login de teste em dados-piloto/login-teste-https.txt.
+  O navegador avisa conexao nao privada: Avancado >
+  Prosseguir para localhost.
+
 NOVIDADES v0.11.0
 -----------------
 - Eletrodo solto avisado pelo nome (ex.: Confira o eletrodo V3).

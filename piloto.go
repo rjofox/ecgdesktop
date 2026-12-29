@@ -1204,21 +1204,38 @@ func pilotoFlagBool(args []string, name string) bool {
 
 func runPilotoMode(mode string, args []string) {
 	if mode == "piloto-servidor" {
-		port := pilotoFlagValue(args, "--porta", "8090")
+		httpsVerificacao := pilotoFlagBool(args, "--https-verificacao")
+		portaPadrao := "8090"
+		if httpsVerificacao {
+			portaPadrao = "8443"
+		}
+		port := pilotoFlagValue(args, "--porta", portaPadrao)
 		dir := pilotoFlagValue(args, "--dados", "dados-piloto")
 		server, err := newPilotoServer(dir)
 		if err != nil {
 			fmt.Println("Nao consegui subir o servidor do piloto:", err)
 			os.Exit(1)
 		}
+		var loginFile string
+		if httpsVerificacao {
+			_, loginFile, err = server.applyHTTPSVerificacaoUser(dir)
+			if err != nil {
+				fmt.Println("Nao consegui preparar o login de teste HTTPS:", err)
+				os.Exit(1)
+			}
+		}
 		fmt.Println("==================================================")
 		fmt.Println(" ECG - PLATAFORMA WEB (PILOTO PARA APRESENTACAO)")
 		fmt.Println("==================================================")
-		fmt.Printf(" Site:   http://localhost:%s\n", port)
-		fmt.Println("         (de outro computador da rede: troque localhost")
-		fmt.Println("          pelo IP deste computador)")
-		fmt.Println(" Login piloto: cliente / cliente123 (so cliente;")
-		fmt.Println(" fila e laudo ficam na plataforma da empresa)")
+		if httpsVerificacao {
+			fmt.Print(httpsVerificacaoAviso(port, loginFile))
+		} else {
+			fmt.Printf(" Site:   http://localhost:%s\n", port)
+			fmt.Println("         (de outro computador da rede: troque localhost")
+			fmt.Println("          pelo IP deste computador)")
+			fmt.Println(" Login piloto: cliente / cliente123 (so cliente;")
+			fmt.Println(" fila e laudo ficam na plataforma da empresa)")
+		}
 		fmt.Printf(" Token do agente local: %s\n", server.pairingToken)
 		fmt.Printf(" Dados do piloto em: %s\n", dir)
 		fmt.Println(" PILOTO: nao usar com paciente real fora de teste")
@@ -1226,9 +1243,20 @@ func runPilotoMode(mode string, args []string) {
 		fmt.Println(" clinica nem registro. Ctrl+C encerra.")
 		fmt.Println("==================================================")
 		go server.filaEnvioWorker(context.Background())
-		srv := &http.Server{Addr: ":" + port, Handler: server.handler(),
+		addr := ":" + port
+		if httpsVerificacao {
+			addr = "127.0.0.1:" + port // isolado: so neste computador
+		}
+		srv := &http.Server{Addr: addr, Handler: server.handler(),
 			ReadHeaderTimeout: 10 * time.Second}
 		cert, key := pilotoTLSConfig(args)
+		if httpsVerificacao {
+			cert, key, err = httpsVerificacaoCert(dir)
+			if err != nil {
+				fmt.Println("Nao consegui gerar o certificado local:", err)
+				os.Exit(1)
+			}
+		}
 		if cert != "" && key != "" {
 			fmt.Printf(" HTTPS com o certificado informado (%s)\n", cert)
 			err = srv.ListenAndServeTLS(cert, key)

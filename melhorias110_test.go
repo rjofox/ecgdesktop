@@ -44,8 +44,8 @@ func TestBuscaExamesPacienteData(t *testing.T) {
 }
 
 func TestAvisoVersaoNova(t *testing.T) {
-	if !versionNewer("0.12.0", "0.11.0") || versionNewer("0.11.0", "0.11.0") ||
-		versionNewer("0.10.9", "0.11.0") {
+	if !versionNewer("0.12.0", "0.11.1") || versionNewer("0.11.1", "0.11.1") ||
+		versionNewer("0.10.9", "0.11.1") {
 		t.Error("comparacao de versao errada")
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -30,7 +30,20 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.11.0 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.11.1 do programa de computador de captura de ECG (24–28/12/2026).
+
+## v0.11.1: HTTPS isolado de verificação
+
+- Sem domínio da empresa: `Iniciar-HTTPS-Verificacao.bat`
+  (Windows) ou `./iniciar-https-verificacao.sh` (Linux) sobe
+  a web em `https://localhost:8443`, escutando só em
+  `127.0.0.1`, com certificado autoassinado gerado neste
+  computador e login de teste real (demo desligada). A senha
+  de teste vem do ambiente do operador ou é gerada localmente
+  em `dados-piloto/login-teste-https.txt` (0600), nunca no
+  código/repositório. O navegador avisa "conexão não é
+  privada": conferir o endereço, Avançado → Prosseguir para
+  localhost. Não é produção nem expõe exame na rede.
 
 ## v0.11.0: eletrodo nomeado, busca, atualização, instalador
 

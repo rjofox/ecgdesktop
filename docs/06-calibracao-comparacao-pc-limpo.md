@@ -113,3 +113,27 @@ ECGPiloto piloto-servidor --porta 8443 --dados dados-piloto
 - Atualizar o serviço local: Suporte → Conferir atualização
   do serviço; havendo versão nova, baixar o pacote e rodar o
   instalador (não apaga exames).
+
+
+## E. HTTPS isolado de verificação (sem domínio)
+
+Para conferir HTTPS/login sem domínio da empresa:
+
+```bash
+./ECGPiloto piloto-servidor --https-verificacao --porta 8443 --dados dados-piloto
+# Windows: Iniciar-HTTPS-Verificacao.bat
+# Linux:   ./iniciar-https-verificacao.sh
+```
+
+- Escuta só em `127.0.0.1:8443`; nada sai para a rede.
+- Certificado autoassinado gerado localmente para
+  `localhost`/`127.0.0.1` (chave 0600 na pasta de dados).
+- Login de teste real, demo desligada: ambiente do operador
+  (`ECG_PILOTO_USUARIO`/`ECG_PILOTO_SENHA`) ou senha gerada
+  localmente em `dados-piloto/login-teste-https.txt` (0600).
+  Nenhuma credencial fica no código/repositório.
+- O navegador avisa "conexão não é privada": conferir
+  `https://localhost:8443`, Avançado → Prosseguir/Continuar
+  para localhost. Não fazer isso em site desconhecido.
+- Produção continua exigindo domínio e certificado da
+  empresa (seção D).

@@ -174,3 +174,16 @@ ECG_PILOTO_TLS_CERT/ECG_PILOTO_TLS_KEY com o certificado
 do dominio da empresa. Producao desliga o login de
 demonstracao e recusa subir sem login real. Detalhe em
 docs/06 no repositorio.
+
+
+HTTPS ISOLADO DE VERIFICACAO (SEM DOMINIO)
+-----------------------------------------
+Rode Iniciar-HTTPS-Verificacao.bat: sobe https://localhost:8443 so neste
+computador (127.0.0.1), certificado autoassinado local e
+login de teste real (demo desligada). A senha de teste fica
+em dados-piloto/login-teste-https.txt, arquivo so deste
+computador; apague depois. O navegador vai avisar que a
+conexao nao e privada: confira https://localhost:8443,
+clique em Avancado e depois Prosseguir/Continuar para
+localhost. Nao faca isso em site desconhecido. Nao e
+producao e nao expoe exame na rede.

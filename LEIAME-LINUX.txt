@@ -182,3 +182,16 @@ somente o servico antigo (ECGPiloto) e sobe o novo em segundo
 plano. Nas proximas versoes, abrir o executavel novo ja
 substitui o antigo sozinho (gravando exame, ele espera
 terminar). No uso normal continua sem botao desligar/sair.
+
+
+HTTPS ISOLADO DE VERIFICACAO (SEM DOMINIO)
+-----------------------------------------
+Rode ./iniciar-https-verificacao.sh: sobe https://localhost:8443 so neste
+computador (127.0.0.1), certificado autoassinado local e
+login de teste real (demo desligada). A senha de teste fica
+em dados-piloto/login-teste-https.txt, arquivo so deste
+computador; apague depois. O navegador vai avisar que a
+conexao nao e privada: confira https://localhost:8443,
+clique em Avancado e depois Prosseguir/Continuar para
+localhost. Nao faca isso em site desconhecido. Nao e
+producao e nao expoe exame na rede.
