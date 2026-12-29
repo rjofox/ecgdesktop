@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG Desktop — WinCardio / Dynamis</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon">
+<style>
+  :root{--bg:#f4f6f8;--card:#fff;--text:#17212b;--muted:#5b6b7a;--line:#d8e0e8;--accent:#0b6e99;--ok:#137547;--warn:#9a6200}
+  *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+  header{background:#0d2f42;color:#fff;padding:12px 16px;flex:0 0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap} header h1{margin:0;font-size:22px} header p{margin:4px 0 0;color:#cfe3ee;font-size:14px}
+  #closeProgram{background:#b3261e;color:#fff;border:2px solid #fff;border-radius:10px;padding:14px 22px;font-size:17px;font-weight:bold;cursor:pointer;white-space:nowrap}
+  #closeProgram:hover{background:#8f1d17}
+  /* v0.9.2: ajuste automatico a resolucao/escala da janela. A tela
+     principal cabe inteira sem rolagem: cabecalho e botoes ocupam so
+     o necessario e a grade (12 derivacoes + DII de ritmo) recebe
+     exatamente a altura restante, em qualquer janela. O canvas nao
+     tem altura minima nem altura pela proporcao da largura — era
+     isso que estourava a altura em monitor menor/escala maior. */
+  main{flex:1 1 auto;min-height:0;width:100%;max-width:none;margin:0;padding:10px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+  main.exam-open{overflow-y:auto}
+  main>.card:first-child{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  main.exam-open>.card:first-child{flex:0 0 calc(100dvh - 170px);min-height:420px}
+  main>.card:first-child>*{flex:0 0 auto}
+  #liveCanvas{flex:1 1 0;min-height:0;height:0;width:100%}
+  #demoBanner{flex:0 0 auto}
+  /* janela baixa (1366x768, escala 125%/150%): compacta cabecalho,
+     botoes e textos antes de qualquer corte nas derivacoes */
+  @media (max-height:900px){
+    header{padding:8px 12px} header h1{font-size:19px} header p{font-size:13px;margin-top:2px}
+    #closeProgram{padding:9px 16px;font-size:15px}
+    #demoBanner{padding:4px 12px!important;font-size:13px!important}
+    main{padding:6px;gap:6px} .card{padding:8px}
+    h2{font-size:15px;margin-bottom:6px}
+    #deviceStatus{font-size:15px;margin-bottom:6px}
+    .livebar{gap:6px;margin-bottom:6px} .livebar button{padding:7px 9px;font-size:13px}
+    #heartRateValue{font-size:24px} #heartRateBox{padding:2px 10px}
+    #patientSummary,#recordsCounter{margin-bottom:5px;font-size:14px}
+    #liveStatus{margin-top:5px;font-size:13px}
+  }
+  @media (max-height:700px){
+    header{padding:6px 10px} header h1{font-size:17px} header p{display:none}
+    #closeProgram{padding:7px 12px;font-size:14px}
+    main{padding:5px;gap:5px} .card{padding:6px;border-radius:10px}
+    h2{font-size:14px;margin-bottom:4px}
+    #deviceStatus{font-size:14px;margin-bottom:4px}
+    .livebar button{padding:6px 8px;font-size:13px}
+    #heartRateValue{font-size:20px}
+    #patientSummary,#recordsCounter{margin-bottom:3px;font-size:13px}
+    #liveStatus{margin-top:3px;font-size:12px}
+  }
+  @media (max-width:1150px){
+    .livebar button{padding:7px 8px;font-size:13px}
+    header p{font-size:13px}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  h2{margin:0 0 10px;font-size:17px} .muted{color:var(--muted);font-size:14px}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .step{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}.step b{color:var(--accent)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .row{display:flex;gap:8px}.row input{flex:1}
+  input[type=text]{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer}
+  button.secondary{background:#e7eef3;color:var(--text)} button:disabled{opacity:.55;cursor:default}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px} td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#e7eef3;font-size:12px}
+  #status{white-space:pre-wrap;font-size:14px} .ok{color:var(--ok)} .warn{color:var(--warn)}
+  canvas{width:100%;height:auto;background:#fff7f7;border:1px solid #efc9c9;border-radius:10px}
+  .hidden{display:none}
+  #liveCanvas{background:#000;border:1px solid #222;border-radius:10px;cursor:zoom-in}
+  .livebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .livebar button{padding:10px 11px}
+  /* FC destacada ao lado de Opcoes avancadas, na mesma linha de
+     botoes; em janela estreita quebra para a linha de baixo
+     (flex-wrap da .livebar), sem sobrepor os botoes. */
+  #heartRateBox{display:inline-flex;align-items:baseline;gap:6px;flex:0 0 auto;white-space:nowrap;
+    border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:#fff5f5}
+  #heartRateBox .heart-rate-label{font-size:14px;font-weight:bold;color:#b3261e}
+  #heartRateValue{font-size:30px;font-weight:bold;line-height:1.1;color:#b3261e;min-width:2ch;text-align:center}
+  #heartRateBox .heart-rate-unit{font-size:14px;color:var(--muted)}
+  #heartRateBox.empty{background:#f8fafc}
+  #heartRateBox.empty .heart-rate-label,#heartRateBox.empty #heartRateValue{color:var(--muted)}
+  .livebar .field label{margin-top:0}
+  .livebar input[type=text]{width:110px}
+  .livebar select{padding:9px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+  #liveStatus{font-size:14px;margin:8px 0 0}
+  .patient{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:4px 0 10px}
+  .patient .wide{grid-column:1/-1}
+  .patient label{margin-top:0}
+  .patient input[type=text],.patient input[type=date],.patient select,.patient textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  #recordStatus{font-size:15px;margin:0 0 10px;white-space:pre-wrap}
+  #recordStatus:empty{display:none}
+  #examViewCanvas{background:#000;border:1px solid #222;border-radius:10px}
+  .exam-patient{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:6px 0 10px}
+  .exam-patient .wide{grid-column:1/-1}
+  .exam-patient .field{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f8fafc}
+  .exam-patient .field small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  .exam-patient .field strong{font-size:17px;overflow-wrap:anywhere}
+  .exam-patient .note strong{font-size:15px;font-weight:normal;white-space:pre-wrap}
+  #examViewStatus{font-size:15px;white-space:pre-wrap}
+  #examViewStatus:empty{display:none}
+  .exam-warnings{white-space:pre-wrap}
+  .record-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .record-row .grow{flex:1;min-width:200px}
+  .record-row label{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;color:var(--text);cursor:pointer}
+  .record-row input[type=checkbox]{width:20px;height:20px}
+  .record-warn{color:var(--warn);font-size:13px}
+  #configOverlay,#saveOverlay,#patientOverlay,#advancedOverlay{position:fixed;inset:0;background:rgba(10,25,35,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:50}
+  #configOverlay.hidden,#saveOverlay.hidden,#patientOverlay.hidden,#advancedOverlay.hidden{display:none}
+  #configPanel,#savePanel,#patientPanel,#advancedPanel{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:18px;max-height:calc(100dvh - 48px);overflow:auto}
+  #savePanel{max-width:1600px}
+  #advancedPanel{max-width:1280px}
+  #advancedPanel .card{margin:14px 0 0}
+  .sheet-bar{display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin:10px 0 8px}
+  .sheet-bar label{margin:0 0 3px}
+  .sheet-bar select,.sheet-bar input{padding:8px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+  .sheet-bar input{width:74px;font-weight:bold;text-align:center}
+  .sheet-info{font-size:15px;font-weight:bold;color:#b3261e;padding-bottom:9px}
+  #saveSheetCanvas{background:#fff7f7;border:1px solid #e5a3a3;border-radius:6px}
+  #recordsCounter{margin:0 0 10px;font-size:16px;font-weight:bold}
+  #patientSummary{margin:0 0 10px;font-size:15px}
+  #saveStatus{font-size:15px;margin:10px 0 0;white-space:pre-wrap}
+  #saveStatus:empty{display:none}
+  #deviceStatus{font-size:16px;margin:0 0 10px}
+  #confirmOverlay{position:fixed;inset:0;background:rgba(10,25,35,.55);display:flex;align-items:center;justify-content:center;padding:24px 12px;z-index:80}
+  #confirmOverlay.hidden{display:none}
+  #confirmPanel{background:var(--card);border-radius:14px;max-width:520px;width:100%;padding:20px}
+  #confirmText{font-size:16px;white-space:pre-wrap;margin:0 0 6px}
+  #saveRecordWarn{color:var(--warn);font-size:14px;margin:8px 0 0;white-space:pre-wrap}
+  #saveRecordWarn:empty{display:none}
+  /* aviso sobre a tela principal: detectando/preparando o aparelho,
+     centralizado no meio da tela. Nao bloqueia cliques
+     (pointer-events none): Configuracao e Parar continuam usaveis
+     por baixo dele. */
+  #deviceNotice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:40;pointer-events:none;
+    background:#0d2f42;color:#fff;border:2px solid #7fc4e8;border-radius:16px;box-shadow:0 10px 32px rgba(10,25,35,.45);
+    padding:14px 22px;max-width:min(640px,94vw);text-align:center}
+  #deviceNotice.hidden{display:none}
+  #deviceNotice.error{background:#5c1a14;border-color:#f0a49c}
+  #deviceNotice.ready{background:#0e4d2e;border-color:#7fd6a8}
+  #deviceNoticeTitle{font-size:21px;font-weight:bold;margin:0}
+  #deviceNoticeDetail{font-size:14px;color:#d7e9f4;margin:4px 0 0}
+  #deviceNotice.error #deviceNoticeDetail{color:#f6d9d4}
+  #deviceNotice.ready #deviceNoticeDetail{color:#d3f2e0}
+  #deviceNoticeCount{font-size:52px;font-weight:bold;line-height:1.05;margin:2px 0 0}
+  #deviceNoticeCount small{font-size:18px;font-weight:normal}
+  #deviceNoticeBarWrap{height:10px;background:rgba(255,255,255,.25);border-radius:999px;margin-top:10px;overflow:hidden}
+  #deviceNoticeBar{height:100%;width:0;background:#7fc4e8;border-radius:999px;transition:width .4s linear}
+  #deviceNotice.error #deviceNoticeBar{background:#f0a49c}
+  #deviceNotice.ready #deviceNoticeBar{background:#7fd6a8}
+  #deviceNoticeCount.hidden,#deviceNoticeBarWrap.hidden{display:none}
+  /* derivacao ampliada ao clicar na tela ao vivo (igual ao
+     visualizador WinCardio): janela sobreposta grande com o
+     tracado ao vivo daquela derivacao, atualizando enquanto
+     aberta; fechar nao interrompe leitura nem gravacao. */
+  #leadZoomOverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:60;
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  #leadZoomOverlay.hidden{display:none}
+  #leadZoomPanel{background:#000;border-radius:14px;width:100%;padding:14px 16px 16px;color:#fff;max-height:calc(100dvh - 36px);display:flex;flex-direction:column}
+  #leadZoomBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  #leadZoomTitle{margin:0;font-size:20px}
+  #leadZoomInfo{color:#cfe3ee;font-size:14px}
+  #leadZoomInfo.warn{color:#f0a49c}
+  #leadZoomClose{margin-left:auto}
+  #leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0;display:block;background:#000;border:1px solid #333;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ECG Desktop</h1>
+    <p>Captura direta do Dynamis, do WinCardio v5, do WinCardio v6 ou do WinCardio Rev 2 com tela ao vivo. Tudo salvo no formato .ecgpack.</p>
+  </div>
+  <button id="closeProgram" onclick="closeProgram()">Fechar programa</button>
+</header>
+<div id="deviceNotice" class="hidden" role="status" aria-live="polite">
+  <p id="deviceNoticeTitle">Detectando aparelho…</p>
+  <p id="deviceNoticeCount" class="hidden"></p>
+  <p id="deviceNoticeDetail"></p>
+  <div id="deviceNoticeBarWrap" class="hidden"><div id="deviceNoticeBar"></div></div>
+</div>
+<div id="leadZoomOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="leadZoomTitle">
+  <section id="leadZoomPanel">
+    <div id="leadZoomBar">
+      <h2 id="leadZoomTitle">Derivação</h2>
+      <span id="leadZoomInfo"></span>
+      <button id="leadZoomClose" class="secondary" onclick="closeLeadZoom()">Voltar</button>
+    </div>
+    <canvas id="leadZoomCanvas" width="1200" height="560"></canvas>
+  </section>
+</div>
+<main>
+  <section class="card">
+    <h2>Captura direta — tela ao vivo</h2>
+    <p id="deviceStatus"><b>Aparelho: Dynamis</b> · iniciando…</p>
+    <div class="livebar">
+      <button id="liveStart" onclick="newExam()">Novo Exame</button>
+      <button id="liveStop" class="secondary" onclick="liveStop()" disabled>Parar</button>
+      <button id="liveCapture" onclick="captureRecord()" disabled>Gravar registro (10 s)</button>
+      <button id="liveSave" onclick="openSaveExam()" disabled>Salvar exame</button>
+      <button id="openExam" class="secondary" onclick="document.getElementById('examFile').click()">Abrir exame gravado</button>
+      <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
+      <button class="secondary" onclick="openConfig()">Configuração</button>
+      <button class="secondary" onclick="openAdvanced()">Opções avançadas</button>
+      <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="heartRateValue">--</span><span class="heart-rate-unit">bpm</span></div>
+    </div>
+    <p id="patientSummary" class="muted">Paciente: não cadastrado — clique em Novo Exame para cadastrar.</p>
+    <p id="recordStatus"></p>
+    <p id="recordsCounter">Registros capturados: 0</p>
+    <canvas id="liveCanvas" width="1040" height="760" title="Clique numa derivação para ver maior"></canvas>
+    <p id="liveStatus" class="muted">Iniciando a captura automaticamente…</p>
+  </section>
+
+  <section class="card hidden" id="examView">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Exame gravado</h2>
+      <button class="secondary" onclick="closeRecordedExam()">Fechar visualização</button>
+    </div>
+    <p class="muted">A captura ao vivo continua rodando enquanto você vê o exame gravado. O arquivo é aberto só neste computador.</p>
+    <!-- cadastro visivel no topo, acima dos tracados, como no site de leitura -->
+    <div class="exam-patient">
+      <div class="field"><small>Nome do paciente</small><strong id="examPatientName">—</strong></div>
+      <div class="field"><small>CPF</small><strong id="examPatientCPF">—</strong></div>
+      <div class="field"><small>Data de nascimento</small><strong id="examPatientBirth">—</strong></div>
+      <div class="field"><small>Sexo</small><strong id="examPatientSex">—</strong></div>
+      <div class="field wide note"><small>Nota do exame</small><strong id="examPatientNote">—</strong></div>
+    </div>
+    <p class="muted" id="examViewInfo"></p>
+    <div class="row hidden" id="examRecordRow" style="align-items:end;margin-bottom:10px">
+      <div><label>Registro</label><select id="examRecordSelect" onchange="drawRecordedExam()"></select></div>
+    </div>
+    <canvas id="examViewCanvas" width="1040" height="760"></canvas>
+    <p class="muted exam-warnings" id="examViewWarnings"></p>
+  </section>
+  <p id="examViewStatus"></p>
+
+  <div id="patientOverlay" class="hidden">
+  <section id="patientPanel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Novo Exame</h2>
+      <button class="secondary" onclick="closePatient()">Voltar</button>
+    </div>
+    <p class="muted">Cadastre os dados do paciente e clique em Salvar para voltar à tela inicial com a leitura do aparelho rodando. Os dados vão junto no exame salvo (.ecgpack). Cancelar não altera nada.</p>
+    <div class="patient">
+      <div><label>Nome do paciente</label><input type="text" id="edit_patient_name" placeholder="Nome completo do paciente" autocomplete="off"></div>
+      <div><label>CPF (opcional)</label><input type="text" id="edit_patient_cpf" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14" oninput="maskCPF(this)"></div>
+      <div><label>Data de nascimento</label><input type="date" id="edit_patient_birth"></div>
+      <div><label>Sexo</label><select id="edit_patient_sex"><option value="">Não informado</option><option>Feminino</option><option>Masculino</option></select></div>
+      <div class="wide"><label>Nota do exame (medicação / informações)</label><textarea id="edit_patient_note" rows="2" placeholder="Ex.: medicação em uso, motivo do exame, observações"></textarea></div>
+    </div>
+    <p id="patientError" class="warn"></p>
+    <div class="actions">
+      <button onclick="savePatient()">Salvar</button>
+      <button class="secondary" onclick="closePatient()">Cancelar</button>
+    </div>
+  </section>
+  </div>
+
+  <div id="saveOverlay" class="hidden">
+  <section id="savePanel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Salvar exame</h2>
+      <button class="secondary" onclick="closeSaveExam()">Voltar</button>
+    </div>
+    <p class="muted">Confira o cadastro e escolha no seletor o registro que vai ficar: <b>só o registro escolhido é salvo</b>, os outros são descartados ao salvar. A leitura ao vivo continua rodando atrás desta janela.</p>
+    <div class="exam-patient">
+      <div class="field"><small>Nome do paciente</small><strong id="savePatientName">—</strong></div>
+      <div class="field"><small>CPF</small><strong id="savePatientCPF">—</strong></div>
+      <div class="field"><small>Data de nascimento</small><strong id="savePatientBirth">—</strong></div>
+      <div class="field"><small>Sexo</small><strong id="savePatientSex">—</strong></div>
+      <div class="field wide note"><small>Nota do exame</small><strong id="savePatientNote">—</strong></div>
+    </div>
+    <div class="sheet-bar">
+      <div><label>Registro</label><select id="saveRecordSelect" onchange="selectSaveRecord(this.value)"></select></div>
+      <div><label>FC (bpm)</label><input id="saveSheetFC" readonly value="—"></div>
+      <div class="sheet-info" id="saveSheetInfo"></div>
+      <div><button id="deleteSelectedRecord" class="secondary" onclick="deleteSelectedRecord()">Excluir registro</button></div>
+    </div>
+    <canvas id="saveSheetCanvas" width="1500" height="1040"></canvas>
+    <p id="saveRecordWarn"></p>
+    <p id="saveStatus"></p>
+    <div class="actions">
+      <button class="secondary" onclick="printSaveSheet()">Imprimir traçado</button>
+      <button id="saveConfirm" onclick="saveExam()">Salvar exame</button>
+      <button class="secondary" onclick="closeSaveExam()">Voltar</button>
+    </div>
+  </section>
+  </div>
+
+  <div id="configOverlay" class="hidden">
+  <section id="configPanel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Configuração</h2>
+      <button class="secondary" onclick="closeConfig()">Fechar</button>
+    </div>
+    <p class="muted">A leitura ao vivo continua rodando com este painel aberto. Trocar o aparelho aqui para a leitura atual com segurança e inicia o novo.</p>
+    <div class="actions" style="margin:0 0 6px">
+      <button id="liveReconnect" class="secondary" onclick="liveReconnect()">Reconectar aparelho</button>
+    </div>
+    <label>Aparelho da captura direta</label>
+    <select id="device_select" onchange="switchDevice()" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px">
+      <option value="auto">Automático (detectar aparelho)</option>
+      <option value="dynamis">Dynamis</option>
+      <option value="wincardio-v5">WinCardio v5</option>
+      <option value="wincardio-v6">WinCardio v6</option>
+      <option value="wincardio-rev2">WinCardio Rev 2 (versão 11)</option>
+    </select>
+    <p class="muted">No Automático, o programa identifica sozinho se o aparelho conectado é o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2, pela resposta de cada um. Se mais de um estiver conectado, usa o último que funcionou e avisa na tela. A escolha fica salva; para forçar um aparelho, escolha ele aqui. Programa recém-baixado, sem configuração salva, já vem no Automático. O WinCardio v6 e o Rev 2 são USB direto, sem porta COM para configurar.</p>
+    <label>Porta COM do Dynamis (o programa confere as portas e usa a que responder)</label>
+    <input type="text" id="dynamis_port" value="COM9">
+    <label>Porta COM do WinCardio v5 (vazio = achar sozinho; a COM muda conforme a porta USB)</label>
+    <input type="text" id="wincardio_port" placeholder="Automática">
+    <div id="latencyBox" class="hidden">
+      <label>Latência do cabo do WinCardio v5</label>
+      <p class="muted" id="latencyInfo" style="margin:0 0 8px"></p>
+      <button class="secondary" id="latencyApply" onclick="applyLatency()">Aplicar latência de 8 ms</button>
+    </div>
+    <label>Reconexão automática (só Dynamis)</label>
+    <label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--text)">
+      <input type="checkbox" id="dynamis_auto_reconnect" checked onchange="saveConfig()">
+      Reconectar sozinho a cada 5 s com derivação solta
+    </label>
+    <p class="muted">No WinCardio v5 e no v6 não há reconexão automática: derivação solta só avisa na tela, porque recalibrar e preparar leva cerca de 45 s. Use o botão Reconectar aparelho, no início desta configuração.</p>
+    <label>Ganho da tela</label>
+    <select id="liveGain"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <label>Abrir exame com dois cliques no arquivo</label>
+    <p class="muted">Associa os arquivos .ecgpack a este programa no seu usuário do Windows (sem administrador): dois cliques num exame abrem ele aqui, já na visualização, com o ícone do programa no arquivo. Só grava quando você clicar no botão. Se o Windows perguntar com qual programa abrir, escolha o ECG Desktop e marque para usar sempre.</p>
+    <div class="actions" style="margin-top:0">
+      <button class="secondary" onclick="associateEcgpack()">Abrir arquivos .ecgpack com este programa</button>
+    </div>
+    <p id="associateStatus" class="muted"></p>
+    <div class="actions">
+      <button class="secondary" onclick="downloadDiag()">Baixar diagnóstico</button>
+    </div>
+    <label>Teste sem aparelho: reproduzir um arquivo .bin de captura (do aparelho escolhido acima)</label>
+    <div class="row">
+      <input type="file" id="replayFile" accept=".bin">
+      <button class="secondary" onclick="liveReplay()">Reproduzir .bin</button>
+    </div>
+    <h3 style="margin:18px 0 0">Modo assistido e pastas</h3>
+    <label>Programa WinCardio (.exe)</label>
+    <div class="row"><input type="text" id="wincardio_exe" placeholder="Ex.: C:\Program Files (x86)\Micromed\WinCardio\WinCardio.exe"><button class="secondary" onclick="pick('wincardio_exe','file')">Procurar</button></div>
+    <label>Pasta onde o WinCardio salva os exames (.FWC/.WXML)</label>
+    <div class="row"><input type="text" id="wincardio_folder" placeholder="Pasta dos exames do WinCardio"><button class="secondary" onclick="pick('wincardio_folder','folder')">Procurar</button></div>
+    <label>Programa Dynamis ECG (.exe)</label>
+    <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
+    <label>Pasta onde o Dynamis salva/exporta os exames</label>
+    <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
+    <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack)</label>
+    <div class="row"><input type="text" id="output_folder"><button class="secondary" onclick="pick('output_folder','folder')">Procurar</button></div>
+    <div class="actions">
+      <button onclick="saveConfig()">Salvar configuração</button>
+      <button onclick="openApp('wincardio')">Abrir WinCardio e capturar</button>
+      <button onclick="openApp('dynamis')">Abrir Dynamis e capturar</button>
+      <button class="secondary" onclick="openOutput()">Abrir pasta dos .ecgpack</button>
+      <button class="secondary" onclick="runScan()">Fazer varredura completa dos aparelhos</button>
+    </div>
+    <p class="muted">Varredura completa: com os aparelhos ligados e conectados, inventaria portas COM, USB, drivers, programas, DLLs e pastas de dados do WinCardio/Dynamis, sem dado de paciente. Gera um txt para enviar no chat e descobrir o caminho da conexão direta, sem programa intermediário.</p>
+    <pre id="scanReport" class="hidden" style="white-space:pre-wrap;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
+    <p class="muted">Tudo roda só neste computador (127.0.0.1). Nenhum exame é enviado para a internet por este protótipo.</p>
+    <div class="actions"><button onclick="closeConfig()">Voltar</button></div>
+  </section>
+  </div>
+
+  <!-- Opcoes avancadas (v0.6.0): exames recentes, resultado e
+       exames salvos saem da tela principal para nao poluir e so
+       aparecem nesta janela; todas as funcoes seguem funcionando
+       aqui dentro. A confirmacao de exame salvo continua na tela
+       principal (#recordStatus). -->
+  <div id="advancedOverlay" class="hidden">
+  <section id="advancedPanel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Opções avançadas</h2>
+      <button class="secondary" onclick="closeAdvanced()">Voltar</button>
+    </div>
+  <section class="card">
+    <h2>Exames recentes nas pastas configuradas</h2>
+    <p class="muted">Atualiza sozinho a cada 3 segundos. Capture e salve/exporte no programa original; o arquivo novo aparece aqui.</p>
+    <div id="recent"><p class="muted">Carregando…</p></div>
+    <label>Ou importe um arquivo manualmente (.FWC, .WXML, PDF/exportação do Dynamis)</label>
+    <div class="row">
+      <input type="file" id="manualFile">
+      <button class="secondary" onclick="uploadManual()">Importar arquivo</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Resultado</h2>
+    <div id="status" class="muted">Nenhum exame importado ainda nesta sessão.</div>
+    <div id="previewWrap" class="hidden">
+      <p class="muted" id="previewInfo"></p>
+      <canvas id="preview" width="1000" height="620"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Exames salvos (.ecgpack)</h2>
+    <div id="packages"><p class="muted">Carregando…</p></div>
+  </section>
+    <div class="actions"><button onclick="closeAdvanced()">Voltar</button></div>
+  </section>
+  </div>
+</main>
+<div id="confirmOverlay" class="hidden">
+  <section id="confirmPanel">
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button id="confirmYes">Continuar</button>
+      <button id="confirmNo" class="secondary">Cancelar</button>
+    </div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+// janela propria do programa (v0.9.0): downloads e PDF sem aba de
+// navegador; no navegador o comportamento continua o de antes
+const APP_WINDOW=!!window.__ecgDesktopApp;
+const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder','dynamis_port','wincardio_port','output_folder'];
+let currentDevice='dynamis';
+function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v6'?'WinCardio v6':d==='wincardio-rev2'?'WinCardio Rev 2 (versão 11)':d==='auto'?'Automático':'Dynamis';}
+function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
+function openConfig(){$('configOverlay').classList.remove('hidden');}
+function closeConfig(){$('configOverlay').classList.add('hidden');}
+function openAdvanced(){$('advancedOverlay').classList.remove('hidden');refresh();}
+function closeAdvanced(){$('advancedOverlay').classList.add('hidden');}
+// Cadastro do paciente: abre pelo botao Novo Exame (v0.5.6), fora
+// da tela inicial. So na memoria da tela (nada em log/config); vai
+// para o .ecgpack ao salvar o exame e limpa apos salvar com sucesso.
+let patientData={name:'',cpf:'',birth:'',sex:'',note:''};
+let newExamDiscard=false; // confirmado descartar registros do exame anterior
+function updatePatientSummary(){
+  $('patientSummary').textContent=patientData.name
+    ?('Paciente: '+patientData.name+(patientData.cpf?' · CPF '+patientData.cpf:''))
+    :'Paciente: não cadastrado — clique em Novo Exame para cadastrar.';
+}
+function maskCPF(input){
+  const d=input.value.replace(/\D/g,'').slice(0,11);
+  let out=d.slice(0,3);
+  if(d.length>3)out+='.'+d.slice(3,6);
+  if(d.length>6)out+='.'+d.slice(6,9);
+  if(d.length>9)out+='-'+d.slice(9,11);
+  input.value=out;
+  $('patientError').textContent='';
+}
+function cpfValido(cpf){
+  const d=String(cpf||'').replace(/\D/g,'');
+  if(d.length!==11||/^(\d)\1{10}$/.test(d))return false;
+  const check=n=>{let sum=0;for(let i=0;i<n;i++)sum+=Number(d[i])*(n+1-i);
+    const r=(sum*10)%11;return String(r===10?0:r)===d[n];};
+  return check(9)&&check(10);
+}
+// Novo Exame: se ha registros nao salvos do exame anterior, avisa e
+// pede confirmacao antes de descartar (o descarte so acontece ao
+// salvar o cadastro; cancelar a janela nao altera nada).
+async function newExam(){
+  newExamDiscard=false;
+  if(pendingRecords.length){
+    if(!await confirmDialog('Há '+pendingRecords.length+' registro(s) capturado(s) ainda não salvo(s) do exame anterior.\n\nComeçar um novo exame descarta esses registros ao salvar o cadastro. Continuar?'))return;
+    newExamDiscard=true;
+  }
+  $('edit_patient_name').value='';
+  $('edit_patient_cpf').value='';
+  $('edit_patient_birth').value='';
+  $('edit_patient_sex').value='';
+  $('edit_patient_note').value='';
+  $('patientError').textContent='';
+  $('patientOverlay').classList.remove('hidden');
+  $('edit_patient_name').focus();
+}
+function closePatient(){newExamDiscard=false;$('patientOverlay').classList.add('hidden');}
+async function savePatient(){
+  const cpf=$('edit_patient_cpf').value.trim();
+  if(cpf&&!cpfValido(cpf)){
+    $('patientError').textContent='✖ CPF inválido. Confira os números ou apague o campo CPF para salvar sem ele.';
+    $('edit_patient_cpf').focus();
+    return;
+  }
+  if(newExamDiscard){
+    try{
+      await api('/api/dynamis/records/clear',{method:'POST'});
+      pendingRecords=[];saveSheetCache={};saveSheetRecordId=null;renderRecords();
+    }catch(e){
+      $('patientError').textContent='✖ Não consegui descartar os registros do exame anterior: '+e.message;
+      return;
+    }
+    newExamDiscard=false;
+  }
+  patientData={name:$('edit_patient_name').value.trim(),
+    cpf:cpf,
+    birth:$('edit_patient_birth').value,
+    sex:$('edit_patient_sex').value,
+    note:$('edit_patient_note').value.trim()};
+  updatePatientSummary();
+  closePatient();
+  // leitura rodando: se estava parada, inicia; se ja lia, continua
+  if(liveState!=='rodando'&&liveState!=='conectando')liveStart();
+}
+async function switchDevice(){
+  const device=$('device_select').value;
+  liveReset();
+  $('liveStatus').className='muted';
+  $('liveStatus').textContent=device==='auto'?'Detectando o aparelho conectado…':'Trocando para o '+deviceName(device)+'…';
+  try{
+    const j=await api('/api/device',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({device,port:devicePort(device)})});
+    currentDevice=device;
+    $('liveStatus').textContent=j.ok;
+    if(j.status)liveSetState(j.status.state);
+  }catch(e){$('liveStatus').textContent=e.message;$('liveStatus').className='warn';}
+}
+async function applyLatency(){
+  try{
+    const j=await api('/api/device/latency',{method:'POST'});
+    $('latencyInfo').textContent=j.ok;
+  }catch(e){$('latencyInfo').textContent=e.message;}
+}
+function setStatus(text,cls){const s=$('status');s.textContent=text;s.className=cls||'';}
+// Confirmacao dentro da propria tela, NUNCA confirm() do navegador:
+// o confirm() nativo congela os timers da pagina (inclusive o
+// heartbeat de presenca) enquanto esta aberto; com a pessoa lendo a
+// pergunta por mais de alguns segundos, o programa achava que a tela
+// tinha sumido, encerrava sozinho e o salvar seguinte falhava com
+// erro de rede (bug da v0.5.6, print de 2026-12-28).
+function confirmDialog(text,yesLabel){
+  return new Promise(resolve=>{
+    $('confirmText').textContent=text;
+    $('confirmYes').textContent=yesLabel||'Continuar';
+    $('confirmOverlay').classList.remove('hidden');
+    const done=v=>{$('confirmOverlay').classList.add('hidden');
+      $('confirmYes').onclick=null;$('confirmNo').onclick=null;resolve(v);};
+    $('confirmYes').onclick=()=>done(true);
+    $('confirmNo').onclick=()=>done(false);
+    $('confirmNo').focus();
+  });
+}
+async function api(path,opts){
+  let r;
+  try{r=await fetch(path,opts);}
+  catch(e){throw new Error('o programa não respondeu (ele pode ter fechado). Abra o ECG Desktop de novo e tente outra vez; os registros capturados não são apagados por esta falha.');}
+  let j={};try{j=await r.json();}catch(e){}
+  if(!r.ok)throw new Error(j.error||'o programa respondeu com erro. Tente de novo.');
+  return j;
+}
+// "Baixar" na janela do programa: copia para a pasta Downloads
+async function downloadSaved(name){
+  try{const j=await api('/api/download-to-downloads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    setStatus('✔ Arquivo copiado para Downloads:\n'+j.path,'ok');}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function downloadDiag(){
+  if(!APP_WINDOW){window.location='/api/dynamis/diaglog';return;}
+  try{const j=await api('/api/dynamis/diaglog?save=1');
+    setStatus('✔ Diagnóstico gravado em Downloads:\n'+j.path,'ok');}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function revealSaved(name){
+  try{await api('/api/reveal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$(f).value=c[f]||'');
+  if(!$('dynamis_port').value)$('dynamis_port').value='COM9';
+  currentDevice=(c.device==='wincardio-v5'||c.device==='wincardio-v6'||c.device==='wincardio-rev2'||c.device==='auto')?c.device:'dynamis';
+  $('device_select').value=currentDevice;
+  $('dynamis_auto_reconnect').checked=c.dynamis_auto_reconnect!==false;}
+async function saveConfig(){
+  const body={};fields.forEach(f=>body[f]=$(f).value.trim());
+  body.dynamis_auto_reconnect=$('dynamis_auto_reconnect').checked;
+  body.device=$('device_select').value;
+  try{await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  setStatus('Configuração salva. Agora abra o WinCardio ou o Dynamis e capture o exame.','ok');refresh();}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function pick(field,type){
+  try{const j=await api('/api/pick?type='+type);if(j.path)$(field).value=j.path;}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function openApp(app){
+  await saveConfig();
+  try{const j=await api('/api/open?app='+app,{method:'POST'});setStatus(j.ok,'ok');}
+  catch(e){setStatus(e.message,'warn');}
+}
+async function openOutput(){try{await api('/api/open-output',{method:'POST'});}catch(e){setStatus(e.message,'warn');}}
+async function runScan(){
+  setStatus('Fazendo a varredura completa dos aparelhos… pode levar alguns segundos.');
+  try{
+    const j=await api('/api/scan',{method:'POST'});
+    setStatus(j.ok+'\nArquivo: '+j.path,'ok');
+    const pre=$('scanReport');pre.textContent=j.report;pre.classList.remove('hidden');
+  }catch(e){setStatus(e.message,'warn');}
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let refreshing=false;
+async function refresh(){
+  if(refreshing)return;refreshing=true;
+  try{
+    const j=await api('/api/recent');
+    if(!j.files.length){$('recent').innerHTML='<p class="muted">Nenhum arquivo recente. Confira as pastas configuradas e salve/exporte um exame no programa original.</p>';}
+    else{
+      $('recent').innerHTML='<table><tr><th>Origem</th><th>Arquivo</th><th>Quando</th><th></th></tr>'+
+        j.files.map((f,i)=>'<tr><td><span class="tag">'+esc(f.source)+'</span></td><td>'+esc(f.name)+'<br><span class="muted">'+esc(f.path)+'</span></td><td>'+esc(f.mod_time)+(f.stable?'':'<br><span class="warn">gravando…</span>')+'</td>'+
+        '<td><button '+(f.stable?'':'disabled')+' onclick="importFile('+i+')">Importar e salvar .ecgpack</button></td></tr>').join('')+'</table>';
+      window._recent=j.files;
+    }
+    const p=await api('/api/packages');
+    window._packages=p.packages;
+    $('packages').innerHTML=p.packages.length?('<p class="muted">Pasta: '+esc(p.output_folder)+'</p><table>'+
+      p.packages.map((x,i)=>'<tr><td>'+esc(x.name)+'</td><td>'+Math.round(x.size/1024)+' KB</td>'+
+        '<td><a href="/api/dynamis/record/download?name='+encodeURIComponent(x.name)+'" download="'+esc(x.name)+'" onclick="if(APP_WINDOW){event.preventDefault();downloadSaved(window._packages['+i+'].name);}">Baixar</a></td>'+
+        '<td><button class="secondary" onclick="openSavedExam('+i+')">Abrir</button></td></tr>').join('')+'</table>')
+      :'<p class="muted">Nenhum .ecgpack salvo ainda.</p>';
+  }catch(e){/* mantém a tela */}
+  refreshing=false;
+}
+async function importFile(i){
+  const f=window._recent[i];setStatus('Importando '+f.name+'…');
+  try{showResult(await api('/api/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:f.path,source:f.source})}));}
+  catch(e){setStatus(e.message,'warn');}
+  refresh();
+}
+async function uploadManual(){
+  const input=$('manualFile');if(!input.files.length){setStatus('Escolha um arquivo primeiro.','warn');return;}
+  const fd=new FormData();fd.append('file',input.files[0]);
+  setStatus('Importando '+input.files[0].name+'…');
+  try{showResult(await api('/api/upload',{method:'POST',body:fd}));}
+  catch(e){setStatus(e.message,'warn');}
+  refresh();
+}
+function showResult(j){
+  const m=j.manifest;let lines=[];
+  lines.push('Exame salvo: '+j.package_name);
+  lines.push('Pasta: '+j.package_path);
+  if(m.patient&&(m.patient.name||m.patient.cpf||m.patient.birth_date||m.patient.sex))lines.push('Paciente: '+(m.patient.name||'(sem nome)')+(m.patient.cpf?' · CPF '+m.patient.cpf:'')+(m.patient.birth_date?' · nascimento '+m.patient.birth_date:'')+(m.patient.sex?' · sexo '+m.patient.sex:''));
+  if(m.patient&&m.patient.note)lines.push('Nota do exame: '+m.patient.note);
+  (m.records||[]).forEach(r=>{
+    lines.push('Registro '+r.index+': '+(r.signal_status==='decodificado'
+      ?('traçado decodificado, '+(r.leads||[]).length+' derivações × '+r.samples_per_lead+' amostras a '+r.sampling_rate_hz+' Hz')
+      :('status '+r.signal_status)));
+  });
+  (m.warnings||[]).forEach(w=>lines.push('Aviso: '+w));
+  lines.push('Próxima etapa (ainda não ligada): enviar à plataforma web e baixar o laudo em PDF.');
+  setStatus(lines.join('\n'),'ok');
+  drawPreview(j.preview);
+}
+function drawPreview(preview){
+  const wrap=$('previewWrap');
+  if(!preview||!preview.length){wrap.classList.add('hidden');return;}
+  const rec=preview[0],leads=rec.leads;
+  $('previewInfo').textContent='Prévia do registro '+rec.index+' — '+rec.samples_per_lead+' amostras por derivação a '+rec.sampling_rate_hz+' Hz. Confira se o traçado bate com o programa original antes de enviar para laudo.';
+  wrap.classList.remove('hidden');
+  const cv=$('preview'),ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#f3d3d3';ctx.lineWidth=1;
+  for(let x=0;x<cv.width;x+=10){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,cv.height);ctx.stroke();}
+  for(let y=0;y<cv.height;y+=10){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.stroke();}
+  const cols=3,rows=Math.ceil(leads.length/cols),cw=cv.width/cols,ch=cv.height/rows;
+  leads.forEach((lead,i)=>{
+    const ox=(i%cols)*cw,oy=Math.floor(i/cols)*ch,vals=lead.values;
+    let mn=Math.min(...vals),mx=Math.max(...vals);if(mx-mn<1){mx+=1;mn-=1;}
+    ctx.fillStyle='#17212b';ctx.font='bold 15px system-ui';ctx.fillText(lead.label,ox+8,oy+20);
+    ctx.strokeStyle='#111';ctx.lineWidth=1.4;ctx.beginPath();
+    vals.forEach((v,j)=>{
+      const x=ox+8+(cw-16)*j/(vals.length-1);
+      const y=oy+ch-14-(ch-42)*(v-mn)/(mx-mn);
+      j?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+// ---------- abrir exame gravado (.ecgpack) ----------
+// Nao para nem atrapalha a captura ao vivo: a visualizacao e uma
+// secao separada e o poll da tela ao vivo continua rodando.
+let recordedExam=null;
+async function openSavedExam(i){
+  const name=(window._packages||[])[i]&&(window._packages[i].name);if(!name)return;
+  const status=$('examViewStatus');
+  status.className='muted';status.textContent='Abrindo o exame salvo…';
+  try{
+    const j=await api('/api/ecgpack/open-saved',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name})});
+    recordedExam=j.exam;
+    closeAdvanced();closeSaveExam();
+    showRecordedExam();
+    status.className='ok';status.textContent='✔ Exame salvo aberto abaixo. A captura ao vivo continua rodando.';
+    $('examView').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    status.className='warn';status.textContent='✖ Não consegui abrir esse exame salvo: '+e.message;
+  }
+}
+async function openRecordedExam(input){
+  const status=$('examViewStatus');
+  if(!input.files.length)return;
+  const fd=new FormData();fd.append('file',input.files[0]);
+  status.className='muted';status.textContent='Abrindo o exame gravado…';
+  try{
+    const j=await api('/api/ecgpack/open',{method:'POST',body:fd});
+    recordedExam=j.exam;
+    closeSaveExam();
+    showRecordedExam();
+    status.className='ok';status.textContent='✔ Exame gravado aberto abaixo. A captura ao vivo continua rodando.';
+    $('examView').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    recordedExam=null;
+    $('examView').classList.add('hidden');
+    status.className='warn';
+    status.textContent='✖ Não consegui abrir esse exame: '+e.message;
+  }finally{
+    input.value=''; // permite abrir o mesmo arquivo de novo
+  }
+}
+async function associateEcgpack(){
+  const st=$('associateStatus');
+  st.className='muted';st.textContent='Associando os arquivos .ecgpack a este programa…';
+  try{
+    const j=await api('/api/associate-ecgpack',{method:'POST'});
+    st.className='ok';st.textContent='✔ '+j.message;
+  }catch(e){
+    st.className='warn';st.textContent='✖ Não consegui associar: '+e.message;
+  }
+}
+// exame que chegou por dois cliques no .ecgpack (argumento do
+// programa ou segunda abertura com ele ja aberto): confere a cada
+// segundo e mostra assim que chegar, sem parar a leitura ao vivo
+let pendingExamSeq=0;
+async function checkPendingExam(){
+  try{
+    const j=await api('/api/ecgpack/pending?since='+pendingExamSeq);
+    if(!j||!j.seq||j.seq<=pendingExamSeq)return;
+    pendingExamSeq=j.seq;
+    const status=$('examViewStatus');
+    if(j.error){
+      status.className='warn';
+      status.textContent='✖ Não consegui abrir esse exame: '+j.error;
+      status.scrollIntoView({behavior:'smooth',block:'center'});
+      return;
+    }
+    if(j.exam){
+      recordedExam=j.exam;
+      closeAdvanced();closeSaveExam();closeConfig();
+      showRecordedExam();
+      status.className='ok';
+      status.textContent='✔ Exame aberto pelo arquivo. A captura ao vivo continua rodando.';
+      $('examView').scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }catch(e){/* tenta de novo no proximo ciclo */}
+}
+setInterval(checkPendingExam,1000);
+checkPendingExam();
+function showRecordedExam(){
+  const ex=recordedExam,p=ex.patient||{};
+  // os quatro campos bem visiveis no topo, acima dos tracados
+  $('examPatientName').textContent=p.name||'(não informado)';
+  $('examPatientCPF').textContent=p.cpf||'(não informado)';
+  $('examPatientBirth').textContent=p.birth_date||'(não informado)';
+  $('examPatientSex').textContent=p.sex||'(não informado)';
+  $('examPatientNote').textContent=p.note||'(sem nota)';
+  const sel=$('examRecordSelect');sel.innerHTML='';
+  (ex.records||[]).forEach((r,i)=>{
+    const o=document.createElement('option');o.value=i;
+    o.textContent='Registro '+r.index+' — '+r.duration_seconds.toFixed(1)+' s';
+    sel.appendChild(o);
+  });
+  $('examRecordRow').classList.toggle('hidden',(ex.records||[]).length<2);
+  $('examView').classList.remove('hidden');
+  document.querySelector('main').classList.add('exam-open');
+  drawRecordedExam();
+}
+function closeRecordedExam(){
+  recordedExam=null;
+  $('examView').classList.add('hidden');
+  document.querySelector('main').classList.remove('exam-open');
+  drawLive();
+  $('examViewStatus').textContent='';
+}
+function drawRecordedExam(){
+  if(!recordedExam)return;
+  const ex=recordedExam;
+  const rec=ex.records[Number($('examRecordSelect').value||0)]||ex.records[0];
+  if(!rec)return;
+  $('examViewInfo').textContent=
+    (rec.captured_at_br?'Registro capturado em '+rec.captured_at_br+' · ':(ex.created_at_br?'Gravado em '+ex.created_at_br+' · ':''))+
+    'registro '+rec.index+' · '+rec.duration_seconds.toFixed(1)+' s · '+
+    rec.samples_per_lead+' amostras por derivação a '+rec.sampling_rate_hz+' Hz'+
+    (rec.heart_rate?' · FC '+rec.heart_rate:'')+
+    (rec.calibrated?'. Escala calibrada: '+(rec.counts_per_mv||200)+' contagens/mV (10 mm/mV).':'. Escala em contagens do aparelho, ainda sem calibração em mV.');
+  const warnings=(ex.warnings||[]).concat(rec.warnings||[]);
+  $('examViewWarnings').textContent=warnings.length?('Avisos do exame:\n'+warnings.map(w=>'• '+w).join('\n')):'';
+  const cv=$('examViewCanvas'),ctx=cv.getContext('2d');
+  const gain=parseFloat($('liveGain').value)||1;
+  const fullScale=(rec.calibrated?3*(rec.counts_per_mv||200):600)/gain;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
+  const cw=cv.width/cols,ch=gridH/rows;
+  function median(vals){const s=vals.slice().sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0;}
+  function trace(name,ox,oy,w,h){
+    const vals=rec.leads[name]||[];
+    ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
+    ctx.fillStyle='#0033aa';ctx.fillRect(ox,oy,44,20);
+    ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(name,ox+6,oy+15);
+    if(vals.length<2)return;
+    const base=median(vals);
+    const stride=Math.max(1,Math.floor(vals.length/w));
+    ctx.strokeStyle='#00e600';ctx.lineWidth=1.4;ctx.beginPath();
+    let first=true;
+    for(let i=0;i<vals.length;i+=stride){
+      const x=ox+4+(w-8)*i/(vals.length-1);
+      let y=oy+h/2-(vals[i]-base)*(h/2-6)/fullScale;
+      y=Math.max(oy+2,Math.min(oy+h-2,y));
+      first?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      first=false;
+    }
+    ctx.stroke();
+  }
+  (rec.lead_order||liveOrder).forEach((name,i)=>trace(name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch));
+  trace('D2',0,gridH,cv.width,rhythmH); // D2 de ritmo do registro inteiro
+}
+// ---------- tela ao vivo do Dynamis ----------
+// Um ciclo de cada vez (sem polls concorrentes acumulando atraso), status
+// embutido na resposta de amostras, e a tela sempre no trecho mais recente:
+// se atrasar, descarta o atraso em vez de desenhar dados velhos.
+const liveOrder=['D1','V1','D2','V2','D3','V3','AVR','V4','AVL','V5','AVF','V6'];
+const liveRate=300;               // amostras/s que chegam da API (1200/4)
+const liveCellSecs=5, liveRhythmSecs=10;
+let liveData={}, liveBase={}, liveSince=0, livePolling=false, liveState='conectando';
+let liveWantRunning=true; // inicio automatico: captura deve estar rodando
+let liveSaturated=new Set(); // derivacoes soltas/saturadas (status do servidor)
+let liveCountsPerMV=0; // escala calibrada do aparelho atual (0 = sem mV)
+liveOrder.forEach(n=>{liveData[n]=[];liveBase[n]=0;});
+function liveReset(){liveOrder.forEach(n=>{liveData[n]=[];liveBase[n]=0;});liveSince=0;liveSaturated=new Set();drawLive();}
+function liveSetState(state){
+  liveState=state;
+  // Novo Exame fica sempre disponivel (abre o cadastro)
+  // Parar tambem cancela as novas tentativas automaticas em erro
+  $('liveStop').disabled=!(state==='rodando'||state==='conectando'||(state==='erro'&&liveWantRunning));
+  $('liveReconnect').disabled=(state==='conectando'||state==='parando');
+  $('liveCapture').disabled=(state!=='rodando');
+  updateSaveButton();
+}
+async function liveStart(){
+  liveReset();
+  $('liveStatus').className='muted';
+  $('liveStatus').textContent=currentDevice==='auto'?'Detectando o aparelho conectado…':'Conectando no '+deviceName(currentDevice)+'…';
+  liveSetState('conectando');
+  try{
+    const j=await api('/api/dynamis/start',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({device:currentDevice,port:devicePort(currentDevice)})});
+    $('liveStatus').textContent=j.ok;
+    if(j.status)liveSetState(j.status.state);
+  }catch(e){$('liveStatus').textContent=e.message;$('liveStatus').className='warn';liveSetState('parado');}
+}
+async function liveStop(){
+  $('liveStatus').textContent='Parando…';
+  liveSetState('parando');
+  try{const j=await api('/api/dynamis/stop',{method:'POST'});$('liveStatus').textContent=j.ok;$('liveStatus').className='muted';
+    if(j.status)liveSetState(j.status.state);}
+  catch(e){$('liveStatus').textContent=e.message;liveSetState('parado');}
+}
+async function liveReconnect(){
+  // fecha a porta, espera o aparelho descarregar e reabre: recupera
+  // derivacao que soltou, foi reconectada e continuou saturada.
+  // O botao mora na Configuracao; fecha o painel para ver o andamento.
+  closeConfig();
+  liveReset();
+  $('liveStatus').className='muted';
+  $('liveStatus').textContent='Reconectando o aparelho…';
+  liveSetState('conectando');
+  try{
+    const j=await api('/api/dynamis/reconnect',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({device:currentDevice,port:devicePort(currentDevice)})});
+    $('liveStatus').textContent=j.ok;
+    if(j.status)liveSetState(j.status.state);
+  }catch(e){$('liveStatus').textContent=e.message;$('liveStatus').className='warn';liveSetState('parado');}
+}
+async function liveReplay(){
+  const input=$('replayFile');
+  if(!input.files.length){$('liveStatus').textContent='Escolha um arquivo .bin primeiro.';return;}
+  liveReset();
+  $('liveStatus').textContent='Iniciando reprodução…';
+  liveSetState('conectando');
+  const fd=new FormData();fd.append('file',input.files[0]);fd.append('device',currentDevice);
+  try{
+    const j=await api('/api/dynamis/replay',{method:'POST',body:fd});
+    $('liveStatus').textContent=j.ok;$('liveStatus').className='muted';
+    if(j.status)liveSetState(j.status.state);
+  }catch(e){$('liveStatus').textContent=e.message;$('liveStatus').className='warn';liveSetState('parado');}
+}
+// ---------- varios registros estilo WinCardio ----------
+// Gravar registro captura os ultimos 10 s para a lista (Registro 1,
+// 2, 3...), sem salvar ainda. Salvar exame grava UM .ecgpack so com
+// o registro escolhido no seletor; os outros sao descartados.
+let pendingRecords=[], capturingNow=false, savingNow=false;
+function updateSaveButton(){
+  const label=pendingRecords.length
+    ?('Salvar exame ('+pendingRecords.length+' registro'+(pendingRecords.length>1?'s':'')+')')
+    :'Salvar exame';
+  $('liveSave').disabled=savingNow||pendingRecords.length===0;
+  $('liveSave').textContent=label;
+  $('saveConfirm').disabled=savingNow||pendingRecords.length===0;
+  $('saveConfirm').textContent=label;
+  $('recordsCounter').textContent='Registros capturados: '+pendingRecords.length
+    +(pendingRecords.length?' — clique em Salvar exame para conferir e salvar.':'');
+}
+// Folha estilo WinCardio na janela de Salvar exame (v0.5.5): grade
+// rosa continua, 3 colunas x 4 linhas (DI,DII,DIII / aVR,aVL,aVF /
+// V1,V2,V3 / V4,V5,V6), rotulos com ganho, barra com FC, 25 mm/s e
+// data/hora, e seletor de registro. WinCardio v5/v6 calibrado: 200
+// contagens/mV, ganho 10 mm/mV, grade de 1 mm. Dynamis (sem
+// calibracao em mV): ganho atual da tela e rotulo em contagens, sem
+// inventar mV; o 25 mm/s vale so para o tempo.
+const sheetRows=[['D1','D2','D3'],['AVR','AVL','AVF'],['V1','V2','V3'],['V4','V5','V6']];
+const sheetLabels={D1:'DI',D2:'DII',D3:'DIII',AVR:'aVR',AVL:'aVL',AVF:'aVF',V1:'V1',V2:'V2',V3:'V3',V4:'V4',V5:'V5',V6:'V6'};
+let saveSheetRecordId=null, saveSheetCache={}, saveSheetToken=0;
+function selectSaveRecord(id){
+  saveSheetRecordId=Number(id);
+  $('saveRecordSelect').value=String(saveSheetRecordId);
+  renderRecords();
+}
+function renderSaveSheetSelector(){
+  const sel=$('saveRecordSelect');
+  if(!pendingRecords.some(r=>r.id===saveSheetRecordId)){
+    saveSheetRecordId=pendingRecords.length?pendingRecords[0].id:null;
+  }
+  sel.innerHTML=pendingRecords.map(r=>'<option value="'+r.id+'">Registro '+r.number+'</option>').join('');
+  if(saveSheetRecordId!==null)sel.value=String(saveSheetRecordId);
+  sel.disabled=pendingRecords.length===0;
+}
+async function drawSaveSheet(){
+  const token=++saveSheetToken;
+  const cv=$('saveSheetCanvas'),ctx=cv.getContext('2d');
+  const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
+  if(!rec){
+    ctx.fillStyle='#fff7f7';ctx.fillRect(0,0,cv.width,cv.height);
+    $('saveSheetFC').value='—';$('saveSheetInfo').textContent='';
+    return;
+  }
+  let view=saveSheetCache[rec.id];
+  if(!view){
+    try{
+      const j=await api('/api/dynamis/records/view?id='+rec.id);
+      view=j.record;saveSheetCache[rec.id]=view;
+    }catch(e){
+      if(token===saveSheetToken)$('saveSheetInfo').textContent='Não consegui desenhar o Registro '+rec.number+': '+e.message;
+      return;
+    }
+  }
+  if(token!==saveSheetToken)return; // trocou de registro no meio
+  const calibrated=!!view.calibrated;
+  const fc=view.heart_rate_bpm?Math.round(view.heart_rate_bpm):0;
+  $('saveSheetFC').value=fc?String(fc):'—';
+  $('saveSheetInfo').textContent=(fc?'FC '+fc+' bpm · ':'')+'25 mm/s'+
+    (calibrated?' · 10 mm/mV':' · escala em contagens, sem calibração em mV')+
+    (view.captured_at_br?' · '+view.captured_at_br.replace(' ',' - '):'');
+  const cols=3,rows=4,cw=cv.width/cols,ch=cv.height/rows;
+  const dur=view.duration_seconds||10;
+  const pxPerSec=cw/dur, pxPerMm=pxPerSec/25; // 25 mm/s
+  ctx.fillStyle='#fff7f7';ctx.fillRect(0,0,cv.width,cv.height);
+  // grade rosa continua na folha inteira: 1 mm fina, 5 mm forte
+  ctx.strokeStyle='#f6caca';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=cv.width;x+=pxPerMm){ctx.moveTo(x,0);ctx.lineTo(x,cv.height);}
+  for(let y=0;y<=cv.height;y+=pxPerMm){ctx.moveTo(0,y);ctx.lineTo(cv.width,y);}
+  ctx.stroke();
+  ctx.strokeStyle='#e88f8f';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=0;x<=cv.width;x+=pxPerMm*5){ctx.moveTo(x,0);ctx.lineTo(x,cv.height);}
+  for(let y=0;y<=cv.height;y+=pxPerMm*5){ctx.moveTo(0,y);ctx.lineTo(cv.width,y);}
+  ctx.stroke();
+  ctx.strokeStyle='#d97b7b';ctx.lineWidth=1.4;ctx.beginPath();
+  for(let c=1;c<cols;c++){ctx.moveTo(c*cw,0);ctx.lineTo(c*cw,cv.height);}
+  for(let r=1;r<rows;r++){ctx.moveTo(0,r*ch);ctx.lineTo(cv.width,r*ch);}
+  ctx.stroke();
+  const gain=parseFloat($('liveGain').value)||1;
+  // px por contagem: calibrado a 10 mm/mV (200 ou 384 contagens/mV);
+  // Dynamis, meia celula = 600/ganho contagens (ganho da tela)
+  const pxPerCount=calibrated?(pxPerMm*10/(view.counts_per_mv||200)):((ch/2-8)/(600/gain));
+  function median(vals){const s2=vals.slice().sort((a,b)=>a-b);return s2.length?s2[Math.floor(s2.length/2)]:0;}
+  sheetRows.forEach((row,r)=>row.forEach((name,c)=>{
+    const ox=c*cw,oy=r*ch,vals=(view.leads||{})[name]||[];
+    const label=sheetLabels[name]+(calibrated?' 10':' (contagens)');
+    ctx.fillStyle='#0033aa';ctx.fillRect(ox+4,oy+4,calibrated?52:118,20);
+    ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(label,ox+10,oy+19);
+    if(vals.length<2)return;
+    const base=median(vals);
+    const stride=Math.max(1,Math.floor(vals.length/cw));
+    ctx.strokeStyle='#111';ctx.lineWidth=1.3;ctx.beginPath();
+    let first=true;
+    for(let i=0;i<vals.length;i+=stride){
+      const x=ox+6+(cw-12)*i/(vals.length-1);
+      let y=oy+ch/2-(vals[i]-base)*pxPerCount;
+      y=Math.max(oy+2,Math.min(oy+ch-2,y));
+      first?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      first=false;
+    }
+    ctx.stroke();
+  }));
+}
+// Janela sobreposta do Salvar exame: cadastro resumido + folha com
+// seletor (so o registro escolhido e salvo) + lista para ver na
+// folha/excluir + botao final. Voltar nao salva nada
+// e a leitura ao vivo continua atras da janela.
+function openSaveExam(){
+  const birth=patientData.birth;
+  $('savePatientName').textContent=patientData.name||'Não informado';
+  $('savePatientCPF').textContent=patientData.cpf||'Não informado';
+  $('savePatientBirth').textContent=birth?birth.split('-').reverse().join('/'):'Não informado';
+  $('savePatientSex').textContent=patientData.sex||'Não informado';
+  $('savePatientNote').textContent=patientData.note||'Sem nota';
+  const ss=$('saveStatus');ss.className='';ss.textContent='';
+  renderRecords();
+  $('saveOverlay').classList.remove('hidden');
+  drawSaveSheet();
+}
+function closeSaveExam(){$('saveOverlay').classList.add('hidden');}
+function renderRecords(){
+  // sem lista abaixo da folha: escolher registro e so pelo seletor
+  // da barra; aqui so seletor, aviso do escolhido e contador
+  renderSaveSheetSelector();
+  const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
+  $('saveRecordWarn').textContent=(rec&&rec.warnings&&rec.warnings.length)
+    ?rec.warnings.map(w=>'⚠ '+w).join('\n'):'';
+  $('deleteSelectedRecord').disabled=!rec;
+  if(!$('saveOverlay').classList.contains('hidden'))drawSaveSheet();
+  updateSaveButton();
+}
+async function loadRecords(){
+  try{const j=await api('/api/dynamis/records');pendingRecords=j.records||[];renderRecords();}
+  catch(e){/* mantem a tela */}
+}
+async function captureRecord(){
+  if(capturingNow)return;
+  capturingNow=true;
+  const btn=$('liveCapture');btn.disabled=true;
+  const rs=$('recordStatus');rs.className='muted';rs.textContent='Gravando registro…';
+  try{
+    const j=await api('/api/dynamis/records/capture',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({seconds:10})});
+    pendingRecords=j.records||pendingRecords;
+    renderRecords();
+    rs.className='ok';
+    rs.textContent='✔ '+j.ok+'\nQuando terminar, clique em Salvar exame para conferir os registros e salvar.';
+  }catch(e){
+    rs.className='warn';
+    rs.textContent='✖ Não consegui gravar o registro: '+e.message;
+  }finally{
+    capturingNow=false;
+    btn.disabled=false;
+  }
+}
+async function deleteRecord(id){
+  const rec=pendingRecords.find(r=>r.id===id);
+  if(rec&&!await confirmDialog('Excluir o Registro '+rec.number+'? Ele não entra no exame salvo.','Excluir'))return;
+  try{
+    const j=await api('/api/dynamis/records/delete',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({id})});
+    delete saveSheetCache[id];
+    pendingRecords=j.records||[];renderRecords();
+    const rs=$('saveStatus');rs.className='muted';rs.textContent=j.ok;
+  }catch(e){
+    const rs=$('saveStatus');rs.className='warn';rs.textContent='✖ '+e.message;loadRecords();
+  }
+}
+function deleteSelectedRecord(){
+  const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
+  if(rec)deleteRecord(rec.id);
+}
+async function viewPendingRecord(id){
+  // reaproveita a visualizacao do exame gravado, com o cadastro do
+  // Novo Exame no topo (nome/CPF/nascimento/sexo/nota)
+  const status=$('examViewStatus');
+  try{
+    const j=await api('/api/dynamis/records/view?id='+id);
+    const birth=patientData.birth;
+    recordedExam={
+      patient:{name:patientData.name,cpf:patientData.cpf,
+        birth_date:birth?birth.split('-').reverse().join('/'):'',
+        sex:patientData.sex,note:patientData.note},
+      created_at_br:'',warnings:[],
+      records:[j.record]
+    };
+    showRecordedExam();
+    status.className='ok';
+    status.textContent='✔ Registro '+j.record.index+' aberto abaixo (ainda não salvo). A captura ao vivo continua rodando.';
+    $('examView').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){
+    status.className='warn';status.textContent='✖ Não consegui abrir esse registro: '+e.message;
+  }
+}
+// Imprimir traçado: só o registro escolhido no seletor. A folha
+// rosa 3x4 ja desenhada no canvas vai para o programa, que gera um
+// PDF de UMA pagina A4 paisagem com o cabecalho enxuto e devolve
+// para abrir em nova aba (visualizador de PDF), onde imprime em 1
+// folha paisagem. Antes (v0.5.7-v0.5.9) a impressao era a propria
+// pagina com CSS @page paisagem, que o navegador/impressora nao
+// respeitou: saiu em retrato com 3 folhas (cabecalho numa pagina,
+// folha quebrada nas seguintes). Se a geracao falhar, erro em
+// portugues na tela e nenhuma aba em branco fica aberta.
+let printingNow=false;
+function sheetCanvasHasInk(cv){
+  try{
+    const ctx=cv.getContext('2d');
+    const data=ctx.getImageData(0,0,cv.width,cv.height).data;
+    let ink=0;
+    for(let y=0;y<cv.height;y+=3)for(let x=0;x<cv.width;x+=3){
+      const i=(y*cv.width+x)*4;
+      // fundo da folha e #fff7f7; grade rosa, rotulos e tracado
+      // afastam bem qualquer canal disso
+      if(Math.abs(data[i]-255)+Math.abs(data[i+1]-247)+Math.abs(data[i+2]-247)>60)ink++;
+    }
+    return ink>300;
+  }catch(e){return true;} // sem conferir, nao bloqueia a impressao
+}
+async function printSaveSheet(){
+  if(printingNow)return;
+  const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
+  const rs=$('saveStatus');
+  if(!rec){rs.className='warn';rs.textContent='✖ Ainda não há registro para imprimir. Grave um registro primeiro.';return;}
+  printingNow=true;
+  // abre a aba ja no clique (senao o navegador bloqueia a abertura
+  // depois da espera); se der erro, ela e fechada e o aviso fica
+  // nesta tela, sem aba em branco. Na janela do programa nao ha
+  // aba: o PDF e salvo e aberto no visualizador padrao.
+  const tab=APP_WINDOW?null:window.open('','_blank');
+  try{
+    await drawSaveSheet(); // garante a folha do registro escolhido desenhada
+    const cv=$('saveSheetCanvas');
+    if(!sheetCanvasHasInk(cv)){
+      throw new Error('a folha do Registro '+rec.number+' ainda não desenhou. Espere o traçado aparecer na janela e clique em Imprimir traçado de novo.');
+    }
+    rs.className='muted';rs.textContent='Gerando o PDF do traçado (1 folha paisagem)…';
+    const patient={name:patientData.name,cpf:patientData.cpf,birth_date:patientData.birth,
+      sex:patientData.sex,note:patientData.note};
+    let resp;
+    try{
+      resp=await fetch('/api/print/pdf'+(APP_WINDOW?'?open=1':''),{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({patient,record_id:rec.id,image_png_base64:cv.toDataURL('image/png')})});
+    }catch(e){
+      throw new Error('o programa não respondeu (ele pode ter fechado). Abra o ECG Desktop de novo e tente imprimir outra vez.');
+    }
+    if(!resp.ok){
+      let msg='o programa não conseguiu gerar o PDF do traçado.';
+      try{const j=await resp.json();if(j&&j.error)msg=j.error;}catch(e){}
+      throw new Error(msg);
+    }
+    if(APP_WINDOW){
+      const j=await resp.json();
+      rs.className='ok';
+      rs.textContent='✔ PDF do Registro '+rec.number+' aberto no visualizador padrão (1 folha A4 paisagem). Imprima por lá.\nSalvo em: '+j.path;
+    }else{
+      const blob=await resp.blob();
+      const url=URL.createObjectURL(blob);
+      if(tab){tab.location.href=url;}
+      else{window.open(url,'_blank');}
+      rs.className='ok';
+      rs.textContent='✔ PDF do Registro '+rec.number+' aberto em nova aba (1 folha A4 paisagem). Imprima por lá.';
+    }
+  }catch(e){
+    if(tab)tab.close();
+    rs.className='warn';
+    rs.textContent='✖ Não consegui imprimir: '+e.message;
+  }finally{
+    printingNow=false;
+  }
+}
+async function saveExam(){
+  if(savingNow)return;
+  const rs=$('saveStatus');
+  if(!pendingRecords.length){
+    rs.className='warn';
+    rs.textContent='✖ Ainda não há nenhum registro capturado. Clique em Gravar registro com o traçado bom e depois em Salvar exame.';
+    return;
+  }
+  // so o registro escolhido no seletor e salvo; esse e o que fica
+  const chosen=pendingRecords.find(r=>r.id===saveSheetRecordId)||pendingRecords[0];
+  const patient={name:patientData.name,cpf:patientData.cpf,birth_date:patientData.birth,
+    sex:patientData.sex,note:patientData.note};
+  if(!patient.name&&!await confirmDialog('O nome do paciente está vazio. Salvar o exame sem o nome mesmo assim?','Salvar mesmo assim'))return;
+  const others=pendingRecords.length-1;
+  if(others>0&&!await confirmDialog('Só o Registro '+chosen.number+' (escolhido no seletor) será salvo. Os outros '+others+' registro(s) serão descartados. Continuar?'))return;
+  savingNow=true;updateSaveButton();
+  rs.className='muted';rs.textContent='Salvando exame…';
+  try{
+    const j=await api('/api/dynamis/records/save',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({patient,record_id:chosen.id})});
+    if(!APP_WINDOW){
+      const a=document.createElement('a');
+      a.href=j.download_url;a.download=j.package_name;
+      a.click(); // baixa tambem pelo navegador
+    } // na janela do programa o arquivo ja esta na pasta de exames
+    showResult(j);refresh();
+    // salvou: lista e cadastro limpam, a janela fecha sozinha e a
+    // confirmacao aparece na tela principal (com link de download,
+    // caso o navegador segure o download automatico)
+    pendingRecords=[];saveSheetCache={};saveSheetRecordId=null;renderRecords();
+    closeSaveExam();
+    const main=$('recordStatus');main.className='ok';
+    main.textContent='✔ '+j.ok+'\nArquivo: '+j.package_name+'\nPasta: '+j.package_path+'\n';
+    const link=document.createElement('a');
+    if(APP_WINDOW){
+      link.href='#';
+      link.textContent='Abrir a pasta do arquivo salvo ('+j.package_name+')';
+      link.onclick=ev=>{ev.preventDefault();revealSaved(j.package_name);};
+    }else{
+      link.href=j.download_url;link.download=j.package_name;
+      link.textContent='Baixar o arquivo salvo ('+j.package_name+')';
+    }
+    main.appendChild(link);
+    patientData={name:'',cpf:'',birth:'',sex:'',note:''};updatePatientSummary();
+  }catch(e){
+    rs.className='warn';
+    rs.textContent='✖ Não consegui salvar o exame: '+e.message+'\nOs registros e os dados do paciente foram mantidos. Confira e clique em Salvar exame de novo.';
+    setStatus(e.message,'warn');
+    loadRecords();
+  }finally{
+    savingNow=false;updateSaveButton();
+  }
+}
+
+// Aviso sobre a tela principal enquanto detecta/prepara o aparelho:
+// fase em linguagem simples, contagem regressiva grande para liberar
+// gravar e barra de progresso. So le o status que o poll ja busca;
+// nao bloqueia cliques nem congela timers.
+let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
+function deviceNoticeFor(st){
+  const msg=st.message||'';
+  const name=st.device_name||deviceName(currentDevice);
+  const port=st.port?' · '+st.port:'';
+  // pausa de descarga (Dynamis reconectando): "aguardando o aparelho
+  // descarregar (X s de Y s)"
+  const dwell=msg.match(/descarregar \((\d+) s de (\d+) s\)/);
+  if(st.state==='conectando'){
+    if(st.phase==='calibrando'||/Calibrando/.test(msg))
+      return {kind:'busy',title:name+' detectado'+port+' · calibrando…',detail:msg};
+    if(dwell){
+      const left=+dwell[1],total=+dwell[2];
+      return {kind:'busy',title:'Reconectando aparelho…',seconds:left,
+        progress:total>0?(total-left)/total:undefined,
+        detail:'Aguardando o aparelho descarregar para reconectar.'};
+    }
+    if(/reconectando/i.test(msg))
+      return {kind:'busy',title:'Reconectando aparelho…',detail:msg};
+    if(currentDevice==='auto'&&!st.detected_auto)
+      return {kind:'busy',title:'Detectando aparelho…',
+        detail:'Procurando o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2 conectado.'};
+    return {kind:'busy',title:'Conectando no '+name+'…',detail:msg};
+  }
+  if(st.state==='rodando'&&st.ready===false){
+    const left=st.phase_seconds_left;
+    if(left>=0){
+      noticeSettleTotal=Math.max(noticeSettleTotal,left);
+      return {kind:'busy',title:'Preparando o aparelho para o exame',seconds:left,
+        progress:noticeSettleTotal>0?(noticeSettleTotal-left)/noticeSettleTotal:undefined,
+        detail:name+port+' · o traçado está enquadrando. Gravar registro libera quando a contagem zerar.'};
+    }
+    return {kind:'busy',title:'Preparando o aparelho para o exame',detail:msg};
+  }
+  if(st.state==='rodando'&&st.auto_reconnect_in_seconds>=0&&st.loose){
+    return {kind:'busy',title:'Reconectando aparelho…',seconds:st.auto_reconnect_in_seconds,
+      progress:(5-st.auto_reconnect_in_seconds)/5,
+      detail:'Derivação solta: reconectando automaticamente para a leitura voltar.'};
+  }
+  if(st.state==='erro'&&st.want_running){
+    return {kind:'error',title:'Aparelho não encontrado',
+      seconds:st.retry_in_seconds>=0?st.retry_in_seconds:undefined,
+      progress:st.retry_in_seconds>=0?(15-st.retry_in_seconds)/15:undefined,
+      detail:(msg||'Confira o cabo do aparelho.')+
+        (st.retry_in_seconds>=0?' Nova tentativa automática em '+st.retry_in_seconds+' s.':'')};
+  }
+  return null;
+}
+function updateDeviceNotice(st){
+  const box=$('deviceNotice');
+  const n=deviceNoticeFor(st);
+  if(n){
+    noticeWasBusy=true;noticeReadyUntil=0;
+    box.className=n.kind==='error'?'error':'';
+    $('deviceNoticeTitle').textContent=n.title;
+    $('deviceNoticeDetail').textContent=n.detail||'';
+    const count=$('deviceNoticeCount');
+    if(n.seconds!==undefined&&n.seconds>=0){
+      count.classList.remove('hidden');
+      count.innerHTML=n.seconds+' <small>s</small>';
+    }else count.classList.add('hidden');
+    const wrap=$('deviceNoticeBarWrap');
+    if(n.progress!==undefined){
+      wrap.classList.remove('hidden');
+      $('deviceNoticeBar').style.width=Math.round(Math.max(0,Math.min(1,n.progress))*100)+'%';
+    }else wrap.classList.add('hidden');
+    return;
+  }
+  // liberou: confirmacao breve de pronto, depois some
+  if(st.state==='rodando'&&st.ready&&noticeWasBusy&&!st.replay){
+    noticeWasBusy=false;noticeSettleTotal=0;
+    noticeReadyUntil=Date.now()+4000;
+    box.className='ready';
+    $('deviceNoticeTitle').textContent='Aparelho pronto para o exame';
+    $('deviceNoticeDetail').textContent=(st.device_name||'')+(st.port?' · '+st.port:'')+
+      ' · pode gravar o registro.';
+    $('deviceNoticeCount').classList.add('hidden');
+    $('deviceNoticeBarWrap').classList.remove('hidden');
+    $('deviceNoticeBar').style.width='100%';
+    return;
+  }
+  if(noticeReadyUntil&&Date.now()<noticeReadyUntil)return; // segurando o "pronto"
+  noticeReadyUntil=0;
+  if(st.state!=='rodando')noticeWasBusy=false;
+  box.classList.add('hidden');
+}
+// FC destacada ao lado de Opcoes avancadas: usa o heart_rate que o
+// status ja calcula, mas so mostra numero com leitura valida (rodando
+// e pronto). Parado, preparando, sem aparelho ou FC zerada: "-- bpm",
+// sem numero inventado nem resto da leitura anterior.
+function updateHeartRate(st){
+  const box=$('heartRateBox');
+  if(!box)return;
+  const hr=(st&&st.state==='rodando'&&st.ready&&typeof st.heart_rate==='number'&&
+    isFinite(st.heart_rate)&&st.heart_rate>0)?Math.round(st.heart_rate):0;
+  $('heartRateValue').textContent=hr?String(hr):'--';
+  box.classList.toggle('empty',!hr);
+  box.setAttribute('aria-label',hr?'Frequência cardíaca '+hr+' bpm':'Frequência cardíaca indisponível');
+}
+// Derivacao ampliada: clicar numa celula da tela ao vivo (ou no DII
+// de ritmo) abre janela sobreposta grande com aquela derivacao,
+// redesenhada a cada ciclo do poll enquanto aberta — tracado ao
+// vivo, nao foto congelada. Fechar (Voltar, clique fora ou Esc) so
+// esconde a janela: leitura e gravacao continuam.
+// Canvas acompanhando o tamanho real na tela (v0.9.1, tela
+// enquadrando a janela toda): a resolucao interna segue a largura
+// e a altura exibidas (ate 2x para nitidez), entao maximizar ou
+// restaurar a janela redesenha a grade no tamanho novo, sem
+// esticar/distorcer o tracado — segundos por celula e escala
+// vertical (meia celula = 3 mV calibrado) continuam os mesmos.
+function fitCanvasToDisplay(cv){
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const tw=Math.round(w*dpr),th=Math.round(h*dpr);
+  if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}
+}
+function liveRhythmHeight(cv){return Math.max(44,Math.min(110,Math.round(cv.height*0.145)));}
+let leadZoomName=null,leadZoomSecs=liveCellSecs;
+function openLeadZoom(name,secs){
+  if(liveOrder.indexOf(name)<0)return;
+  leadZoomName=name;
+  leadZoomSecs=secs||liveCellSecs;
+  $('leadZoomTitle').textContent='Derivação '+name+(leadZoomSecs===liveRhythmSecs?' · ritmo':'');
+  $('leadZoomOverlay').classList.remove('hidden');
+  drawLeadZoom();
+  $('leadZoomClose').focus();
+}
+function closeLeadZoom(){
+  leadZoomName=null;
+  $('leadZoomOverlay').classList.add('hidden');
+}
+function drawLeadZoom(){
+  if(!leadZoomName||$('leadZoomOverlay').classList.contains('hidden'))return;
+  const name=leadZoomName,secs=leadZoomSecs;
+  const cv=$('leadZoomCanvas');fitCanvasToDisplay(cv);
+  const ctx=cv.getContext('2d');
+  const w=cv.width,h=cv.height;
+  const gain=parseFloat($('liveGain').value)||1;
+  // mesma escala vertical da tela ao vivo: meia altura = 3 mV no
+  // aparelho calibrado (600 contagens sem calibracao), vezes o ganho
+  const fullScale=(liveCountsPerMV?3*liveCountsPerMV:600)/gain;
+  const pxPerCount=(h/2-8)/fullScale;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+  // grade: vertical a cada 0,2 s (forte a cada 1 s); horizontal a
+  // cada 0,1 mV (forte a cada 0,5 mV) ou 20 contagens sem mV
+  const minorY=liveCountsPerMV?0.1*liveCountsPerMV*pxPerCount:20*pxPerCount;
+  ctx.lineWidth=1;
+  for(let x=w;x>=0;x-=w/secs*0.2){
+    const major=Math.round((w-x)/(w/secs*0.2))%5===0;
+    ctx.strokeStyle=major?'#2e4a3a':'#1a2b21';
+    ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();
+  }
+  for(let y=h/2,i=0;y>=-minorY;y-=minorY,i++){
+    ctx.strokeStyle=i%5===0?'#2e4a3a':'#1a2b21';
+    ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();
+    if(y!==h/2){ctx.beginPath();ctx.moveTo(0,h-y+0.5);ctx.lineTo(w,h-y+0.5);ctx.stroke();}
+  }
+  const vals=(liveData[name]||[]).slice(-secs*liveRate);
+  const saturated=liveSaturated.has(name);
+  const info=$('leadZoomInfo');
+  info.className=saturated?'warn':'';
+  info.textContent='últimos '+secs+' s · ganho '+String(gain).replace('.',',')+'× · '+
+    (liveCountsPerMV?'grade 0,1 mV / 0,2 s':'grade 20 contagens / 0,2 s · escala ainda sem calibração em mV')+
+    (saturated?' · ATENÇÃO: '+name+' solto':'');
+  if(vals.length<2)return;
+  const base=liveBase[name]||0;
+  const stride=Math.max(1,Math.floor(vals.length/w));
+  ctx.strokeStyle='#00e600';ctx.lineWidth=2;ctx.beginPath();
+  let first=true;
+  for(let i=0;i<vals.length;i+=stride){
+    const x=w-(vals.length-1-i)*w/(secs*liveRate-1);
+    let y=h/2-(vals[i]-base)*pxPerCount;
+    y=Math.max(2,Math.min(h-2,y));
+    first?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    first=false;
+  }
+  ctx.stroke();
+}
+// qual derivacao esta sob o clique na tela ao vivo: grade 2x6 de
+// celulas de 5 s + faixa de ritmo DII de 10 s embaixo (mesma
+// geometria do drawLive), convertendo o clique para as coordenadas
+// internas do canvas
+function liveLeadAt(clientX,clientY){
+  const cv=$('liveCanvas'),r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return null;
+  const x=(clientX-r.left)*cv.width/r.width;
+  const y=(clientY-r.top)*cv.height/r.height;
+  if(x<0||x>=cv.width||y<0||y>=cv.height)return null;
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;
+  if(y>=gridH)return {name:'D2',secs:liveRhythmSecs};
+  const col=x<cv.width/2?0:1;
+  const row=Math.min(5,Math.floor(y/(gridH/6)));
+  return {name:liveOrder[row*2+col],secs:liveCellSecs};
+}
+$('liveCanvas').addEventListener('click',ev=>{
+  const hit=liveLeadAt(ev.clientX,ev.clientY);
+  if(hit)openLeadZoom(hit.name,hit.secs);
+});
+$('leadZoomOverlay').addEventListener('click',ev=>{
+  if(ev.target===$('leadZoomOverlay'))closeLeadZoom();
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'&&!$('leadZoomOverlay').classList.contains('hidden'))closeLeadZoom();
+});
+async function livePollLoop(){
+  if(livePolling)return;
+  livePolling=true;
+  // acompanha sempre: a captura comeca sozinha ao abrir e, em erro, a
+  // tela mostra a contagem da nova tentativa automatica. Ritmo rapido
+  // so com o tracado ao vivo; parado/erro, 1x por segundo.
+  while(true){
+    const t0=performance.now();
+    try{
+      const j=await api('/api/dynamis/samples?since='+liveSince);
+      if(j.from<liveSince||j.dropped>0&&j.from>liveSince+liveRate*2){
+        // servidor descartou atraso ou buffer reiniciou: fica so com o recente
+        if(j.from<liveSince)liveOrder.forEach(n=>liveData[n]=[]);
+      }
+      liveSince=j.total;
+      const maxPts=liveRhythmSecs*liveRate;
+      liveOrder.forEach(n=>{
+        let pts=j.leads[n]||[];
+        if(pts.length>liveRate*1.5)pts=pts.slice(-liveRate); // nunca acumula
+        if(pts.length){
+          // linha de base bem lenta (tau ~10 s), limitada: queda de
+          // derivacao aparece na hora e a volta tambem
+          let sum=0;pts.forEach(v=>sum+=Math.max(-600,Math.min(600,v)));
+          const mean=sum/pts.length;
+          liveBase[n]+= (mean-liveBase[n])*(pts.length/(liveRate*10));
+          liveBase[n]=Math.max(-300,Math.min(300,liveBase[n]));
+        }
+        const arr=liveData[n].concat(pts);
+        liveData[n]=arr.length>maxPts?arr.slice(arr.length-maxPts):arr;
+      });
+      const st=j.status||{};
+      if(st.device_selection&&st.device_selection!==currentDevice){currentDevice=st.device_selection;$('device_select').value=currentDevice;liveReset();}
+      const stateLabel=st.state==='rodando'?(st.ready===false?'preparando':'lendo o traçado')
+        :st.state==='conectando'?'conectando':st.state==='erro'?'erro de conexão'
+        :st.state==='parando'?'parando':'parado';
+      $('deviceStatus').innerHTML='<b>Aparelho: '+esc(st.device_name||deviceName(currentDevice))+(st.detected_auto?' (detectado automaticamente)':'')+'</b> · '+stateLabel+
+        (st.port&&st.state==='rodando'?' · '+esc(st.port):'')+
+        (st.phase_seconds_left>=0?' · pronto em '+st.phase_seconds_left+' s':'');
+      const showLatency=st.device==='wincardio-v5'&&st.latency_ms!==undefined&&st.port;
+      $('latencyBox').classList.toggle('hidden',!showLatency);
+      if(showLatency){
+        $('latencyInfo').textContent='Porta '+st.port+': latência atual '+(st.latency_ms<0?'não definida (padrão do Windows)':st.latency_ms+' ms')+', alvo '+st.latency_target_ms+' ms.'+
+          (st.latency_needs_apply?' Clique para aplicar: o Windows pede confirmação de administrador uma vez por porta USB.':' Está no alvo.');
+        $('latencyApply').disabled=!st.latency_needs_apply;
+      }
+      // trava de solto: loose_leads guarda a ultima derivacao detectada
+      // solta mesmo depois que saturacao/flags somem pos-reset; so limpa
+      // apos reconexao com sinal plausivel estavel
+      liveSaturated=new Set(st.loose_leads||st.saturated_leads||[]);
+      liveCountsPerMV=st.counts_per_mv||0;
+      const loose=!!st.loose||liveSaturated.size>0;
+      if(!capturingNow)$('liveCapture').disabled=!(st.ready&&st.buffered_seconds>=1);
+      drawLive();
+      drawLeadZoom(); // derivacao ampliada acompanha ao vivo, se aberta
+      $('liveStatus').className=(st.state==='erro'||loose)?'warn':'muted';
+      if(st.state==='rodando'){
+        $('liveStatus').textContent=(st.ready===false?(st.message||'Preparando o aparelho…')+' · ':'')+
+          (st.replay?'Reproduzindo arquivo · ':'Capturando na '+st.port+' · ')+
+          'pacotes: '+st.packets+' · perdidos: '+st.lost+' · ressincronizações: '+st.resyncs+
+          ' · FC estimada: '+(st.heart_rate?st.heart_rate.toFixed(0)+' bpm':'—')+
+          (liveSaturated.size?' · ATENÇÃO: '+[...liveSaturated].join(', ')+' solto'
+            :(loose?' · ATENÇÃO: eletrodo solto/saturado (flags do aparelho)':''))+
+          (loose&&st.loose_confirmed===false?' · voltando a ler, conferindo o sinal…':'')+
+          (loose&&st.auto_reconnect_enabled&&st.auto_reconnect_in_seconds>=0
+            ?' · Reconectando automaticamente em '+st.auto_reconnect_in_seconds+' s'+
+              (st.auto_reconnect_attempt?' (tentativa '+(st.auto_reconnect_attempt+1)+')':'')+
+              (st.next_discharge_pause_seconds?' · pausa de descarga de '+st.next_discharge_pause_seconds+' s':'')+
+              (st.auto_reconnect_deferred?' — aguardando a gravação terminar':'')
+            :'')+
+          (st.detect_note?' · '+st.detect_note:'');
+      }else if(st.state==='erro'){
+        $('liveStatus').textContent=(st.message||'Erro ao conectar no aparelho.')+
+          (st.want_running&&st.retry_in_seconds>=0
+            ?' Tentando de novo sozinho em '+st.retry_in_seconds+' s (tentativa '+(st.retry_attempt+1)+'). Para interromper as tentativas, clique em Parar.'
+            :'');
+      }else if(st.message){
+        $('liveStatus').textContent=st.message;
+      }
+      updateDeviceNotice(st);
+      updateHeartRate(st);
+      const want=!!st.want_running;
+      if(st.state&&(st.state!==liveState||want!==liveWantRunning)){liveWantRunning=want;liveSetState(st.state);}
+    }catch(e){updateHeartRate(null);/* mantém a tela, tenta de novo */}
+    const busy=(liveState==='conectando'||liveState==='rodando'||liveState==='parando');
+    const wait=Math.max(0,(busy?50:1000)-(performance.now()-t0));
+    await new Promise(res=>setTimeout(res,wait));
+  }
+}
+function drawLive(){
+  const cv=$('liveCanvas');fitCanvasToDisplay(cv);
+  const ctx=cv.getContext('2d');
+  const gain=parseFloat($('liveGain').value)||1;
+  const fullScale=(liveCountsPerMV?3*liveCountsPerMV:600)/gain; // contagens que enchem meia célula (3 mV calibrado)
+  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
+  const cw=cv.width/cols,ch=gridH/rows;
+  function trace(name,ox,oy,w,h,secs){
+    const vals=liveData[name].slice(-secs*liveRate);
+    const saturated=liveSaturated.has(name);
+    ctx.strokeStyle=saturated?'#aa0000':'#333';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
+    // derivacao solta/saturada: rotulo vermelho, sem congelar as outras
+    const labelH=Math.max(20,Math.min(34,ch*0.24));
+    ctx.fillStyle=saturated?'#aa0000':'#0033aa';ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
+    ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
+    if(vals.length<2)return;
+    const base=liveBase[name];
+    // no maximo um ponto por pixel de largura: desenho leve e rapido
+    const stride=Math.max(1,Math.floor(vals.length/w));
+    ctx.strokeStyle='#00e600';ctx.lineWidth=1.4;ctx.beginPath();
+    let first=true;
+    for(let i=0;i<vals.length;i+=stride){
+      const x=ox+w-(vals.length-1-i)*w/(secs*liveRate-1);
+      let y=oy+h/2-(vals[i]-base)*(h/2-6)/fullScale;
+      y=Math.max(oy+2,Math.min(oy+h-2,y));
+      first?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      first=false;
+    }
+    ctx.stroke();
+  }
+  liveOrder.forEach((name,i)=>trace(name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch,liveCellSecs));
+  trace('D2',0,gridH,cv.width,rhythmH,liveRhythmSecs);
+}
+window.addEventListener('resize',()=>{drawLive();drawLeadZoom();});
+$('liveGain').addEventListener('change',()=>{drawLive();drawLeadZoom();drawRecordedExam();if(!$('saveOverlay').classList.contains('hidden'))drawSaveSheet();});
+drawLive();
+
+loadConfig().then(refresh);
+loadRecords();
+setInterval(refresh,3000);
+livePollLoop(); // a captura ja comeca sozinha ao abrir o programa
+// Presenca da tela: heartbeat a cada 2 s; ao fechar a aba, beacon
+// (sendBeacon e fetch keepalive, os dois, para nao depender de um so).
+// Sem heartbeat por alguns segundos o programa encerra por completo
+// (nada fica rodando escondido). Recarregar (F5) nao mata: a pagina
+// nova volta a mandar heartbeat na hora.
+let programClosed=false;
+function heartbeat(){if(!programClosed)fetch('/api/heartbeat',{method:'POST',keepalive:true}).catch(()=>{});}
+heartbeat();
+setInterval(heartbeat,2000);
+function sendClosedBeacon(){
+  if(programClosed)return;
+  try{if(navigator.sendBeacon)navigator.sendBeacon('/api/ui-closed');}catch(e){}
+  try{fetch('/api/ui-closed',{method:'POST',keepalive:true}).catch(()=>{});}catch(e){}
+}
+window.addEventListener('pagehide',sendClosedBeacon);
+window.addEventListener('beforeunload',sendClosedBeacon);
+// Botao "Fechar programa": o caminho garantido de encerramento, sem
+// depender de beacon/heartbeat (nao ha janela preta para fechar na
+// mao). Pede confirmacao simples; gravando exame, avisa antes.
+async function closeProgram(){
+  if(pendingRecords.length&&!await confirmDialog('Há '+pendingRecords.length+' registro(s) capturado(s) ainda não salvo(s).\n\nFechar agora perde esses registros. Fechar mesmo assim?','Fechar mesmo assim'))return;
+  if(!await confirmDialog('Fechar o programa?\n\nA leitura do aparelho para e o programa fecha por completo.','Fechar programa'))return;
+  let force=false;
+  while(true){
+    let r;
+    try{
+      r=await fetch('/api/shutdown',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({force:force})});
+    }catch(e){break;} // programa ja encerrou
+    if(r.status===409){
+      let j={};try{j=await r.json();}catch(e){}
+      if(!await confirmDialog((j.error||'Há uma gravação de exame em andamento.')+'\n\nFechar mesmo assim?','Fechar mesmo assim'))return;
+      force=true;continue;
+    }
+    break;
+  }
+  programClosed=true;
+  document.body.innerHTML='<main style="max-width:640px;margin:60px auto;padding:0 16px;text-align:center;font-family:system-ui,Segoe UI,Arial,sans-serif">'+
+    '<h1 style="font-size:26px">Programa fechado.</h1>'+
+    '<p style="font-size:17px">Pode fechar esta aba.</p>'+
+    '<p style="color:#5b6b7a">Para usar de novo, abra o ECGDesktop.exe.</p></main>';
+}
+</script>
+</body>
+</html>
