@@ -18,8 +18,11 @@
   `ECG_ATUALIZACAO_VERSAO`, `ECG_ATUALIZACAO_URL` e
   `ECG_ATUALIZACAO_SHA256`; sem manifesto completo, nada é
   empurrado. Nunca atualiza gravando exame.
-- **Perfis:** enfermeiro faz exame; médico e diretoria veem o
+- **Login da unidade:** cliente loga com nome da unidade e
+  senha da unidade, não por funcionário; a unidade faz o exame
+  e a auditoria identifica a unidade. Médico e diretoria veem o
   painel; suporte vê painel, alertas e atualização em massa.
-  Demonstração: enfermeiro/medico/suporte/diretoria com senha
-  do perfil + 123. Produção: login real do operador, demo fora.
+  Demonstração: unidade1/unidade2 (senha unidade123) e perfis
+  internos medico/suporte/diretoria. Produção: nome e senha de
+  cada unidade definidos pelo operador, demo fora.
 - Sem dois monitores. Exame novo só em `.ecgpack`.

@@ -51,13 +51,13 @@ func TestHTTPSVerificacaoLoginSemDemo(t *testing.T) {
 	t.Setenv("ECG_PILOTO_SENHA", "")
 	dir := t.TempDir()
 	s := &pilotoServer{users: map[string]*pilotoUser{
-		"cliente": {Username: "cliente"},
+		"cliente": {Username: "unidade1"},
 	}}
 	user, loginFile, err := s.applyHTTPSVerificacaoUser(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user != httpsVerificacaoUsuario || s.users["cliente"] != nil {
+	if user != httpsVerificacaoUsuario || s.users["unidade1"] != nil {
 		t.Error("demo deveria sair no HTTPS de verificacao")
 	}
 	data, err := os.ReadFile(loginFile)
@@ -100,7 +100,7 @@ func TestHTTPSVerificacaoServidorTLS(t *testing.T) {
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("HTTPS local: %v %v", resp, err)
 	}
-	if appVersion != "0.13.0" {
-		t.Errorf("appVersion = %q, quer 0.13.0", appVersion)
+	if appVersion != "0.14.0" {
+		t.Errorf("appVersion = %q, quer 0.14.0", appVersion)
 	}
 }

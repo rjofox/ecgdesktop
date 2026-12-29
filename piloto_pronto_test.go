@@ -19,10 +19,10 @@ func TestPilotoTravaAteAparelhoPronto(t *testing.T) {
 	}
 	ts := httptest.NewServer(server.handler())
 	defer ts.Close()
-	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
+	cliente := pilotoLogin(t, ts.URL, "unidade1", "unidade123")
 
 	// rascunho pre-existente para testar a trava do gravar
-	draft := &pilotoExam{ID: "rascunho1", ClientUser: "cliente",
+	draft := &pilotoExam{ID: "rascunho1", ClientUser: "unidade1",
 		Status: pilotoStatusDraft, CreatedAt: time.Now().Format(time.RFC3339)}
 	agent := &pilotoAgent{ID: "ag1", Name: "agente teste",
 		LastSeen: time.Now(), Live: map[string][]int{}}
@@ -232,7 +232,7 @@ func TestPilotoListasRecentesPrimeiro(t *testing.T) {
 	}
 	ts := httptest.NewServer(server.handler())
 	defer ts.Close()
-	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
+	cliente := pilotoLogin(t, ts.URL, "unidade1", "unidade123")
 	server.mu.Lock()
 	server.agents["ag1"] = &pilotoAgent{ID: "ag1", Name: "simulador",
 		Simulated: true, LastSeen: time.Now(), Live: map[string][]int{}}
@@ -305,7 +305,7 @@ func TestPilotoReiniciarConexao(t *testing.T) {
 	}
 	// gravando: segura, nao reinicia
 	server.mu.Lock()
-	server.exams["gravando1"] = &pilotoExam{ID: "gravando1", ClientUser: "cliente",
+	server.exams["gravando1"] = &pilotoExam{ID: "gravando1", ClientUser: "unidade1",
 		Status: pilotoStatusRec, CreatedAt: time.Now().Format(time.RFC3339)}
 	server.mu.Unlock()
 	if code, out := pilotoDo(t, anon, "POST", ts.URL+"/api/suporte/reiniciar-conexao", map[string]any{}); code != 409 ||

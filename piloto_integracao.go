@@ -101,7 +101,8 @@ func (s *pilotoServer) postExamePlataforma(exam *pilotoExam) error {
 	}
 	campos := map[string]string{
 		"exame_id":            exam.ID,
-		"cliente":             exam.ClientUser,
+		"cliente":             exam.ClientUser, // nome da unidade (login da unidade)
+		"unidade":             exam.ClientUser,
 		"paciente_nome":       exam.Patient.Name,
 		"paciente_cpf":        exam.Patient.CPF,
 		"paciente_nascimento": exam.Patient.BirthDate,

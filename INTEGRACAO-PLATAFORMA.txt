@@ -31,7 +31,7 @@ POST multipart/form-data para esse endereco com:
   arquivo          o arquivo do exame (.ecgpack; exame antigo pode ir no formato gravado)
   formato          ecgpack (exame antigo: formato gravado)
   exame_id         identificador do exame neste piloto
-  cliente          usuario cliente que fez o exame
+  cliente          nome da unidade que fez o exame (login da unidade)
   paciente_nome    nome cadastrado
   paciente_cpf     CPF, se cadastrado
   paciente_nascimento, paciente_sexo, nota

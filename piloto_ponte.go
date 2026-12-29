@@ -175,6 +175,6 @@ func (s *pilotoServer) handlePonteConectar(w http.ResponseWriter, r *http.Reques
 }
 
 func (s *pilotoServer) ponteSessaoCliente() *pilotoSession {
-	return &pilotoSession{Username: "cliente", Role: pilotoRoleClient,
+	return &pilotoSession{Username: "unidade1", Role: pilotoRoleClient,
 		Expires: time.Now().Add(pilotoPonteSessionTTL)}
 }

@@ -82,7 +82,7 @@ func TestPilotoPresencaLoginEFechamento(t *testing.T) {
 	case <-time.After(300 * time.Millisecond):
 	}
 	// cliente loga: aparelho inicia a conexao
-	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
+	cliente := pilotoLogin(t, ts.URL, "unidade1", "unidade123")
 	select {
 	case <-started:
 	case <-time.After(3 * time.Second):
@@ -106,7 +106,7 @@ func TestPilotoPresencaLoginEFechamento(t *testing.T) {
 
 	// gravando: fechar o navegador nao encerra; avisa ao reabrir
 	server.mu.Lock()
-	server.exams["exame1"] = &pilotoExam{ID: "exame1", ClientUser: "cliente",
+	server.exams["exame1"] = &pilotoExam{ID: "exame1", ClientUser: "unidade1",
 		Status: pilotoStatusRec, CreatedAt: time.Now().Format(time.RFC3339)}
 	server.mu.Unlock()
 	_, _ = pilotoDo(t, anon, "POST", ts.URL+"/api/piloto-fechou", map[string]any{})
@@ -197,7 +197,7 @@ func TestPilotoUnificadoSobeSozinhoEFecha(t *testing.T) {
 	}
 
 	// login e traçado do simulador chegando, sem token nenhum
-	cliente := pilotoLogin(t, base, "cliente", "cliente123")
+	cliente := pilotoLogin(t, base, "unidade1", "unidade123")
 	deadline = time.Now().Add(15 * time.Second)
 	for {
 		_, live := pilotoDo(t, cliente, "GET", base+"/api/ao-vivo", nil)

@@ -13,8 +13,8 @@ import (
 // Diagnostico dentro de Configuracao, fora da tela principal
 // (executavel e web).
 func TestPilotoWebIgualExecutavel102(t *testing.T) {
-	if appVersion != "0.13.0" {
-		t.Errorf("appVersion = %q, quer 0.13.0", appVersion)
+	if appVersion != "0.14.0" {
+		t.Errorf("appVersion = %q, quer 0.14.0", appVersion)
 	}
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {
@@ -106,7 +106,7 @@ func TestPilotoFiltrosEDiagnosticoWeb102(t *testing.T) {
 	}
 	ts := httptest.NewServer(server.handler())
 	defer ts.Close()
-	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
+	cliente := pilotoLogin(t, ts.URL, "unidade1", "unidade123")
 	agent := &pilotoAgent{ID: "ag1", Name: "agente teste",
 		LastSeen: time.Now(), Live: map[string][]int{}}
 	server.mu.Lock()

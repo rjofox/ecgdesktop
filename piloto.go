@@ -58,7 +58,7 @@ const (
 	pilotoStatusRec    = "gravando"
 	pilotoStatusQueue  = "aguardando_laudo"
 	pilotoStatusDone   = "laudado"
-	pilotoRoleClient   = "cliente"
+	pilotoRoleClient   = "unidade" // login da unidade (nome+senha da unidade), nao de funcionario
 	pilotoLoginMaxFail = 5
 )
 
@@ -88,7 +88,7 @@ type pilotoExam struct {
 	EnvioDetalhe string `json:"envio_detalhe,omitempty"`
 	EnviadoAt    string `json:"enviado_at,omitempty"`
 	LastError    string `json:"last_error,omitempty"`
-	// auditoria: quem criou/gravou e quando (v0.11.0)
+	// auditoria: unidade que criou/gravou e quando (login da unidade)
 	Unidade    string `json:"unidade,omitempty"`
 	CreatedBy  string `json:"created_by,omitempty"`
 	RecordedBy string `json:"recorded_by,omitempty"`
@@ -180,12 +180,12 @@ func pilotoHashToken(token string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// usuarios piloto criados na primeira subida; senhas de demonstracao
+// contas piloto: unidades genericas (nome+senha da unidade,
+// nao de funcionario) e perfis internos; senhas de demonstracao
 // documentadas no LEIAME-PILOTO.txt, guardadas so com hash.
 var pilotoSeedUsers = []struct{ user, role, password string }{
-	{"cliente", pilotoRoleClient, "cliente123"},
-	{"cliente2", pilotoRoleClient, "cliente123"},
-	{"enfermeiro", pilotoRoleEnfermeiro, "enfermeiro123"},
+	{"unidade1", pilotoRoleClient, "unidade123"},
+	{"unidade2", pilotoRoleClient, "unidade123"},
 	{"medico", pilotoRoleMedico, "medico123"},
 	{"suporte", pilotoRoleSuporte, "suporte123"},
 	{"diretoria", pilotoRoleDiretoria, "diretoria123"},
@@ -214,10 +214,26 @@ func newPilotoServer(dir string) (*pilotoServer, error) {
 			return nil, fmt.Errorf("usuarios.json danificado: %v", err)
 		}
 		for _, u := range list {
+			// migracao: login antigo de cliente/funcionario vira
+			// login da unidade (nome+senha da unidade)
+			switch u.Username {
+			case "cliente":
+				u.Username = "unidade1"
+			case "cliente2":
+				u.Username = "unidade2"
+			case "enfermeiro":
+				continue // nao ha login de funcionario
+			}
+			if u.Role == "cliente" || u.Role == "enfermeiro" {
+				u.Role = pilotoRoleClient
+			}
 			switch u.Role {
-			case pilotoRoleClient, pilotoRoleEnfermeiro, pilotoRoleMedico, pilotoRoleSuporte, pilotoRoleDiretoria:
+			case pilotoRoleClient, pilotoRoleMedico, pilotoRoleSuporte, pilotoRoleDiretoria:
 			default:
 				continue
+			}
+			if u.Role == pilotoRoleClient && u.Unidade == "" {
+				u.Unidade = u.Username
 			}
 			s.users[u.Username] = u
 		}
@@ -701,7 +717,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 		Patient:    patientFromRequest(req.Patient),
 		Status:     pilotoStatusDraft,
 		CreatedAt:  time.Now().Format(time.RFC3339),
-		Unidade:    unidadeAtual(),
+		Unidade:    sess.Username, // nome da unidade logada
 		CreatedBy:  sess.Username,
 	}
 	s.mu.Lock()
@@ -713,7 +729,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 	s.exams[exam.ID] = exam
 	s.saveExamsLocked()
 	s.mu.Unlock()
-	pilotoLog("exame %s criado por %s", exam.ID, sess.Username)
+	pilotoLog("exame %s criado pela unidade %s", exam.ID, sess.Username)
 	writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam)})
 }
 
@@ -1266,7 +1282,7 @@ func runPilotoMode(mode string, args []string) {
 			fmt.Printf(" Site:   http://localhost:%s\n", port)
 			fmt.Println("         (de outro computador da rede: troque localhost")
 			fmt.Println("          pelo IP deste computador)")
-			fmt.Println(" Login piloto: cliente / cliente123 (so cliente;")
+			fmt.Println(" Login piloto: unidade1 / unidade123 (nome e senha da unidade;")
 			fmt.Println(" fila e laudo ficam na plataforma da empresa)")
 		}
 		fmt.Printf(" Token do agente local: %s\n", server.pairingToken)

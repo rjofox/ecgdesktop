@@ -44,7 +44,7 @@ func TestBuscaExamesPacienteData(t *testing.T) {
 }
 
 func TestAvisoVersaoNova(t *testing.T) {
-	if !versionNewer("0.13.0", "0.11.1") || versionNewer("0.11.1", "0.11.1") ||
+	if !versionNewer("0.14.0", "0.11.1") || versionNewer("0.11.1", "0.11.1") ||
 		versionNewer("0.10.9", "0.11.1") {
 		t.Error("comparacao de versao errada")
 	}

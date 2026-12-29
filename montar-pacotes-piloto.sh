@@ -41,23 +41,23 @@ rm -rf "$TMP/win" "$TMP/lin" "$TMP/win-simples" "$TMP/lin-simples"
 mkdir -p "$TMP/win/Drivers-Windows" "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Drivers-Linux" \
   "$TMP/win-simples" "$TMP/lin-simples/ECG-Piloto-Linux"
 
-cp ECGPiloto.exe Assinar-ECG-Desktop.bat Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
+cp ECGPiloto.exe Assinar-ECG-Desktop.bat Assinar-Tudo-ECG.bat Verificar-Assinatura-ECG.bat Gerar-Certificado-TESTE-ECG.bat GUIA-ASSINATURA.txt Treinamento-Unidades-ECG.mp4 ROTEIRO-TREINAMENTO-UNIDADES.txt Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
 cp Abrir-site-ECG.url "$TMP/win/Abrir site ECG.url"
 cp Coletar-Drivers-ECG.bat Instalar-Drivers-ECG.bat LEIAME-DRIVERS.txt \
   "$TMP/win/Drivers-Windows/"
-cp "$TMP/ECGPiloto.exe" Assinar-ECG-Desktop.bat Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
+cp "$TMP/ECGPiloto.exe" Assinar-ECG-Desktop.bat Assinar-Tudo-ECG.bat Verificar-Assinatura-ECG.bat Gerar-Certificado-TESTE-ECG.bat GUIA-ASSINATURA.txt Treinamento-Unidades-ECG.mp4 ROTEIRO-TREINAMENTO-UNIDADES.txt Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
 cp Abrir-site-ECG.url "$TMP/win-simples/Abrir site ECG.url"
 
 cp ECGPiloto-linux "$TMP/lin/ECG-Piloto-Linux-com-Drivers/ECGPiloto"
 cp atualizar-servico-ecg.sh iniciar-https-verificacao.sh instalar-ecg-desktop.sh "$TMP/lin/ECG-Piloto-Linux-com-Drivers/"
-cp manual-enfermeiro.html LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
+cp manual-enfermeiro.html GUIA-ASSINATURA.txt gerar-certificado-teste-ecg.sh Treinamento-Unidades-ECG.mp4 ROTEIRO-TREINAMENTO-UNIDADES.txt LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
   "$TMP/lin/ECG-Piloto-Linux-com-Drivers/"
 cp Abrir-site-ECG.desktop "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Abrir site ECG.desktop"
 cp 99-ecg-piloto.rules LEIAME-DRIVERS-LINUX.txt \
   "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Drivers-Linux/"
 cp "$TMP/ECGPiloto-linux" "$TMP/lin-simples/ECG-Piloto-Linux/ECGPiloto"
 cp atualizar-servico-ecg.sh iniciar-https-verificacao.sh instalar-ecg-desktop.sh "$TMP/lin-simples/ECG-Piloto-Linux/"
-cp manual-enfermeiro.html LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
+cp manual-enfermeiro.html GUIA-ASSINATURA.txt gerar-certificado-teste-ecg.sh Treinamento-Unidades-ECG.mp4 ROTEIRO-TREINAMENTO-UNIDADES.txt LEIAME-LINUX.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt 99-ecg-piloto.rules icone.png \
   "$TMP/lin-simples/ECG-Piloto-Linux/"
 cp Abrir-site-ECG.desktop "$TMP/lin-simples/ECG-Piloto-Linux/Abrir site ECG.desktop"
 chmod +x "$TMP/lin/ECG-Piloto-Linux-com-Drivers/iniciar-https-verificacao.sh" "$TMP/lin-simples/ECG-Piloto-Linux/iniciar-https-verificacao.sh" "$TMP/lin/ECG-Piloto-Linux-com-Drivers/instalar-ecg-desktop.sh" "$TMP/lin-simples/ECG-Piloto-Linux/instalar-ecg-desktop.sh" "$TMP/lin/ECG-Piloto-Linux-com-Drivers/ECGPiloto" \

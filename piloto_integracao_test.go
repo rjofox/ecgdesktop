@@ -26,7 +26,7 @@ func TestPilotoIntegracaoEnvioPlataforma(t *testing.T) {
 			return
 		}
 		campos := map[string]string{}
-		for _, nome := range []string{"exame_id", "cliente", "paciente_nome", "simulado"} {
+		for _, nome := range []string{"exame_id", "cliente", "unidade", "paciente_nome", "simulado"} {
 			campos[nome] = r.FormValue(nome)
 		}
 		file, _, err := r.FormFile("arquivo")
@@ -53,7 +53,7 @@ func TestPilotoIntegracaoEnvioPlataforma(t *testing.T) {
 		t.Fatal(err)
 	}
 	server.exams["ex1"] = &pilotoExam{
-		ID: "ex1", ClientUser: "cliente", Status: pilotoStatusQueue,
+		ID: "ex1", ClientUser: "unidade1", Status: pilotoStatusQueue,
 		Patient:   Patient{Name: "Paciente Teste"},
 		CreatedAt: "2026-12-29T09:00:00-03:00", Ecgpack: "ex1.ecgpack",
 		Simulated: true,
@@ -76,7 +76,7 @@ func TestPilotoIntegracaoEnvioPlataforma(t *testing.T) {
 	server.enviarExamePlataforma("ex1")
 	campos := <-recebido
 	data := <-arquivo
-	if campos["exame_id"] != "ex1" || campos["cliente"] != "cliente" ||
+	if campos["exame_id"] != "ex1" || campos["cliente"] != "unidade1" || campos["unidade"] != "unidade1" ||
 		campos["paciente_nome"] != "Paciente Teste" || campos["simulado"] != "true" {
 		t.Errorf("campos do envio: %v", campos)
 	}

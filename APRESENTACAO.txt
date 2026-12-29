@@ -42,7 +42,7 @@ APRESENTACAO, PASSO A PASSO
    sempre ligado). Abra o site voce mesmo: no Windows, pelo
    icone perto do relogio, menu "Abrir o site"; no Linux, pelo
    atalho "Abrir site ECG" do pacote.
-2. Entre como cliente:  usuario cliente   senha cliente123
+2. Entre como unidade:  unidade unidade1   senha unidade123
    A conexao com o aparelho comeca assim que o cliente loga.
 3. Espere o aviso destacado no meio da tela terminar:
    detectando, calibrando e preparando, com a contagem

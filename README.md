@@ -20,6 +20,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 6. [Calibração, comparação e PC limpo](docs/06-calibracao-comparacao-pc-limpo.md)
 7. [Assinatura, backup, qualidade, manual e vídeo](docs/07-assinatura-backup-qualidade.md)
 8. [Unidade, quiosque, painel e perfis](docs/08-unidade-quiosque-painel-perfis.md)
+9. [Assinatura completa e treinamento](docs/09-assinatura-e-treinamento.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -31,6 +32,26 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.14.0: assinatura completa preparada e treinamento
+
+- Snapshot da v0.13.0 antes:
+  `ECG-Snapshot-v0.13.0-antes-melhorias.zip` e branch
+  `snapshot-v0.13.0-antes-melhorias` no GitHub público.
+- Certificado de assinatura preparado completo para
+  instalador e PDF, sem inventar certificado:
+  `GUIA-ASSINATURA.txt` e `docs/09` (compra OV/EV e
+  ICP-Brasil A1/A3, instalação, token/HSM),
+  `Assinar-Tudo-ECG.bat`, `Verificar-Assinatura-ECG.bat`,
+  `Assinar-PDF-ECG.bat` e teste com certificado local
+  autoassinado marcado TESTE — NÃO VÁLIDO PARA PRODUÇÃO
+  (`Gerar-Certificado-TESTE-ECG.bat` /
+  `gerar-certificado-teste-ecg.sh`), verificado localmente.
+- Treinamento gravado para unidades: vídeo de 96 s dentro
+  do programa (botão Vídeo de treinamento, executável e
+  web) e arquivo separado `Treinamento-Unidades-ECG.mp4`
+  com `ROTEIRO-TREINAMENTO-UNIDADES.txt` nos pacotes, sem
+  dado de paciente. Só `.ecgpack`.
 
 ## v0.13.0: unidade, quiosque, painel e perfis
 
@@ -45,7 +66,7 @@ recente para o mais antigo.
   paciente), alerta de aparelho offline com webhook do
   operador, atualização do serviço em massa preparada com
   manifesto e hash, acesso por perfil
-  enfermeiro/médico/suporte/diretoria.
+  unidade (nome+senha da unidade)/médico/suporte/diretoria.
 - Sem dois monitores. Exame novo só em `.ecgpack`.
 
 Protótipo v0.13.0 do programa de computador de captura de ECG (24–28/12/2026).
@@ -108,7 +129,7 @@ Protótipo v0.13.0 do programa de computador de captura de ECG (24–28/12/2026)
   (produção desliga a demo e recusa subir sem login real, sem
   credencial inventada), fila de envio offline com reenvio
   automático, histórico com busca paciente/data, tela
-  pequena/PC fraco e auditoria de quem fez o exame e quando.
+  pequena/PC fraco e auditoria da unidade que fez o exame e quando.
 - Calibração do Dynamis preparada: Configuração →
   Diagnóstico analisa o registro da triangular (2 075) e
   gera o relatório com contagens/mV, sem aplicar; roteiro de

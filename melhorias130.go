@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	pilotoRoleEnfermeiro = "enfermeiro"
+	pilotoRoleEnfermeiro = "unidade" // legado: exame e da unidade, nao do funcionario
 	pilotoRoleMedico     = "medico"
 	pilotoRoleSuporte    = "suporte"
 	pilotoRoleDiretoria  = "diretoria"

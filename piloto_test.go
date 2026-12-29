@@ -74,9 +74,9 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 		map[string]string{"username": "cliente", "password": "errada"}); code != 401 {
 		t.Errorf("senha errada: %d, quer 401", code)
 	}
-	// perfis v0.13.0: medico loga e ve painel, nao faz exame
-	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
-	cliente2 := pilotoLogin(t, ts.URL, "cliente2", "cliente123")
+	// perfis v0.14.0: medico loga e ve painel, nao faz exame
+	cliente := pilotoLogin(t, ts.URL, "unidade1", "unidade123")
+	cliente2 := pilotoLogin(t, ts.URL, "unidade2", "unidade123")
 	medico := pilotoLogin(t, ts.URL, "medico", "medico123")
 	if code, _ := pilotoDo(t, medico, "GET", ts.URL+"/api/painel/resumo", nil); code != 200 {
 		t.Errorf("painel do medico: %d, quer 200", code)
@@ -214,7 +214,7 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 		t.Errorf("exame enviado nao persistiu: %+v", e)
 	}
 	// senhas nunca em texto claro no disco
-	if e := server2.users["cliente"]; e == nil || strings.Contains(e.Hash, "cliente123") {
+	if e := server2.users["unidade1"]; e == nil || strings.Contains(e.Hash, "unidade123") {
 		t.Error("senha do cliente nao esta guardada so com hash")
 	}
 }

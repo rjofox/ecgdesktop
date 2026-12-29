@@ -21,3 +21,5 @@ O histórico detalhado de cada versão continua no
 7. [Assinatura, backup, qualidade, manual e vídeo](07-assinatura-backup-qualidade.md)
 
 8. [Unidade, quiosque, painel e perfis](08-unidade-quiosque-painel-perfis.md)
+
+9. [Assinatura completa e treinamento](09-assinatura-e-treinamento.md)

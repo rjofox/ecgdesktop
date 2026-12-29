@@ -1,0 +1,21 @@
+GUIA DE ASSINATURA - ECG Desktop (v0.14.0)
+Nenhum certificado foi inventado. Sem certificado de autoridade,
+o Windows mostra "editor desconhecido" e nenhum PDF e assinado.
+
+1) INSTALADOR/EXECUTAVEIS: certificado code signing OV ou EV de CA
+   publica (DigiCert, Sectigo, SSL.com...). Chave em token/HSM/nuvem.
+   EV: reputacao imediata no SmartScreen. OV: reputacao com o tempo.
+2) PDF: certificado ICP-Brasil A1 (arquivo) ou A3 (token) da empresa,
+   com a ferramenta de assinatura do operador.
+3) Instale o Windows SDK (signtool). Certificado na loja do Windows:
+   set ECG_SIGN_THUMBPRINT=<impressao digital>
+   Assinar-Tudo-ECG.bat ECGDesktop.exe ECGPiloto.exe
+   Ou .pfx: ECG_SIGN_CERT + ECG_SIGN_PASS (so nesta janela).
+4) PDF: set ECG_PDF_SIGN_CMD=<ferramenta do operador>
+   Assinar-PDF-ECG.bat exame.pdf
+5) Conferir: Verificar-Assinatura-ECG.bat ECGDesktop.exe
+6) TESTE local: Gerar-Certificado-TESTE-ECG.bat gera certificado
+   autoassinado marcado TESTE - NAO VALIDO PARA PRODUCAO, so para
+   verificar o fluxo. Nao tira aviso do Windows. Apague depois.
+Nunca coloque certificado ou senha no GitHub.
+Detalhe: docs/09-assinatura-e-treinamento.md

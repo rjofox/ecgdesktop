@@ -174,9 +174,9 @@
   <section id="view-login" class="card" style="max-width:430px;margin:40px auto">
     <button id="btn-support" class="sec" onclick="show('view-support')">Suporte</button>
     <h2 style="margin-top:0">Entrar</h2>
-    <label>Usuário</label>
-    <input id="login-user" autocomplete="username" placeholder="cliente">
-    <label>Senha</label>
+    <label>Nome da unidade</label>
+    <input id="login-user" autocomplete="username" placeholder="nome da unidade">
+    <label>Senha da unidade</label>
     <input id="login-pass" type="password" autocomplete="current-password"
            onkeydown="if(event.key==='Enter')login()">
     <div style="margin-top:18px"><button onclick="login()" style="width:100%">Entrar</button></div>
@@ -200,7 +200,7 @@
          é o <strong>programa local</strong> (este ECGPiloto), rodando no
          computador onde o aparelho está conectado. É assim:</p>
       <ol class="mut" style="margin:8px 0;padding-left:22px">
-        <li>O cliente entra no site com login e senha.</li>
+        <li>A unidade entra no site com nome da unidade e senha da unidade.</li>
         <li>Ao logar, o programa local detecta o aparelho sozinho
             (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2),
             conecta e calibra. O exame só libera depois de
@@ -662,7 +662,7 @@ function renderClientExams(){
     const envio=envioTexto(e);
     return "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
     "</td><td>"+fmtDate(e.created_at)+
-    (e.created_by?'<div class="mut">feito por '+esc(e.created_by)+'</div>':"")+
+    (e.created_by?'<div class="mut">unidade '+esc(e.created_by)+'</div>':"")+
     "</td><td>"+statusBadge(e.status)+
     (envio?'<div class="mut">'+esc(envio)+"</div>":"")+
     (e.envio_detalhe?'<div class="mut">'+esc(e.envio_detalhe)+"</div>":"")+
@@ -692,7 +692,7 @@ async function openExam(id){
     const p=d.exam.patient;
     document.getElementById("exam-patient").textContent=p.name||"Paciente";
     document.getElementById("exam-meta").textContent=
-      [d.exam.created_by?"Feito por "+d.exam.created_by+" em "+fmtDate(d.exam.created_at):"",
+      [d.exam.created_by?"Unidade "+d.exam.created_by+" em "+fmtDate(d.exam.created_at):"",
        d.exam.recorded_at?"Gravado em "+fmtDate(d.exam.recorded_at):"",
        p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
        p.sex,p.note?"Nota: "+p.note:"",

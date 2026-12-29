@@ -11,7 +11,7 @@ PARA APRESENTAR (2 passos, so cliente)
    plano, sem mostrar nada. Perto do relogio fica um icone
    discreto: clique nele e escolha "Abrir o site" (ou use o
    atalho "Abrir site ECG" do pacote). Quem abre o site e voce.
-2. Entre como cliente:  usuario cliente   senha cliente123
+2. Entre como unidade:  unidade unidade1   senha unidade123
    Cadastre um paciente de teste e clique em
    "Gravar exame (10 s) e enviar". O exame aparece em
    "Exames enviados" (mais recentes em cima, com busca por
@@ -94,7 +94,7 @@ COMO O SITE CONVERSA COM O APARELHO
 O navegador sozinho nao fala com o aparelho USB. Quem fala e o
 programa local (este ECGPiloto), rodando no computador onde o
 aparelho esta conectado. E assim:
-1. O cliente entra no site com login e senha.
+1. A unidade entra no site com nome da unidade e senha da unidade.
 2. Ao logar, o programa local detecta o aparelho sozinho
    (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2),
    conecta e calibra. O exame so libera depois de "Aparelho
@@ -124,8 +124,8 @@ aparelho sem desligar o sistema.
 
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------
-  cliente  / cliente123   (cadastra, grava e envia o exame)
-  cliente2 / cliente123   (segundo cliente: um nao ve exame do outro)
+  unidade1 / unidade123   (unidade: cadastra, grava e envia o exame)
+  unidade2 / unidade123   (segunda unidade: uma nao ve exame da outra)
   Nao ha login de medico nesta versao.
 
 Sao senhas de demonstracao: nao usar assim em producao.

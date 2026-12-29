@@ -17,11 +17,11 @@ func TestProducaoSemLoginNaoInventaCredencial(t *testing.T) {
 	}
 	t.Setenv("ECG_PILOTO_USUARIO", "operador")
 	t.Setenv("ECG_PILOTO_SENHA", "segredo-do-operador")
-	s.users["cliente"] = &pilotoUser{Username: "cliente"}
+	s.users["unidade1"] = &pilotoUser{Username: "unidade1"}
 	if err := s.applyRealUser(); err != nil {
 		t.Fatal(err)
 	}
-	if s.users["cliente"] != nil {
+	if s.users["unidade1"] != nil {
 		t.Error("demo deveria sair em producao")
 	}
 	if strings.Contains(s.users["operador"].Hash, "segredo") {
@@ -45,7 +45,7 @@ func TestFilaEnvioOfflineBackoff(t *testing.T) {
 
 func TestWeb110TelaEAuditoria(t *testing.T) {
 	b, _ := os.ReadFile("piloto.html")
-	for _, want := range []string{"feito por", "Conferir atualização do serviço",
+	for _, want := range []string{"unidade ", "Conferir atualização do serviço",
 		"max-width:760px", "weakPC", "Instalar-ECG-Desktop.bat"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("piloto.html sem %q", want)
