@@ -82,7 +82,13 @@ const (
 	// limpa (flags normais, sem saturacao, sinal plausivel contando os
 	// 3 s de estabilidade) NAO agenda nem dispara: com ciclo curto, o
 	// vigia interromperia a recuperacao em andamento (ver looseConfirmed).
-	dynAutoReconnectEvery  = 5 * time.Second
+	dynAutoReconnectEvery = 5 * time.Second
+	// Reset curto provado no simulador (29/12/2026): derivacao solta
+	// nao voltou ao reconectar; parar, esperar 500 ms e iniciar SEM
+	// fechar a porta recuperou o canal. E a primeira tentativa de
+	// recuperacao; se continuar solto confirmado, a seguinte fecha e
+	// reabre a porta com a pausa de descarga (fallback).
+	dynShortResetPause     = 500 * time.Millisecond
 	dynAutoLooseStableFor  = 2 * time.Second
 	dynAutoWatcherInterval = 250 * time.Millisecond
 
@@ -525,6 +531,12 @@ func (c *dynCapture) autoTick(now time.Time) {
 	if !fire {
 		return
 	}
+	// primeira tentativa: reset curto sem fechar a porta (provado no
+	// simulador); so se continuar solto confirmado o proximo ciclo
+	// fecha e reabre a porta (fallback abaixo)
+	if c.tryShortReset(attempt, false) {
+		return
+	}
 	gen := c.beginTransition(port, false)
 	if gen == 0 {
 		return // outra operacao em andamento; o proximo ciclo tenta de novo
@@ -535,6 +547,64 @@ func (c *dynCapture) autoTick(now time.Time) {
 	c.message = fmt.Sprintf("Derivacao solta: reconectando automaticamente (tentativa %d)…", attempt)
 	c.mu.Unlock()
 	go startSessionForDevice(gen, port)
+}
+
+// tryShortReset tenta recuperar a derivacao solta do Dynamis sem
+// fechar a porta: parar, esperar 500 ms e iniciar na mesma porta
+// aberta (provado no simulador em 29/12/2026). Retorna false sem
+// fazer nada se nao for o caso (outro aparelho, parado, reproducao,
+// reset ja em andamento ou reset curto ja tentado nesta ocorrencia:
+// ai quem chama segue para fechar/reabrir, o fallback). A trava, o
+// aviso e o botao Reconectar continuam iguais; se o sinal voltar
+// plausivel e estavel, looseLocked limpa a trava como antes.
+func (c *dynCapture) tryShortReset(attempt int, manual bool) bool {
+	c.mu.Lock()
+	if c.state != dynStateRunning || c.replay || c.deviceLocked() != deviceDynamis ||
+		c.serial == nil || c.shortResetting || c.recoveryStage != 0 || !c.looseLatched {
+		c.mu.Unlock()
+		return false
+	}
+	serial := c.serial
+	gen := c.gen
+	port := c.port
+	c.shortResetting = true
+	c.recoveryStage = 1 // se continuar solto, a proxima fecha/reabre
+	if manual {
+		c.message = "Derivacao solta: tentando recuperar sem fechar a porta…"
+	} else {
+		c.message = fmt.Sprintf("Derivacao solta: tentando recuperar sem fechar a porta (tentativa %d)…", attempt)
+	}
+	c.mu.Unlock()
+	c.diagAppend(fmt.Sprintf("%s EVENTO reset curto do Dynamis sem fechar a porta (parar, 500 ms, iniciar; tentativa %d, porta %s)",
+		time.Now().Format("2006-01-02 15:04:05"), attempt, port))
+	go func() {
+		_, stopErr := serial.Write(dynCmdStop)
+		time.Sleep(dynShortResetPause)
+		serial.Purge()
+		_, startErr := serial.Write(dynCmdStart)
+		c.mu.Lock()
+		c.shortResetting = false
+		same := c.gen == gen && c.serial == serial && c.state == dynStateRunning
+		if same && stopErr == nil && startErr == nil {
+			// fronteira de sessao no buffer e trava liberada para
+			// limpar com sinal plausivel estavel, como na reconexao
+			c.noteSessionStartedLocked()
+			c.recoveryStage = 1
+			c.message = "Leitura reiniciada sem fechar a porta; aguardando a derivacao voltar…"
+		}
+		c.mu.Unlock()
+		if same && (stopErr != nil || startErr != nil) {
+			// reset curto falhou ao escrever: fallback imediato
+			// fechando e reabrindo a porta
+			c.diagAppend(fmt.Sprintf("%s EVENTO reset curto falhou (%v/%v); fechando e reabrindo a porta",
+				time.Now().Format("2006-01-02 15:04:05"), stopErr, startErr))
+			gen2 := c.beginTransition(port, false)
+			if gen2 != 0 {
+				go startSessionForDevice(gen2, port)
+			}
+		}
+	}()
+	return true
 }
 
 // ---------- log de diagnostico ----------
@@ -703,6 +773,12 @@ type dynCapture struct {
 
 	auto      dynAutoState // reconexao automatica com derivacao solta
 	recording int          // gravacoes de exame em andamento (adia a automatica)
+	// recuperacao do Dynamis: 0 = proxima tentativa e o reset curto
+	// sem fechar a porta; 1 = reset curto ja tentado e continua solto,
+	// proxima e fechar/reabrir (fallback). Volta a 0 ao limpar a
+	// trava ou ao concluir uma sessao nova pelo fallback.
+	recoveryStage  int
+	shortResetting bool
 
 	// Inicio automatico (v0.3.7): wantRunning = a captura deve estar
 	// rodando (ligado ao abrir o programa e nos botoes Iniciar/
@@ -1241,6 +1317,7 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 		c.looseNeedsReconnect = false
 		c.cleanSince = time.Time{}
 		c.dwellStep = 0 // recuperou: proxima ocorrencia volta a 2 s
+		c.recoveryStage = 0
 		return false
 	}
 	return true
@@ -1306,6 +1383,8 @@ func (c *dynCapture) status() map[string]any {
 	st["auto_reconnect_in_seconds"] = c.auto.secondsLeft(time.Now())
 	st["auto_reconnect_attempt"] = c.auto.attempt
 	st["auto_reconnect_deferred"] = c.auto.deferred
+	st["dynamis_recovery_stage"] = c.recoveryStage
+	st["dynamis_short_resetting"] = c.shortResetting
 	// inicio automatico: captura deve estar rodando e, em erro, quando
 	// e a proxima tentativa sozinho (-1: nenhuma agendada)
 	st["want_running"] = c.wantRunning
@@ -1498,7 +1577,16 @@ func handleDynamisReconnect(w http.ResponseWriter, r *http.Request) {
 	dynCap.wantRunning = true
 	dynCap.retryAttempt = 0
 	dynCap.retryAt = time.Time{}
+	currentDevice := dynCap.deviceLocked()
+	looseNow := dynCap.looseLocked(time.Now())
 	dynCap.mu.Unlock()
+	// Dynamis rodando com derivacao solta: o botao tenta primeiro o
+	// reset curto sem fechar a porta; clicando de novo com o solto
+	// confirmado, fecha e reabre (fallback)
+	if looseNow && currentDevice == deviceDynamis && dynCap.tryShortReset(0, true) {
+		writeJSON(w, 200, map[string]any{"ok": "Tentando recuperar a derivacao sem fechar a porta…", "status": dynCap.status()})
+		return
+	}
 	gen := dynCap.beginTransitionDevice(port, false, device)
 	if gen == 0 {
 		writeJSON(w, 200, map[string]any{"ok": "Ja ha uma operacao em andamento…", "status": dynCap.status()})
@@ -1630,6 +1718,7 @@ func dynStartSession(gen int64, preferred string) {
 	}
 	dynCap.state = dynStateRunning
 	dynCap.noteSessionStartedLocked()
+	dynCap.recoveryStage = 0 // fallback concluido: proximo ciclo recomeca no reset curto
 	dynCap.phase = "pronto"
 	dynCap.readyAt = time.Time{}
 	dynCap.readyTotal = dynCap.total

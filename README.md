@@ -1,6 +1,17 @@
 # ECG Desktop — WinCardio / Dynamis
 
-Protótipo v0.9.6 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.7 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.9.7: recuperação do Dynamis sem fechar a porta
+
+Provado no simulador: derivação solta do Dynamis não voltou ao
+reconectar o eletrodo; **parar, esperar 500 ms e iniciar sem fechar
+a porta** recuperou o canal. Agora essa é a primeira tentativa de
+recuperação, automática e pelo botão Reconectar. Se continuar solto
+confirmado, a tentativa seguinte fecha e reabre a porta com a pausa
+de descarga (fallback). Aviso, trava de derivação solta e botão
+Reconectar continuam iguais; a trava só limpa com sinal plausível e
+estável.
 
 ## Ajuste da v0.9.6: fundo geral azul e rótulos sólidos
 
@@ -112,7 +123,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.6, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.7, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

@@ -41,7 +41,7 @@ func TestAjusteAutomaticoAltura092(t *testing.T) {
 		"document.querySelector('main').classList.remove('exam-open')",
 		"function liveRhythmHeight(cv){return Math.round(cv.height/7);}",
 		"max-height:calc(100dvh - 48px);overflow:auto",
-		"#leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0",
+		"#leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto",
 		`id="heartRateBox"`,
 		"#deviceNotice{position:fixed;top:50%;left:50%",
 	} {

@@ -41,8 +41,8 @@ func TestTelaEnquadrandoJanelaToda091(t *testing.T) {
 		// maximizar/restaurar redesenha na hora
 		"window.addEventListener('resize',()=>{drawLive();drawLeadZoom();});",
 		// derivacao ampliada tambem na largura toda
-		"#leadZoomPanel{background:#000;border-radius:14px;width:100%",
-		"#leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0",
+		"#leadZoomPanel{background:var(--bg);height:calc(100dvh - 36px);border-radius:14px;width:100%",
+		"#leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto",
 		// escala coerente a 25 mm/s e 10 mm/mV, janela preenchendo a largura
 		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)",
 		// FC destacada e cartao central continuam
