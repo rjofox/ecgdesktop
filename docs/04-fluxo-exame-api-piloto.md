@@ -26,7 +26,7 @@ eventos (etapas da recuperação do Dynamis, flags, saturação,
 plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
 senha, chave/token ou serial.
 
-## Formato antigo `.FWC` (`fwc.go`, v0.10.6, corrigido na v0.10.7)
+## Formato antigo `.FWC` (`fwc.go`, v0.10.6, corrigido na v0.10.7 e na v0.10.8)
 
 Binário do WinCardio v5 sem texto `Security` e sem campo de
 assinatura aparente, estrutura repetida em 3 arquivos reais:
@@ -48,6 +48,16 @@ primeiro registro em `post+223`, como nos reais; nota após
 cada registro em RTF simples no mesmo invólucro
 length-prefixed dos reais, sem copiar dado real. Teste de
 regressão cobre offset, byte 77 e tamanho com 1 registro.
+
+**Correção da v0.10.8:** o arquivo da v0.10.7 (1 registro)
+ainda deu "Stream read error". O bloco final de metadados
+também é dimensionado pelo número de registros: nos reais
+(3 registros) são 149 bytes, contador 3 em três campos e
+3 entradas de horário após "DH"; gravar esse bloco fixo com
+1 registro fazia a leitura cair no meio das entradas
+seguintes. Agora o bloco sai com o número real de registros
+(1 = 107 bytes; 3 = 149), data do exame no `int32` em
+`post+39` e nota RTF no envelope genérico dos reais.
 
 ## Formato `.WXML` (`wxml.go`)
 

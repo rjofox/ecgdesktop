@@ -80,9 +80,10 @@ func TestFWCRecordCountOffset78(t *testing.T) {
 	}
 	// tamanho exato com 1 registro: cabecalho ate o fim do
 	// post + samplecount + 12x2200 int16 + nota RTF
-	// length-prefixed (188 + zero final) + tail final de 149
-	if len(data) != 53628 {
-		t.Errorf("tamanho com 1 registro = %d, quer 53628", len(data))
+	// length-prefixed + bloco final de 1 registro (107 bytes:
+	// 16 de cabecalho + 1 entrada de horario de 21 + 70 de fim)
+	if len(data) != 53657 {
+		t.Errorf("tamanho com 1 registro = %d, quer %d", len(data), 53657)
 	}
 	// nota em RTF simples no invólucro length-prefixed, e a
 	// releitura devolve o texto sem o RTF cru
@@ -129,7 +130,78 @@ func TestFWCFormatConfigAndUI(t *testing.T) {
 		!strings.Contains(string(pilotoHTML), "exame.fwc") {
 		t.Errorf("web sem download FWC")
 	}
-	if appVersion != "0.10.7" {
-		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
+	if appVersion != "0.10.8" {
+		t.Errorf("appVersion = %q, quer 0.10.8", appVersion)
+	}
+}
+
+// Regressao da v0.10.8: o bloco final de metadados e
+// dimensionado pelo numero de registros. Nos .FWC reais
+// (3 registros) ele tem 149 bytes, contador 3 em tres campos
+// e 3 entradas de horario apos "DH". A v0.10.7 gravava esse
+// bloco fixo mesmo com 1 registro e o WinCardio respondia
+// "Stream read error" de novo.
+func TestFWCExamTailSizedByRecordCount(t *testing.T) {
+	patient := Patient{Name: "Paciente Teste", Sex: "Feminino"}
+	base := time.Date(2026, 12, 29, 15, 33, 0, 0, time.Local)
+	mk := func(sec int) *pendingRecord {
+		r := wxmlTestRecord(deviceWinCardioV6, 600, 6000, 200)
+		r.capturedAt = base.Add(time.Duration(sec) * time.Second)
+		return r
+	}
+	for _, n := range []int{1, 2, 3} {
+		recs := make([]*pendingRecord, n)
+		for i := range recs {
+			recs[i] = mk(i)
+		}
+		data, err := buildFWCExam(patient, recs, base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tailLen := 16 + 21*n + 70
+		tail := data[len(data)-tailLen:]
+		if got := int32(binary.LittleEndian.Uint32(tail[9:])); got != int32(n) {
+			t.Errorf("%d registros: contador DH = %d", n, got)
+		}
+		if string(tail[13:15]) != "DH" {
+			t.Errorf("%d registros: marcador DH ausente", n)
+		}
+		for i := 0; i < n; i++ {
+			entry := tail[16+21*i : 16+21*(i+1)]
+			want := base.Add(time.Duration(i) * time.Second).Format("15:04:05")
+			if string(entry[12:20]) != want {
+				t.Errorf("%d registros: horario %d = %q, quer %q", n, i, entry[12:20], want)
+			}
+		}
+		suffix := tail[16+21*n:]
+		if got := int32(binary.LittleEndian.Uint32(suffix[0:])); got != int32(n) {
+			t.Errorf("%d registros: contador TM = %d", n, got)
+		}
+		if string(suffix[4:6]) != "TM" || string(suffix[62:64]) != "BA" {
+			t.Errorf("%d registros: marcadores TM/BA fora do lugar", n)
+		}
+		if got := int32(binary.LittleEndian.Uint32(suffix[58:])); got != int32(n) {
+			t.Errorf("%d registros: contador BA = %d", n, got)
+		}
+		if n == 3 && tailLen != 149 {
+			t.Errorf("3 registros: bloco final = %d bytes, quer 149 como nos reais", tailLen)
+		}
+		if _, records, _ := parseFWC(data); len(records) != n {
+			t.Errorf("%d registros: releitura achou %d", n, len(records))
+		}
+	}
+	// data do exame no int32 em post+39, como nos reais
+	data, err := buildFWCExam(patient, []*pendingRecord{mk(0)}, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := 4 + 33 + 32 + 4 + len(patient.Name) + 1
+	if got, want := int32(binary.LittleEndian.Uint32(data[post+39:])), fwcDateDays(base); got != want {
+		t.Errorf("data em post+39 = %d, quer %d", got, want)
+	}
+	// nota RTF no envelope generico dos arquivos reais
+	if !bytes.Contains(data, []byte(`\deflang1046`)) ||
+		!bytes.Contains(data, []byte(`{\colortbl ;\red0\green0\blue0;}`)) {
+		t.Errorf("nota RTF fora do envelope dos .FWC reais")
 	}
 }

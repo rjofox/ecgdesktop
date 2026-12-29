@@ -29,7 +29,28 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.7 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.8 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Correção da v0.10.8: bloco final do `.FWC` pelo nº de registros
+
+O `.FWC` corrigido da v0.10.7 (1 registro) ainda deu
+"Stream read error" no WinCardio 6.0.1.1. Comparando a
+estrutura completa com os 3 `.FWC` reais (3 registros cada):
+cabeçalho, registros, notas RTF, tails entre registros e o
+bloco final de metadados. Esse bloco também é dimensionado
+pelo número de registros: nos reais são 149 bytes, contador
+3 em três campos e 3 entradas de horário (uma por registro)
+após o marcador "DH". A v0.10.7 gravava esse bloco fixo de
+3 registros mesmo com 1 registro no cabeçalho; lendo
+1 entrada, o WinCardio caía no meio das seguintes e
+estourava a leitura. Agora o bloco é montado com o número
+real de registros (1 registro = 107 bytes; 3 = 149, idêntico
+ao template real), a data do exame vai no `int32` em
+`post+39` (dias desde 30/12/1899, como nos reais; antes ia 1)
+e a nota RTF usa o envelope genérico dos arquivos reais,
+sem copiar texto de nota real. `FWC-antigo-para-teste.FWC`
+regenerado sintético. Abertura no WinCardio original ainda
+precisa ser confirmada em teste com o arquivo novo.
 
 ## Correção da v0.10.7: número de registros do `.FWC` no offset certo
 
@@ -344,7 +365,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.7, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.8, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

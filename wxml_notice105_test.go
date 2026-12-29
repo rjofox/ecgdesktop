@@ -16,8 +16,8 @@ import (
 )
 
 func TestWXMLNotice105UI(t *testing.T) {
-	if appVersion != "0.10.7" {
-		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
+	if appVersion != "0.10.8" {
+		t.Errorf("appVersion = %q, quer 0.10.8", appVersion)
 	}
 	for nome, html := range map[string]string{
 		"ui.html":     string(uiHTML),

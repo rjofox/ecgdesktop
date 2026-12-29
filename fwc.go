@@ -1,7 +1,7 @@
 package main
 
 // Formato antigo .FWC do WinCardio v5 (v0.10.6, corrigido na
-// v0.10.7).
+// v0.10.7, corrigido de novo na v0.10.8).
 //
 // Analise de arquivo .FWC original: binario, sem texto
 // "Security" e sem campo de assinatura aparente. Estrutura
@@ -35,6 +35,24 @@ package main
 // apos cada registro vai em RTF simples, no mesmo invólucro
 // length-prefixed (comprimento + texto + zero final) dos
 // arquivos reais, sem copiar texto de arquivo real.
+//
+// Correcao da v0.10.8: o arquivo corrigido da v0.10.7 (1
+// registro) ainda deu "Stream read error". Comparando a
+// estrutura completa com os 3 .FWC reais (3 registros cada),
+// o bloco final de metadados tambem e dimensionado pelo
+// numero de registros: nos reais sao 149 bytes com o contador
+// 3 em tres campos e 3 entradas de horario (uma por registro,
+// segundos crescentes) apos o marcador "DH". A v0.10.7
+// gravava esse bloco fixo de 3 registros mesmo com 1 registro
+// no cabecalho, entao o WinCardio, lendo 1 entrada, caia no
+// meio das entradas seguintes e estourava a leitura. Agora o
+// bloco final e montado com len(recs) entradas e contadores
+// iguais a len(recs) (com 3 registros ele fica identico ao
+// template real de 149 bytes). Tambem: a data do exame vai no
+// int32 em post+39 (dias desde 30/12/1899, como nos reais;
+// antes ia 1) e a nota RTF usa o mesmo envelope generico dos
+// arquivos reais (deflang1046/colortbl/viewkind4), sem copiar
+// texto de nota real.
 
 import (
 	"bytes"
@@ -97,7 +115,7 @@ func fwcWriteString(buf *bytes.Buffer, s string) {
 // Texto gerado aqui, sem copiar nota de arquivo real.
 func fwcNoteRTF(note string) string {
 	var b strings.Builder
-	b.WriteString(`{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil\fcharset0 Arial;}}\f0\fs20 `)
+	b.WriteString(`{\rtf1\ansi\ansicpg1252\deff0\deflang1046{\fonttbl{\f0\fnil\fcharset0 Arial;}}` + "\r\n" + `{\colortbl ;\red0\green0\blue0;}` + "\r\n" + `\viewkind4\uc1\pard\cf1\fs18 `)
 	for _, r := range note {
 		switch {
 		case r == '\r':
@@ -115,7 +133,7 @@ func fwcNoteRTF(note string) string {
 			fmt.Fprintf(&b, `\u%d?`, r)
 		}
 	}
-	b.WriteString(`\par}`)
+	b.WriteString(`\par }` + "\r\n")
 	return b.String()
 }
 
@@ -260,6 +278,41 @@ func fwcBirthDays(s string) int32 {
 	return 0
 }
 
+// dias desde 30/12/1899 (base Delphi) da data do exame,
+// gravado no int32 em post+39 como nos .FWC reais
+func fwcDateDays(t time.Time) int32 {
+	base := time.Date(1899, 12, 30, 0, 0, 0, 0, time.UTC)
+	y, m, d := t.Date()
+	day := time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	return int32(day.Sub(base).Hours() / 24)
+}
+
+// bloco final de metadados dimensionado pelo numero de
+// registros: contador len(recs) nos tres campos e uma entrada
+// de horario por registro apos o marcador "DH", como nos
+// .FWC reais (3 registros = template de 149 bytes)
+func fwcExamTail(recs []*pendingRecord, first time.Time) []byte {
+	tmpl := fwcTemplate(fwcExamTailHex)
+	var buf bytes.Buffer
+	head := append([]byte{}, tmpl[:16]...)
+	fwcPut32(head, 9, int32(len(recs)))
+	buf.Write(head)
+	for _, p := range recs {
+		entry := append([]byte{}, tmpl[16:37]...)
+		at := p.capturedAt
+		if at.IsZero() {
+			at = first
+		}
+		copy(entry[12:20], at.Format("15:04:05"))
+		buf.Write(entry)
+	}
+	suffix := append([]byte{}, tmpl[79:]...)
+	fwcPut32(suffix, 0, int32(len(recs)))
+	fwcPut32(suffix, 58, int32(len(recs)))
+	buf.Write(suffix)
+	return buf.Bytes()
+}
+
 func buildFWCExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byte, error) {
 	if len(recs) == 0 {
 		return nil, fmt.Errorf("nenhum registro para salvar em .FWC")
@@ -296,6 +349,7 @@ func buildFWCExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byte
 	post := fwcTemplate(fwcPostNameHex)
 	fwcPut32(post, 0, fwcBirthDays(patient.BirthDate))
 	post[13] = wxmlSex(patient.Sex)[0]
+	fwcPut32(post, 39, fwcDateDays(first))
 	copy(post[47:52], first.Format("15:04"))
 	// numero de registros: int32 em post+78, byte post+77
 	// zerado, como nos .FWC reais (ver comentario no topo)
@@ -320,11 +374,7 @@ func buildFWCExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byte
 		}
 	}
 	fwcWriteString(&buf, fwcNoteRTF(note))
-	tail := fwcTemplate(fwcExamTailHex)
-	for _, off := range []int{28, 49, 70} {
-		copy(tail[off:off+8], first.Format("15:04:05"))
-	}
-	buf.Write(tail)
+	buf.Write(fwcExamTail(recs, first))
 	return buf.Bytes(), nil
 }
 

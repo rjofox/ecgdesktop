@@ -1,4 +1,4 @@
-ECG Desktop v0.10.7 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.8 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -7,6 +7,22 @@ no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato
 escolhido em Configuracao: .ecgpack (padrao), .WXML, .FWC antigo ou combinacoes.
+
+CORRECAO DA v0.10.8: BLOCO FINAL DO .FWC PELO No DE REGISTROS
+O .FWC corrigido da v0.10.7 (1 registro) ainda deu "Stream read
+error" no WinCardio 6.0.1.1. Comparando a estrutura completa
+com os 3 .FWC reais (3 registros cada), o bloco final de
+metadados tambem e dimensionado pelo numero de registros: nos
+reais sao 149 bytes, contador 3 em tres campos e 3 entradas de
+horario (uma por registro) apos o marcador "DH". A v0.10.7
+gravava esse bloco fixo de 3 registros mesmo com 1 registro no
+cabecalho, e a leitura estourava. Agora o bloco sai com o
+numero real de registros (1 = 107 bytes; 3 = 149, identico ao
+template real), a data do exame vai no int32 em post+39 (dias
+desde 30/12/1899, como nos reais) e a nota RTF usa o envelope
+generico dos arquivos reais, sem copiar nota real.
+FWC-antigo-para-teste.FWC regenerado sintetico. Abertura no
+WinCardio original ainda precisa ser confirmada em teste.
 
 CORRECAO DA v0.10.7: NUMERO DE REGISTROS DO .FWC
 O .FWC de teste da v0.10.6 deu "Stream read error" no

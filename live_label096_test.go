@@ -28,7 +28,7 @@ func TestLiveRotuloSolido096(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.10.7" {
-		t.Errorf("appVersion = %q, quer 0.10.7", appVersion)
+	if appVersion != "0.10.8" {
+		t.Errorf("appVersion = %q, quer 0.10.8", appVersion)
 	}
 }
