@@ -88,19 +88,12 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 		map[string]any{"patient": map[string]string{"name": "Paciente Teste", "cpf": "111.111.111-11"}}); code != 400 {
 		t.Errorf("CPF invalido: %d, quer 400", code)
 	}
-	code, out := pilotoDo(t, cliente, "POST", ts.URL+"/api/cliente/exames",
+	// trava: sem aparelho pronto, nem cadastrar libera
+	if code, out := pilotoDo(t, cliente, "POST", ts.URL+"/api/cliente/exames",
 		map[string]any{"patient": map[string]string{
 			"name": "Paciente Teste", "birth_date": "1990-01-15",
-			"sex": "Feminino", "note": "exame de teste do piloto"}})
-	if code != 200 {
-		t.Fatalf("criar exame: %d %v", code, out)
-	}
-	examID := out["exam"].(map[string]any)["id"].(string)
-
-	// gravar sem agente: erro claro
-	if code, _ := pilotoDo(t, cliente, "POST",
-		ts.URL+"/api/cliente/exames/"+examID+"/gravar", map[string]any{}); code != 409 {
-		t.Errorf("gravar sem agente: %d, quer 409", code)
+			"sex": "Feminino", "note": "exame de teste do piloto"}}); code != 409 {
+		t.Fatalf("cadastrar sem aparelho pronto: %d %v, quer 409", code, out)
 	}
 	// pareamento com token errado recusado
 	if code, _ := pilotoDo(t, anon, "POST", ts.URL+"/api/agente/parear",
@@ -122,7 +115,7 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 	deadline := time.Now().Add(15 * time.Second)
 	for {
 		_, live := pilotoDo(t, cliente, "GET", ts.URL+"/api/ao-vivo", nil)
-		if live["online"] == true {
+		if live["online"] == true && live["ready"] == true {
 			if leads, ok := live["leads"].(map[string]any); ok {
 				if d2, ok := leads["D2"].([]any); ok && len(d2) > 100 {
 					break
@@ -134,6 +127,16 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
+
+	// aparelho (simulador) pronto: cadastrar libera
+	code, out := pilotoDo(t, cliente, "POST", ts.URL+"/api/cliente/exames",
+		map[string]any{"patient": map[string]string{
+			"name": "Paciente Teste", "birth_date": "1990-01-15",
+			"sex": "Feminino", "note": "exame de teste do piloto"}})
+	if code != 200 {
+		t.Fatalf("criar exame com aparelho pronto: %d %v", code, out)
+	}
+	examID := out["exam"].(map[string]any)["id"].(string)
 
 	// gravar: comando vai ao agente, exame cai na fila do medico
 	if code, out := pilotoDo(t, cliente, "POST",

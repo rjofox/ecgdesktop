@@ -80,6 +80,7 @@ type pilotoExam struct {
 	DoctorUser string  `json:"doctor_user,omitempty"`
 	ReportAt   string  `json:"report_at,omitempty"`
 	LastError  string  `json:"last_error,omitempty"`
+	Seq        int64   `json:"seq,omitempty"` // ordem de criacao (desempate)
 }
 
 type pilotoSession struct {
@@ -119,8 +120,11 @@ type pilotoServer struct {
 	loginFails   map[string][]time.Time
 	// modo unificado (um exe so, apresentacao): libera os botoes
 	// de iniciar com o Windows e fechar programa na pagina
-	unified    bool
-	onShutdown func()
+	unified       bool
+	onShutdown    func()
+	onClientLogin func() // unificado: cliente logou, conectar aparelho
+	presence      *pilotoPresence
+	closeWarning  string // fechamento segurado por gravacao, avisar ao reabrir
 }
 
 func pilotoHashPassword(salt, password string) string {
@@ -261,9 +265,8 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
-	mux.HandleFunc("/api/sistema/estado", s.requireRole("", s.handleSistemaEstado))
-	mux.HandleFunc("/api/sistema/iniciar-com-windows", s.requireRole("", s.handleSistemaAutostart))
-	mux.HandleFunc("/api/sistema/fechar", s.requireRole("", s.handleSistemaFechar))
+	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
+	mux.HandleFunc("/api/piloto-fechou", s.handlePilotoClosed)
 	return mux
 }
 
@@ -357,6 +360,9 @@ func (s *pilotoServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Expires: now.Add(pilotoSessionTTL), MaxAge: int(pilotoSessionTTL.Seconds()),
 	})
 	pilotoLog("login ok: %s (%s)", user.Username, user.Role)
+	if user.Role == pilotoRoleClient && s.onClientLogin != nil {
+		go s.onClientLogin() // aparelho conecta assim que o cliente loga
+	}
 	writeJSON(w, 200, map[string]any{"username": user.Username, "role": user.Role})
 }
 
@@ -383,6 +389,63 @@ func (s *pilotoServer) agentOnlineLocked() *pilotoAgent {
 	return best
 }
 
+// aparelho pronto para exame: so depois de detectar, calibrar e
+// assentar. Simulador de apresentacao libera sem fingir calibracao
+// de aparelho real (a tela avisa que e teste). A trava vale no
+// servidor, nao so nos botoes da pagina.
+func pilotoAgentReady(agent *pilotoAgent) (bool, string) {
+	if agent == nil {
+		return false, "nenhum aparelho conectado ainda. Aguarde a deteccao do aparelho neste computador."
+	}
+	if agent.Simulated {
+		return true, ""
+	}
+	st := agent.Status
+	state, _ := st["state"].(string)
+	phase, _ := st["phase"].(string)
+	name, _ := st["device_name"].(string)
+	if name == "" {
+		name = "aparelho"
+	}
+	ready, _ := st["ready"].(bool)
+	if state == dynStateRunning && ready {
+		return true, ""
+	}
+	switch {
+	case phase == "calibrando":
+		return false, "o " + name + " ainda esta calibrando. O exame libera somente apos o termino da calibracao e da preparacao."
+	case state == dynStateRunning:
+		left := pilotoStatusInt(st, "phase_seconds_left")
+		if left > 0 {
+			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam " + strconv.Itoa(left) + " s). O exame libera quando a contagem zerar."
+		}
+		return false, "o " + name + " ainda esta preparando. O exame libera somente apos o termino da calibracao e da preparacao."
+	case state == dynStateError:
+		msg, _ := st["message"].(string)
+		if msg == "" {
+			msg = "aparelho nao encontrado. Confira o cabo e se o programa do fabricante esta fechado."
+		}
+		return false, msg + " O exame so libera com o aparelho pronto."
+	default:
+		return false, "detectando o aparelho conectado. O exame libera somente apos a deteccao, a calibracao e a preparacao."
+	}
+}
+
+func pilotoStatusInt(st map[string]any, key string) int {
+	switch v := st[key].(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	case json.Number:
+		n, _ := v.Int64()
+		return int(n)
+	}
+	return -1
+}
+
 func (s *pilotoServer) handleMe(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 	s.mu.Lock()
 	agent := s.agentOnlineLocked()
@@ -403,8 +466,20 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"created_at": e.CreatedAt, "agent_name": e.AgentName,
 		"simulated": e.Simulated, "last_error": e.LastError,
 		"doctor_user": e.DoctorUser, "report_at": e.ReportAt,
-		"client_user": e.ClientUser,
+		"client_user": e.ClientUser, "seq": e.Seq,
 	}
+}
+
+// mais recentes em cima, mais antigos descendo (cliente e medico)
+func sortPilotoExamsRecentFirst(out []map[string]any) {
+	sort.Slice(out, func(i, j int) bool {
+		if out[i]["created_at"] != out[j]["created_at"] {
+			return out[i]["created_at"].(string) > out[j]["created_at"].(string)
+		}
+		si, _ := out[i]["seq"].(int64)
+		sj, _ := out[j]["seq"].(int64)
+		return si > sj
+	})
 }
 
 func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
@@ -417,7 +492,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 			}
 		}
 		s.mu.Unlock()
-		sort.Slice(out, func(i, j int) bool { return out[i]["created_at"].(string) > out[j]["created_at"].(string) })
+		sortPilotoExamsRecentFirst(out)
 		writeJSON(w, 200, map[string]any{"exams": out})
 		return
 	}
@@ -437,6 +512,14 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 		writeJSON(w, 400, map[string]string{"error": "o CPF esta invalido. Confira os numeros ou apague o campo CPF."})
 		return
 	}
+	s.mu.Lock()
+	agent := s.agentOnlineLocked()
+	ready, lockReason := pilotoAgentReady(agent)
+	s.mu.Unlock()
+	if !ready {
+		writeJSON(w, 409, map[string]string{"error": lockReason})
+		return
+	}
 	exam := &pilotoExam{
 		ID:         pilotoRandomHex(8),
 		ClientUser: sess.Username,
@@ -445,6 +528,11 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 		CreatedAt:  time.Now().Format(time.RFC3339),
 	}
 	s.mu.Lock()
+	for _, e := range s.exams {
+		if e.Seq >= exam.Seq {
+			exam.Seq = e.Seq + 1
+		}
+	}
 	s.exams[exam.ID] = exam
 	s.saveExamsLocked()
 	s.mu.Unlock()
@@ -479,6 +567,11 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		if agent == nil {
 			s.mu.Unlock()
 			writeJSON(w, 409, map[string]string{"error": "nenhum agente local conectado. Abra o programa do agente no computador do aparelho e tente de novo."})
+			return
+		}
+		if ready, lockReason := pilotoAgentReady(agent); !ready {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": lockReason})
 			return
 		}
 		if exam.Status == pilotoStatusRec {
@@ -527,15 +620,19 @@ func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *
 	agent := s.agentOnlineLocked()
 	if agent == nil {
 		s.mu.Unlock()
-		writeJSON(w, 200, map[string]any{"online": false})
+		_, lockReason := pilotoAgentReady(nil)
+		writeJSON(w, 200, map[string]any{"online": false, "ready": false,
+			"lock_reason": lockReason})
 		return
 	}
 	live := make(map[string][]int, len(agent.Live))
 	for k, v := range agent.Live {
 		live[k] = append([]int{}, v...)
 	}
+	ready, lockReason := pilotoAgentReady(agent)
 	out := map[string]any{"online": true, "name": agent.Name, "simulated": agent.Simulated,
-		"status": agent.Status, "leads": live, "total": agent.LiveTotal}
+		"status": agent.Status, "leads": live, "total": agent.LiveTotal,
+		"ready": ready, "lock_reason": lockReason}
 	s.mu.Unlock()
 	writeJSON(w, 200, out)
 }
@@ -551,7 +648,7 @@ func (s *pilotoServer) handleDoctorExams(w http.ResponseWriter, r *http.Request,
 		}
 	}
 	s.mu.Unlock()
-	sort.Slice(out, func(i, j int) bool { return out[i]["created_at"].(string) < out[j]["created_at"].(string) })
+	sortPilotoExamsRecentFirst(out)
 	writeJSON(w, 200, map[string]any{"exams": out})
 }
 

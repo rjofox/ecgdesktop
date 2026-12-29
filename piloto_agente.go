@@ -194,7 +194,8 @@ func (a *pilotoAgentClient) sendLive() {
 	for _, k := range []string{"state", "running", "ready", "phase", "message",
 		"device", "device_name", "detected_auto", "heart_rate", "loose",
 		"loose_leads", "counts_per_mv", "sample_rate_hz", "buffered_seconds",
-		"phase_seconds_left", "retry_in_seconds", "replay"} {
+		"phase_seconds_left", "retry_in_seconds", "replay", "want_running",
+		"auto_reconnect_in_seconds", "port"} {
 		if v, ok := status[k]; ok {
 			lean[k] = v
 		}
@@ -222,6 +223,35 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 	}
 }
 
+// trava no agente: gravar so com aparelho pronto (calibracao e
+// assentamento terminados). Antes disso recusa na hora, sem esperar
+// calibrar com o exame ja pedido. Simulador libera como teste.
+func pilotoCaptureReady(simulated bool) (bool, string) {
+	if simulated {
+		return true, ""
+	}
+	dynCap.mu.Lock()
+	defer dynCap.mu.Unlock()
+	if dynCap.state == dynStateRunning && dynCap.readyLocked() {
+		return true, ""
+	}
+	name := deviceDisplayName(dynCap.deviceLocked())
+	switch {
+	case dynCap.phase == "calibrando":
+		return false, "o " + name + " ainda esta calibrando. O exame libera somente apos o termino da calibracao e da preparacao."
+	case dynCap.state == dynStateRunning:
+		left := int(time.Until(dynCap.readyAt).Seconds()) + 1
+		if left > 0 {
+			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam " + fmt.Sprint(left) + " s). O exame libera quando a contagem zerar."
+		}
+		return false, "o " + name + " ainda esta preparando. O exame libera somente apos o termino da calibracao e da preparacao."
+	case dynCap.state == dynStateError && dynCap.message != "":
+		return false, dynCap.message + " O exame so libera com o aparelho pronto."
+	default:
+		return false, "detectando o aparelho conectado. O exame libera somente apos a deteccao, a calibracao e a preparacao."
+	}
+}
+
 func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand) {
 	fail := func(msg string) {
 		fmt.Println("Agente: gravacao falhou:", msg)
@@ -231,11 +261,19 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 	if seconds <= 0 {
 		seconds = 10
 	}
-	// espera o aparelho ficar pronto e o buffer encher (calibracao e
-	// assentamento dos Micromed levam dezenas de segundos)
+	// trava real: antes de pronto (calibrando/assentando) recusa
+	if ready, reason := pilotoCaptureReady(a.opts.Simulated); !ready {
+		fail(reason)
+		return
+	}
+	// pronto: espera so o buffer encher os 10 s de tracado
 	deadline := time.Now().Add(120 * time.Second)
 	var snap *pendingRecord
 	for {
+		if ready, reason := pilotoCaptureReady(a.opts.Simulated); !ready {
+			fail(reason)
+			return
+		}
 		var err error
 		snap, err = captureSnapshot(seconds)
 		if err == nil && snap.seconds >= float64(seconds)-0.5 {

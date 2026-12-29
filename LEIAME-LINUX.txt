@@ -16,7 +16,8 @@ PARA APRESENTAR (3 passos)
 3. Clique em Sair, entre como medico:  usuario medico  senha medico123
    Abra o exame na fila, escreva o laudo e clique em "Concluir laudo".
    Depois entre como cliente de novo e baixe o laudo em PDF
-   em "Meus exames".
+   em "Meus exames" (mais recentes em cima, com busca por nome,
+   CPF ou data).
 
 A tela ao vivo e fundo preto com linha branca, leve para nao
 travar. A folha rosa continua na folha do exame e no laudo.
@@ -30,7 +31,9 @@ aparelho sozinho:
   (/dev/ttyUSB...), driver ja incluido no Linux.
 - v6 e Rev 2 sao acessados direto pelo USB, sem driver extra.
 Nos Micromed, a calibracao e o assentamento levam dezenas de
-segundos: espere a tela mostrar o aparelho pronto antes de gravar.
+segundos: um aviso destacado no meio da tela mostra a calibracao
+e a contagem da preparacao, e o cadastro/gravacao do exame so
+liberam depois que aparece "Aparelho pronto para o exame".
 
 PERMISSAO DO APARELHO (uma vez so, na instalacao)
 -------------------------------------------------
@@ -52,23 +55,18 @@ SEM APARELHO (so para demonstrar)
 Se nenhum aparelho for encontrado, o sistema entra no SIMULADOR DE
 APRESENTACAO: o tracado e sintetico e a tela avisa em destaque.
 Serve para mostrar o fluxo inteiro sem equipamento. Para voltar ao
-aparelho de verdade: conecte ele, clique em "Fechar programa" na
-pagina e abra o ECGPiloto de novo.
+aparelho de verdade: conecte ele, feche o navegador e abra o ECGPiloto de novo.
 
-INICIAR COM O COMPUTADOR
-------------------------
-Depois de entrar no sistema, no cartao "Programa neste computador",
-clique em "Iniciar com o computador" para ligar ou desligar.
-Ligado, o programa sobe sozinho quando o usuario entra no Linux,
-em segundo plano, sem abrir o navegador. Para abrir a tela, de
-dois cliques no ECGPiloto. Nao precisa de administrador.
-
-FECHAR O PROGRAMA
------------------
-No mesmo cartao, clique em "Fechar programa". Se houver um exame
-gravando, ele pede confirmacao antes. Fechou, acabou: nao fica nada
-rodando escondido. Abrir o programa de novo com ele ja aberto so
-abre a pagina de novo, sem duplicar.
+COMO ABRE E COMO FECHA
+----------------------
+Dois cliques no ECGPiloto abre tudo e o navegador cai na tela de
+login. A conexao com o aparelho comeca assim que o cliente loga:
+um aviso destacado mostra detectando/calibracao/preparacao e o
+exame so libera depois de "Aparelho pronto para o exame".
+Fechar o navegador (ou a aba) fecha o programa de verdade, sem
+ficar nada rodando escondido. Recarregar a pagina nao fecha. Se
+fechar com um exame gravando, o programa segura o fechamento para
+nao perder o exame e avisa ao reabrir a pagina.
 
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------

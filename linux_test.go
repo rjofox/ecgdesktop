@@ -14,41 +14,6 @@ import (
 	"unsafe"
 )
 
-// autostart XDG: liga grava o .desktop com --segundo-plano na pasta
-// do usuario (sem root), estado le de volta, desliga remove
-func TestLinuxAutostartXDG(t *testing.T) {
-	cfg := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", cfg)
-	if enabled, supported := pilotoAutostartState(); enabled || !supported {
-		t.Fatalf("estado inicial: enabled=%v supported=%v", enabled, supported)
-	}
-	if err := pilotoSetAutostart(true); err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(cfg, "autostart", "ecg-piloto.desktop")
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"[Desktop Entry]", "piloto --segundo-plano", "Terminal=false"} {
-		if !strings.Contains(string(data), want) {
-			t.Errorf(".desktop sem %q:\n%s", want, data)
-		}
-	}
-	if enabled, _ := pilotoAutostartState(); !enabled {
-		t.Error("autostart ligado nao foi reconhecido")
-	}
-	if err := pilotoSetAutostart(false); err != nil {
-		t.Fatal(err)
-	}
-	if enabled, _ := pilotoAutostartState(); enabled {
-		t.Error("autostart desligado continuou ligado")
-	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Error("arquivo de autostart nao foi removido")
-	}
-}
-
 // descritor USB: endpoints bulk detectados (Rev 1: 0x81/0x01;
 // Rev 2: 0x82/0x02), interface 0
 func TestLinuxParseBulkEndpoints(t *testing.T) {

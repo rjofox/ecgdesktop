@@ -40,6 +40,33 @@
   .fc{font-size:30px;font-weight:800;color:#f43f5e}
   .mut{color:var(--mut);font-size:13px}
   a{color:#fda4af}
+
+  /* aviso destacado de calibracao, igual ao executavel: cartao
+     central sobre a tela enquanto detecta/calibra/prepara.
+     Nao bloqueia cliques: fechar programa e iniciar com o
+     computador continuam usaveis por baixo dele. */
+  #deviceNotice{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    z-index:40;pointer-events:none;background:#0d2f42;color:#fff;
+    border:2px solid #7fc4e8;border-radius:16px;
+    box-shadow:0 10px 32px rgba(0,0,0,.55);padding:16px 24px;
+    max-width:min(640px,94vw);text-align:center}
+  #deviceNotice.hidden{display:none}
+  #deviceNotice.error{background:#5c1a14;border-color:#f0a49c}
+  #deviceNotice.ready{background:#0e4d2e;border-color:#7fd6a8}
+  #deviceNoticeTitle{font-size:22px;font-weight:700;margin:0}
+  #deviceNoticeDetail{font-size:14px;color:#d7e9f4;margin:5px 0 0}
+  #deviceNotice.error #deviceNoticeDetail{color:#f6d9d4}
+  #deviceNotice.ready #deviceNoticeDetail{color:#d3f2e0}
+  #deviceNoticeCount{font-size:54px;font-weight:800;line-height:1.05;margin:2px 0 0}
+  #deviceNoticeCount small{font-size:18px;font-weight:400}
+  #deviceNoticeCount.hidden,#deviceNoticeBarWrap.hidden{display:none}
+  #deviceNoticeBarWrap{height:10px;background:rgba(255,255,255,.25);
+    border-radius:999px;margin-top:11px;overflow:hidden}
+  #deviceNoticeBar{height:100%;width:0;background:#7fc4e8;
+    border-radius:999px;transition:width .4s linear}
+  #deviceNotice.error #deviceNoticeBar{background:#f0a49c}
+  #deviceNotice.ready #deviceNoticeBar{background:#7fd6a8}
+  input:disabled,select:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -55,7 +82,17 @@
     <button class="sec" onclick="logout()">Sair</button>
   </div>
 </header>
+<div id="deviceNotice" class="hidden" role="status" aria-live="polite">
+  <p id="deviceNoticeTitle">Detectando aparelho…</p>
+  <p id="deviceNoticeCount" class="hidden"></p>
+  <p id="deviceNoticeDetail"></p>
+  <div id="deviceNoticeBarWrap" class="hidden"><div id="deviceNoticeBar"></div></div>
+</div>
 <main>
+  <section id="close-warning" class="card hidden" style="border-color:var(--warn)">
+    <strong>Aviso</strong>
+    <div class="mut" id="close-warning-text"></div>
+  </section>
   <!-- LOGIN -->
   <section id="view-login" class="card" style="max-width:430px;margin:40px auto">
     <h2 style="margin-top:0">Entrar</h2>
@@ -70,18 +107,6 @@
        fora de teste controlado e autorizado.</p>
   </section>
 
-  <!-- SISTEMA (modo um exe so) -->
-  <section id="view-sistema" class="card hidden">
-    <div class="topbar">
-      <div><strong>Programa neste computador</strong>
-        <div class="mut" id="sistema-estado">Conectando aparelho e sistema…</div></div>
-      <div class="row" style="flex:0">
-        <button class="sec" id="btn-autostart" onclick="toggleAutostart()">Iniciar com o computador</button>
-        <button class="sec" onclick="fecharPrograma()">Fechar programa</button>
-      </div>
-    </div>
-    <div id="sistema-msg"></div>
-  </section>
 
   <!-- CLIENTE -->
   <section id="view-client" class="hidden">
@@ -89,18 +114,8 @@
       <strong>SIMULADOR DE APRESENTAÇÃO</strong>
       <div class="mut">Nenhum aparelho foi encontrado neste computador, então o
       traçado é sintético, só para demonstrar o sistema. Para usar o aparelho
-      de verdade: conecte ele no USB, feche o programa do fabricante, feche
-      este programa pelo botão acima e abra de novo.</div>
+      de verdade: conecte ele no USB, feche o programa do fabricante, feche o navegador e abra o programa de novo.</div>
     </div>
-    <div class="card">
-      <div class="topbar">
-        <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
-        <div>FC <span class="fc" id="fc">--</span> bpm</div>
-      </div>
-      <canvas id="live" width="1280" height="680" style="margin-top:14px"></canvas>
-      <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
-    </div>
-
     <div class="card">
       <h2 style="margin-top:0">Novo exame</h2>
       <div class="row">
@@ -113,14 +128,29 @@
           <select id="p-sex"><option value="">—</option><option>Feminino</option><option>Masculino</option></select></div>
         <div style="flex:2"><label>Nota do exame (medicação/informações)</label><input id="p-note"></div>
       </div>
-      <div style="margin-top:16px" class="row">
-        <button id="btn-record" onclick="createAndRecord()">Gravar exame (10 s) e enviar para laudo</button>
+    </div>
+
+    <div class="card">
+      <div class="topbar">
+        <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
+        <div>FC <span class="fc" id="fc">--</span> bpm</div>
       </div>
+      <canvas id="live" width="1280" height="680" style="margin-top:14px"></canvas>
+      <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
+    </div>
+
+    <div class="card">
+      <div style="margin-top:16px" class="row">
+        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar exame (10 s) e enviar para laudo</button>
+      </div>
+      <div class="mut" id="exam-lock-note" style="margin-top:10px"></div>
       <div id="client-msg"></div>
     </div>
 
     <div class="card">
       <h2 style="margin-top:0">Meus exames</h2>
+      <input id="client-search" type="search" placeholder="Buscar por nome do paciente, CPF ou data…"
+             oninput="renderClientExams()" style="margin-bottom:12px">
       <table><thead><tr><th>Paciente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
       <tbody id="client-exams"></tbody></table>
     </div>
@@ -130,6 +160,8 @@
   <section id="view-doctor" class="hidden">
     <div class="card">
       <h2 style="margin-top:0">Fila de laudos</h2>
+      <input id="doctor-search" type="search" placeholder="Buscar por nome do paciente, CPF ou data…"
+             oninput="renderDoctorExams()" style="margin-bottom:12px">
       <table><thead><tr><th>Paciente</th><th>Cliente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
       <tbody id="doctor-exams"></tbody></table>
     </div>
@@ -147,6 +179,8 @@
 
 <script>
 let me=null, currentExam=null, liveTimer=null, listTimer=null;
+let clientExams=[], doctorExams=[];
+let examReady=false, examLockReason="Detectando o aparelho conectado…", recordingNow=false;
 const LEADS=["D1","D2","D3","AVR","AVL","AVF","V1","V2","V3","V4","V5","V6"];
 const LABELS={D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF",
               V1:"V1",V2:"V2",V3:"V3",V4:"V4",V5:"V5",V6:"V6"};
@@ -167,6 +201,7 @@ function show(id){
   for(const v of ["view-login","view-client","view-doctor"])
     document.getElementById(v).classList.toggle("hidden",v!==id);
   document.getElementById("userbox").classList.toggle("hidden",id==="view-login");
+  if(id!=="view-client") document.getElementById("deviceNotice").classList.add("hidden");
 }
 function msg(id,text,ok){
   const el=document.getElementById(id);
@@ -184,50 +219,8 @@ async function logout(){
   await api("/api/logout",{method:"POST",body:{}}).catch(()=>{});
   location.reload();
 }
-let sistema=null;
-async function loadSistema(){
-  try{
-    sistema=await api("/api/sistema/estado");
-    document.getElementById("view-sistema").classList.remove("hidden");
-    const btn=document.getElementById("btn-autostart");
-    if(!sistema.autostart_supported) btn.classList.add("hidden");
-    btn.textContent=sistema.autostart
-      ?"Iniciar com o computador: LIGADO (clique para desligar)"
-      :"Iniciar com o computador: desligado (clique para ligar)";
-    document.getElementById("sistema-estado").textContent=
-      !sistema.agent_online?"Procurando o aparelho conectado…"
-      :sistema.simulated?"Simulador de apresentação ligado (sem aparelho)."
-      :"Aparelho conectado a este sistema.";
-    document.getElementById("sim-banner").classList.toggle("hidden",!sistema.simulated);
-  }catch(e){ /* servidor antigo, sem modo unificado: sem cartao */ }
-}
-async function toggleAutostart(){
-  try{
-    const d=await api("/api/sistema/iniciar-com-windows",{method:"POST",
-      body:{enabled:!(sistema&&sistema.autostart)}});
-    msg("sistema-msg",d.ok,true); loadSistema();
-  }catch(e){ msg("sistema-msg",e.message); }
-}
-async function fecharPrograma(){
-  try{
-    const d=await api("/api/sistema/fechar",{method:"POST",body:{}});
-    document.body.innerHTML='<main><div class="card" style="max-width:520px;margin:60px auto">'
-      +'<h2>Programa fechado</h2><p class="mut">'+esc(d.ok)
-      +' Para abrir de novo, de dois cliques no programa.</p></div></main>';
-  }catch(e){
-    if(String(e.message).includes("gravando") &&
-       confirm(e.message+" Fechar mesmo assim?")){
-      try{
-        const d=await api("/api/sistema/fechar",{method:"POST",body:{force:true}});
-        document.body.innerHTML='<main><div class="card" style="max-width:520px;margin:60px auto">'
-          +'<h2>Programa fechado</h2><p class="mut">'+esc(d.ok)+'</p></div></main>';
-      }catch(e2){ msg("sistema-msg",e2.message); }
-    }else msg("sistema-msg",e.message);
-  }
-}
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
-  loadSistema(); setInterval(loadSistema,5000);
   if(me.role==="medico"){ show("view-doctor"); loadDoctor(); }
   else{
     show("view-client"); loadClient();
@@ -247,22 +240,43 @@ function fmtDate(iso){
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 /* ---------- cliente ---------- */
+function examMatches(e,q){
+  q=(q||"").trim().toLowerCase(); if(!q) return true;
+  const digits=q.replace(/\D/g,"");
+  const hay=[e.patient.name,e.patient.cpf,fmtDate(e.created_at),
+    (e.created_at||"").slice(0,10),e.client_user].join(" ").toLowerCase();
+  if(hay.includes(q)) return true;
+  return digits.length>=3 &&
+    String(e.patient.cpf||"").replace(/\D/g,"").includes(digits);
+}
+function recentFirst(list){
+  return [...list].sort((a,b)=>
+    String(b.created_at).localeCompare(String(a.created_at))||
+    (b.seq||0)-(a.seq||0));
+}
+function renderClientExams(){
+  const q=document.getElementById("client-search").value;
+  const list=recentFirst(clientExams).filter(e=>examMatches(e,q));
+  document.getElementById("client-exams").innerHTML=list.map(e=>
+    "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
+    "</td><td>"+fmtDate(e.created_at)+"</td><td>"+statusBadge(e.status)+
+    (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
+    (e.status==="laudado"
+      ? '<a href="/api/cliente/exames/'+e.id+'/laudo.pdf">Baixar laudo (PDF)</a>'
+      : "")+"</td></tr>").join("") ||
+    '<tr><td colspan="4" class="mut">'+(q?"Nenhum exame encontrado para essa busca.":"Nenhum exame ainda.")+"</td></tr>";
+}
 async function loadClient(){
   try{
     const d=await api("/api/cliente/exames");
-    document.getElementById("client-exams").innerHTML=d.exams.map(e=>
-      "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
-      "</td><td>"+fmtDate(e.created_at)+"</td><td>"+statusBadge(e.status)+
-      (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
-      (e.status==="laudado"
-        ? '<a href="/api/cliente/exames/'+e.id+'/laudo.pdf">Baixar laudo (PDF)</a>'
-        : "")+"</td></tr>").join("") ||
-      '<tr><td colspan="4" class="mut">Nenhum exame ainda.</td></tr>';
+    clientExams=d.exams||[];
+    renderClientExams();
   }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
 }
 async function createAndRecord(){
+  if(!examReady){ msg("client-msg",examLockReason); return; }
   const btn=document.getElementById("btn-record");
-  btn.disabled=true; msg("client-msg","",true);
+  recordingNow=true; updateExamLock(); msg("client-msg","",true);
   try{
     const created=await api("/api/cliente/exames",{method:"POST",body:{patient:{
       name:document.getElementById("p-name").value,
@@ -275,12 +289,128 @@ async function createAndRecord(){
     msg("client-msg",rec.ok+" Acompanhe em Meus exames: quando o médico concluir, o PDF aparece para baixar.",true);
     loadClient();
   }catch(e){ msg("client-msg",e.message); }
-  btn.disabled=false;
+  recordingNow=false; updateExamLock();
+}
+
+/* ---------- aviso de calibracao + trava do exame ---------- */
+// igual ao executavel: cartao central destacado com fase em
+// linguagem simples, contagem regressiva grande e barra de
+// progresso; vermelho em erro/sem aparelho; "pronto" por alguns
+// segundos ao liberar. Cadastrar/gravar so depois de pronto.
+let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
+function deviceNoticeFor(d){
+  if(d.simulated) return null; // simulador: banner proprio, sem fingir calibracao
+  if(!d.online)
+    return {kind:"busy",title:"Detectando aparelho…",
+      detail:"Procurando o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2 conectado neste computador. O exame libera somente após a detecção, a calibração e a preparação."};
+  const s=d.status||{}, msg=s.message||"";
+  const name=s.device_name||"Aparelho";
+  const port=s.port?" · "+s.port:"";
+  const dwell=msg.match(/descarregar \((\d+) s de (\d+) s\)/);
+  if(s.state==="conectando"){
+    if(s.phase==="calibrando"||/Calibrando/.test(msg))
+      return {kind:"busy",title:name+" detectado"+port+" · calibrando…",
+        detail:msg+" O exame libera somente após o término da calibração e da preparação."};
+    if(dwell){
+      const left=+dwell[1],total=+dwell[2];
+      return {kind:"busy",title:"Reconectando aparelho…",seconds:left,
+        progress:total>0?(total-left)/total:undefined,
+        detail:"Aguardando o aparelho descarregar para reconectar."};
+    }
+    if(/reconectando/i.test(msg))
+      return {kind:"busy",title:"Reconectando aparelho…",detail:msg};
+    if(s.phase==="detectando"||s.phase==="procurando"||!s.detected_auto)
+      return {kind:"busy",title:"Detectando aparelho…",
+        detail:"Procurando o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2 conectado neste computador."};
+    return {kind:"busy",title:"Conectando no "+name+"…",detail:msg};
+  }
+  if(s.state==="rodando"&&!d.ready){
+    const left=s.phase_seconds_left;
+    if(left>=0){
+      noticeSettleTotal=Math.max(noticeSettleTotal,left);
+      return {kind:"busy",title:"Preparando o aparelho para o exame",seconds:left,
+        progress:noticeSettleTotal>0?(noticeSettleTotal-left)/noticeSettleTotal:undefined,
+        detail:name+port+" · calibração terminada, o traçado está enquadrando. O exame libera quando a contagem zerar."};
+    }
+    return {kind:"busy",title:"Preparando o aparelho para o exame",detail:msg};
+  }
+  if(s.state==="rodando"&&s.auto_reconnect_in_seconds>=0&&s.loose)
+    return {kind:"busy",title:"Reconectando aparelho…",
+      seconds:s.auto_reconnect_in_seconds,
+      progress:(5-s.auto_reconnect_in_seconds)/5,
+      detail:"Derivação solta: reconectando automaticamente para a leitura voltar."};
+  if(s.state==="erro")
+    return {kind:"error",title:"Aparelho não encontrado",
+      seconds:s.retry_in_seconds>=0?s.retry_in_seconds:undefined,
+      progress:s.retry_in_seconds>=0?(15-s.retry_in_seconds)/15:undefined,
+      detail:(msg||"Confira o cabo do aparelho.")+
+        (s.retry_in_seconds>=0?" Nova tentativa automática em "+s.retry_in_seconds+" s.":"")+
+        " O exame só libera com o aparelho pronto."};
+  if(s.state==="parado"||s.state==="parando")
+    return {kind:"busy",title:"Detectando aparelho…",
+      detail:"Procurando o aparelho conectado neste computador."};
+  return null;
+}
+function updateDeviceNotice(d){
+  const box=document.getElementById("deviceNotice");
+  if(!me||me.role==="medico"){ box.classList.add("hidden"); return; }
+  const n=deviceNoticeFor(d);
+  if(n){
+    noticeWasBusy=true; noticeReadyUntil=0;
+    box.className=n.kind==="error"?"error":"";
+    document.getElementById("deviceNoticeTitle").textContent=n.title;
+    document.getElementById("deviceNoticeDetail").textContent=n.detail||"";
+    const count=document.getElementById("deviceNoticeCount");
+    if(n.seconds!==undefined&&n.seconds>=0){
+      count.classList.remove("hidden");
+      count.innerHTML=n.seconds+" <small>s</small>";
+    }else count.classList.add("hidden");
+    const wrap=document.getElementById("deviceNoticeBarWrap");
+    if(n.progress!==undefined){
+      wrap.classList.remove("hidden");
+      document.getElementById("deviceNoticeBar").style.width=
+        Math.round(Math.max(0,Math.min(1,n.progress))*100)+"%";
+    }else wrap.classList.add("hidden");
+    return;
+  }
+  const s=d.status||{};
+  if(d.ready&&noticeWasBusy&&!d.simulated){
+    noticeWasBusy=false; noticeSettleTotal=0;
+    noticeReadyUntil=Date.now()+4000;
+    box.className="ready";
+    document.getElementById("deviceNoticeTitle").textContent="Aparelho pronto para o exame";
+    document.getElementById("deviceNoticeDetail").textContent=
+      (s.device_name||"")+(s.port?" · "+s.port:"")+" · calibração e preparação terminadas, pode cadastrar e gravar.";
+    document.getElementById("deviceNoticeCount").classList.add("hidden");
+    document.getElementById("deviceNoticeBarWrap").classList.remove("hidden");
+    document.getElementById("deviceNoticeBar").style.width="100%";
+    return;
+  }
+  if(noticeReadyUntil&&Date.now()<noticeReadyUntil) return;
+  noticeReadyUntil=0;
+  if(!d.ready) noticeWasBusy=false;
+  box.classList.add("hidden");
+}
+function updateExamLock(){
+  const locked=!examReady||recordingNow;
+  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note"])
+    document.getElementById(id).disabled=locked;
+  const btn=document.getElementById("btn-record");
+  btn.disabled=locked;
+  btn.title=examReady?"":examLockReason;
+  document.getElementById("exam-lock-note").textContent=
+    recordingNow?"Gravando e enviando o exame…"
+    :examReady?"Aparelho pronto: pode cadastrar o paciente e gravar o exame."
+    :examLockReason;
 }
 async function loadLive(){
   try{
     const d=await api("/api/ao-vivo");
     const st=document.getElementById("agent-status");
+    document.getElementById("sim-banner").classList.toggle("hidden",!d.simulated);
+    examReady=!!d.ready;
+    examLockReason=d.lock_reason||"Aguardando o aparelho ficar pronto…";
+    updateExamLock(); updateDeviceNotice(d);
     if(!d.online){
       st.textContent="procurando o aparelho conectado…";
       document.getElementById("fc").textContent="--";
@@ -290,7 +420,7 @@ async function loadLive(){
     const s=d.status||{};
     st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
       (d.simulated?" · SIMULADOR DE TESTE":"");
-    const fcOk=s.heart_rate>=20&&s.heart_rate<=220&&
+    const fcOk=d.ready&&s.heart_rate>=20&&s.heart_rate<=220&&
       !(s.loose_leads||[]).includes("DII");
     document.getElementById("fc").textContent=
       fcOk?Math.round(s.heart_rate):"--";
@@ -344,15 +474,21 @@ function drawLive(leads,countsPerMV){
   }
 }
 /* ---------- medico ---------- */
+function renderDoctorExams(){
+  const q=document.getElementById("doctor-search").value;
+  const list=recentFirst(doctorExams).filter(e=>examMatches(e,q));
+  document.getElementById("doctor-exams").innerHTML=list.map(e=>
+    "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
+    "</td><td>"+esc(e.client_user)+"</td><td>"+fmtDate(e.created_at)+"</td><td>"+
+    statusBadge(e.status)+'</td><td><button class="sec" onclick="openExam(\''+e.id+
+    '\')">Abrir</button></td></tr>').join("") ||
+    '<tr><td colspan="5" class="mut">'+(q?"Nenhum exame encontrado para essa busca.":"Nenhum exame na fila.")+"</td></tr>";
+}
 async function loadDoctor(){
   try{
     const d=await api("/api/medico/exames");
-    document.getElementById("doctor-exams").innerHTML=d.exams.map(e=>
-      "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
-      "</td><td>"+esc(e.client_user)+"</td><td>"+fmtDate(e.created_at)+"</td><td>"+
-      statusBadge(e.status)+'</td><td><button class="sec" onclick="openExam(\''+e.id+
-      '\')">Abrir</button></td></tr>').join("") ||
-      '<tr><td colspan="5" class="mut">Nenhum exame na fila.</td></tr>';
+    doctorExams=d.exams||[];
+    renderDoctorExams();
   }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
 }
 async function openExam(id){
@@ -404,6 +540,32 @@ async function submitReport(){
     loadDoctor();
   }catch(e){ msg("doctor-msg",e.message); }
 }
+
+
+/* presenca da pagina: fechar o navegador/aba encerra o programa.
+   Heartbeat a cada 2 s; recarregar manda beacon mas a pagina nova
+   volta a mandar heartbeat dentro da margem, sem encerrar. Se o
+   fechamento foi segurado por exame gravando, o aviso aparece aqui
+   ao reabrir. */
+async function pilotoPresence(){
+  try{
+    const d=await api("/api/piloto-presenca",{method:"POST",body:{}});
+    if(d.close_warning){
+      document.getElementById("close-warning-text").textContent=d.close_warning;
+      document.getElementById("close-warning").classList.remove("hidden");
+    }
+  }catch(e){ /* modo servidor antigo: sem presenca */ }
+}
+pilotoPresence(); setInterval(pilotoPresence,2000);
+function pilotoClosed(){
+  try{
+    if(navigator.sendBeacon)
+      navigator.sendBeacon("/api/piloto-fechou",new Blob(["{}"],{type:"application/json"}));
+    else fetch("/api/piloto-fechou",{method:"POST",keepalive:true,body:"{}"});
+  }catch(e){}
+}
+window.addEventListener("pagehide",pilotoClosed);
+window.addEventListener("beforeunload",pilotoClosed);
 
 /* sessao existente? */
 api("/api/eu").then(d=>{me=d;enter();}).catch(()=>show("view-login"));
