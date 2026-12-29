@@ -46,3 +46,53 @@ guardado e baixavel em .ecgpack, aguardando a integracao.
 O formato final (campos, autenticacao, retorno do status do
 laudo) e definido junto com a empresa ao integrar no website
 dela. Log do programa nao guarda nome, CPF nem nota do paciente.
+
+PONTE SITE PUBLICO <-> SERVICO LOCAL (cliente loga no site e faz o exame)
+=========================================================================
+O cliente abre o navegador, loga no site (demonstracao ou website
+da empresa) e a pagina desse site fala direto com o servico local,
+sempre ligado em segundo plano no computador do aparelho, em
+http://127.0.0.1:8090 (se a porta estiver ocupada, 8091..8099; a
+pagina deve tentar nessa ordem). E o servico quem detecta, calibra
+e captura do aparelho; sem aparelho conectado/identificado, o
+exame fica travado, sem tracado sintetico.
+
+Fluxo da pagina do site:
+  1. GET  /api/ponte/status        servico presente? aparelho
+                                    online/pronto? motivo da trava
+  2. POST /api/ponte/sessao        token curto da ponte (30 min),
+                                    so para origem permitida
+  3. POST /api/ponte/conectar      comecar a detectar/calibrar
+                                    (header X-Ponte-Token: <token>)
+  4. GET  /api/ponte/ao-vivo       estado, calibracao/pronto,
+                                    tracado ao vivo (leads), FC no
+                                    status; repetir ~2x por segundo
+  5. POST /api/ponte/exames        {"patient":{name,cpf,birth,
+                                    sex,note}} -> exame criado
+                                    (409 se aparelho nao pronto)
+  6. POST /api/ponte/exames/{id}/gravar   grava 10 s e envia
+  7. GET  /api/ponte/exames        lista, recentes em cima,
+                                    status aguardando_laudo
+  8. GET  /api/ponte/exames/{id}/ver          folha do exame
+     GET  /api/ponte/exames/{id}/exame.ecgpack  arquivo do exame
+  9. POST /api/ponte/reiniciar-conexao  em erro/sem aparelho;
+                                    reinicia so a conexao, sem
+                                    desligar o servico
+
+Origens permitidas (CORS restrito, nunca qualquer site):
+  - https://muse.ai (site de demonstracao)
+  - o proprio servico local (127.0.0.1/localhost)
+  - website da empresa: configurar na instalacao
+      ECG_PILOTO_ORIGENS=https://exames.empresa.com.br
+    (varias separadas por virgula) e reiniciar o servico.
+  Opcional: ECG_PILOTO_PONTE_TOKEN=<token da instalacao> exige
+  esse token fixo no header X-Ponte-Token em vez do token de
+  sessao emitido. Nao por token em log nem em chat.
+
+Limites do navegador: site https chamando 127.0.0.1 e rede local
+privada (Private Network Access). O servico responde o preflight
+com Access-Control-Allow-Private-Network, mas o navegador pode
+pedir permissao de rede local ao usuario na primeira vez; se ele
+negar, a pagina nao alcanca o servico e deve orientar a permitir
+e recarregar. Servico nao instalado/desligado = status nao
+responde: a pagina orienta baixar/instalar o pacote no Suporte.

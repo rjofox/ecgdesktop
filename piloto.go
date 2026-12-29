@@ -133,6 +133,7 @@ type pilotoServer struct {
 	keepAlive           atomic.Bool
 	onBrowserClosed     func() // navegador fechou: parar agente e aguardar
 	onRestartConnection func() // reiniciar so a conexao/agente, sem desligar
+	ponteSessions       map[string]time.Time // hash do token da ponte -> expiracao
 	presence            *pilotoPresence
 	closeWarning        string // fechamento segurado por gravacao, avisar ao reabrir
 }
@@ -321,6 +322,28 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
 	mux.HandleFunc("/api/piloto-fechou", s.handlePilotoClosed)
 	mux.HandleFunc("/api/suporte/reiniciar-conexao", s.handlePilotoReiniciarConexao)
+	// ponte site publico <-> servico local (piloto_ponte.go): a
+	// pagina do site (demonstracao/website da empresa) detecta o
+	// servico em 127.0.0.1, conecta no aparelho, ve o tracado ao
+	// vivo e grava/envia o exame, sem abrir o site local.
+	mux.HandleFunc("/api/ponte/sessao", s.ponte(s.handlePonteSessao, false))
+	mux.HandleFunc("/api/ponte/status", s.ponte(s.handlePonteStatus, false))
+	mux.HandleFunc("/api/ponte/conectar", s.ponte(s.handlePonteConectar, true))
+	mux.HandleFunc("/api/ponte/ao-vivo", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		s.handleLive(w, r, s.ponteSessaoCliente())
+	}, true))
+	mux.HandleFunc("/api/ponte/exames", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		s.handleClientExams(w, r, s.ponteSessaoCliente())
+	}, true))
+	mux.HandleFunc("/api/ponte/exames/", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		// reaproveita a acao do cliente trocando o prefixo
+		r2 := r.Clone(r.Context())
+		u := *r.URL
+		u.Path = "/api/cliente/exames/" + strings.TrimPrefix(r.URL.Path, "/api/ponte/exames/")
+		r2.URL = &u
+		s.handleClientExamAction(w, r2, s.ponteSessaoCliente())
+	}, true))
+	mux.HandleFunc("/api/ponte/reiniciar-conexao", s.ponte(s.handlePilotoReiniciarConexao, true))
 	return mux
 }
 

@@ -120,3 +120,14 @@ LIMITES (falar na apresentacao)
 - No Linux, a camada de aparelhos segue os mesmos protocolos
   ja provados no Windows; o primeiro teste e com o simulador
   de paciente, como neste roteiro.
+
+SITE PUBLICO CONECTANDO NO APARELHO
+-----------------------------------
+Com o servico instalado e sempre ligado em segundo plano, o
+cliente pode abrir o navegador, logar no site e fazer o exame
+por la: a pagina do site conversa com o servico local
+(127.0.0.1:8090), que detecta, calibra e captura do aparelho.
+Sem aparelho conectado, o exame fica travado no site tambem.
+Na primeira vez o navegador pode pedir permissao de rede local:
+permitir e recarregar a pagina. Detalhes tecnicos em
+INTEGRACAO-PLATAFORMA.txt.
