@@ -251,6 +251,12 @@ func (s *pilotoServer) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(pilotoHTML)
 	})
+	// suporte sem login: pacotes de drivers Windows/Linux separados,
+	// servidos pelo proprio programa (piloto_suporte.go)
+	mux.HandleFunc("/suporte/drivers-windows.zip",
+		s.handleSuporteDownload("Drivers-ECG-Windows.zip", suportePacoteWindows()))
+	mux.HandleFunc("/suporte/drivers-linux.zip",
+		s.handleSuporteDownload("Drivers-ECG-Linux.zip", suportePacoteLinux()))
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/logout", s.requireRole("", s.handleLogout))
 	mux.HandleFunc("/api/eu", s.requireRole("", s.handleMe))

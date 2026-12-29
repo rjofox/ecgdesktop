@@ -46,6 +46,15 @@ ficar nada rodando escondido. Recarregar a pagina nao fecha. Se
 fechar com um exame gravando, o programa segura o fechamento para
 nao perder o exame e avisa ao reabrir a pagina.
 
+SUPORTE (drivers, sem logar)
+----------------------------
+Na tela de login, no canto, o botao "Suporte" abre a area de
+drivers, sem precisar logar: download separado "Drivers para
+Windows" (coletor + instalador, sem binario de driver de
+terceiro) e "Drivers para Linux" (regra de permissao, o driver
+ja vem no sistema). Os downloads saem do proprio programa, sem
+internet.
+
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------
   cliente  / cliente123   (faz exame, baixa laudo)

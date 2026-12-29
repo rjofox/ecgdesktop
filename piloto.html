@@ -67,6 +67,19 @@
   #deviceNotice.error #deviceNoticeBar{background:#f0a49c}
   #deviceNotice.ready #deviceNoticeBar{background:#7fd6a8}
   input:disabled,select:disabled{opacity:.55}
+  /* suporte: botao pequeno no canto da tela de login */
+  #view-login{position:relative}
+  #btn-support{position:absolute;top:14px;right:14px;padding:5px 12px;
+    font-size:13px;border-radius:999px}
+  .support-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:720px){.support-grid{grid-template-columns:1fr}}
+  .support-box{border:1px solid var(--line);border-radius:12px;padding:18px;
+    background:#0b1220}
+  .support-box h3{margin-top:0}
+  .support-box code{display:block;background:#000;color:#e2e8f0;border-radius:8px;
+    padding:10px 12px;margin:10px 0;font-size:13px;white-space:pre-wrap}
+  a.download{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;
+    padding:11px 18px;font-weight:600;text-decoration:none;margin-top:8px}
 </style>
 </head>
 <body>
@@ -95,6 +108,7 @@
   </section>
   <!-- LOGIN -->
   <section id="view-login" class="card" style="max-width:430px;margin:40px auto">
+    <button id="btn-support" class="sec" onclick="show('view-support')">Suporte</button>
     <h2 style="margin-top:0">Entrar</h2>
     <label>Usuário</label>
     <input id="login-user" autocomplete="username" placeholder="cliente ou medico">
@@ -107,6 +121,44 @@
        fora de teste controlado e autorizado.</p>
   </section>
 
+
+  <!-- SUPORTE (sem login): pacotes de drivers separados -->
+  <section id="view-support" class="card hidden" style="max-width:860px;margin:40px auto">
+    <div class="topbar">
+      <h2 style="margin:0">Suporte — drivers dos aparelhos</h2>
+      <button class="sec" onclick="show('view-login')">Voltar para o login</button>
+    </div>
+    <p class="mut">Use quando um computador novo não reconhece o aparelho
+       (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2), sem precisar
+       instalar o programa do fabricante. Baixe o pacote do sistema daquele
+       computador. Os downloads saem deste próprio programa, sem internet.</p>
+    <div class="support-grid">
+      <div class="support-box">
+        <h3>Drivers para Windows</h3>
+        <p class="mut">Para computador Windows novo que não reconhece o aparelho.
+           O pacote <strong>não contém driver de terceiro</strong>: ele traz um
+           coletor e um instalador. Primeiro rode
+           <strong>Coletar-Drivers-ECG.bat</strong> no PC onde os aparelhos já
+           funcionam — ele exporta os drivers assinados já instalados lá.
+           Depois leve o pacote gerado ao PC novo, extraia e rode
+           <strong>Instalar-Drivers-ECG.bat</strong>. O passo a passo completo
+           vai no LEIAME dentro do pacote.</p>
+        <a class="download" href="/suporte/drivers-windows.zip" download>Baixar drivers para Windows</a>
+      </div>
+      <div class="support-box">
+        <h3>Drivers para Linux</h3>
+        <p class="mut">No Linux o driver já vem no sistema, não precisa instalar
+           nada do fabricante. O pacote só traz a <strong>regra de permissão</strong>
+           do aparelho, para instalar uma vez no computador da unidade.
+           Extraia o pacote e, na pasta dele, rode:</p>
+        <code>sudo cp 99-ecg-piloto.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules</code>
+        <p class="mut">Depois desconecte e conecte o aparelho de novo. No dia a
+           dia ninguém precisa de senha de administrador.</p>
+        <a class="download" href="/suporte/drivers-linux.zip" download>Baixar drivers para Linux</a>
+      </div>
+    </div>
+  </section>
 
   <!-- CLIENTE -->
   <section id="view-client" class="hidden">
@@ -198,9 +250,10 @@ async function api(path,opts){
   return data;
 }
 function show(id){
-  for(const v of ["view-login","view-client","view-doctor"])
+  for(const v of ["view-login","view-support","view-client","view-doctor"])
     document.getElementById(v).classList.toggle("hidden",v!==id);
-  document.getElementById("userbox").classList.toggle("hidden",id==="view-login");
+  document.getElementById("userbox").classList.toggle("hidden",
+    id==="view-login"||id==="view-support");
   if(id!=="view-client") document.getElementById("deviceNotice").classList.add("hidden");
 }
 function msg(id,text,ok){
