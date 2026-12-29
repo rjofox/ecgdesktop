@@ -131,6 +131,8 @@
   .live-footer{flex-wrap:wrap;gap:8px} input,select{max-width:100%}
   .config-tabs{overflow-x:auto;flex-wrap:nowrap}
 }
+  body.presentation #cadastro-card .row,body.presentation #client-exams,body.presentation #exam-patient{visibility:hidden}
+  .q-bom{color:#137547;font-weight:bold}.q-atencao{color:#9a6200;font-weight:bold}.q-solto{color:#b3261e;font-weight:bold}.q-sem_sinal{color:#486581;font-weight:bold}
 </style>
 </head>
 <body>
@@ -342,7 +344,10 @@ sudo udevadm control --reload-rules</code>
       <div class="topbar">
         <h2 style="margin:0">Exame Eletrocardiograma — <span id="examState">Parado</span></h2>
         <span><button id="btn-new-exam" onclick="novoExame()">Novo Exame</button>
-        <button class="sec" onclick="openConfig()">Configuração</button></span>
+        <button class="sec" onclick="openConfig()">Configuração</button>
+        <button class="sec" onclick="window.open('/manual','_blank')">Manual</button>
+        <button class="sec" onclick="openTraining()">Vídeo de treinamento</button>
+        <button class="sec" id="btnPresentation" onclick="togglePresentation()">Modo apresentação</button></span>
       </div>
       <p class="mut">Clique em <strong>Novo Exame</strong> para cadastrar o paciente.
          Se a leitura estiver parada, ele inicia a leitura também; já lendo,
@@ -371,6 +376,8 @@ sudo udevadm control --reload-rules</code>
         <label><input type="checkbox" id="filter_60hz" checked onchange="salvarFiltros()">Filtro 60Hz</label>
         <label><input type="checkbox" id="filter_muscular" checked onchange="salvarFiltros()">Filtro Muscular</label>
         <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
+        <div id="signalQuality" role="status" style="width:100%;font-size:14px">Qualidade do sinal: conferindo…</div>
+        <div class="mut" style="width:100%;font-size:12px">Atalhos: Ctrl+N novo exame · Ctrl+G gravar e enviar · Ctrl+M manual</div>
       </div>
     </div>
 
@@ -442,6 +449,9 @@ sudo udevadm control --reload-rules</code>
          e os filtros da tela ao vivo (também ficam no rodapé, ao lado da FC).</p>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 14px 12px 0;cursor:pointer"><input type="checkbox" id="cfg_filter_60hz" checked>Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px;cursor:pointer"><input type="checkbox" id="cfg_filter_muscular" checked>Filtro Muscular</label>
+      <h3>Backup automático</h3>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_backup_enabled" checked>
+      Guardar uma cópia de cada exame salvo (.ecgpack) na pasta de backup — desmarque para desabilitar; a escolha fica salva</label>
       <div class="row">
         <button class="sec" onclick="closeConfig();show('view-support')">Suporte</button>
         <a class="download" href="/suporte/apresentacao.txt" download>Baixar roteiro da demonstração</a>
@@ -473,6 +483,15 @@ sudo udevadm control --reload-rules</code>
     </div>
   </section>
   </div>
+<div id="presentationBanner" class="hidden" role="status" style="background:#102a43;color:#fff;border-radius:10px;padding:8px 12px;margin:10px 0">Modo apresentação: dados do paciente ocultos. <button class="sec" onclick="togglePresentation()">Sair do modo apresentação</button></div>
+<div id="trainingOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Vídeo de treinamento" style="position:fixed;inset:0;background:rgba(8,30,55,.72);display:flex;align-items:center;justify-content:center;z-index:60">
+  <section style="background:#fff;border-radius:14px;padding:16px;max-width:900px;width:94vw">
+    <div class="topbar"><h2 style="margin:0">Vídeo de treinamento</h2>
+    <button class="sec" onclick="closeTraining()">Voltar</button></div>
+    <video id="trainingVideo" controls preload="metadata" style="width:100%;margin-top:12px;background:#000" src="/treinamento.mp4"></video>
+    <p class="mut">Treinamento curto dentro do programa, sem dado de paciente.</p>
+  </section>
+</div>
 </main>
 
 <script>
@@ -693,11 +712,13 @@ function carregarFiltros(){
     const f=JSON.parse(localStorage.getItem("ecg-filtros")||"{}");
     if(f.filter_60hz!==undefined) document.getElementById("filter_60hz").checked=!!f.filter_60hz;
     if(f.filter_muscular!==undefined) document.getElementById("filter_muscular").checked=!!f.filter_muscular;
+    if(f.backup_enabled!==undefined) document.getElementById("cfg_backup_enabled").checked=!!f.backup_enabled;
   }catch(e){}
 }
 async function salvarFiltros(){
   const body={filter_60hz:document.getElementById("filter_60hz").checked,
-              filter_muscular:document.getElementById("filter_muscular").checked};
+              filter_muscular:document.getElementById("filter_muscular").checked,
+              backup_enabled:document.getElementById("cfg_backup_enabled").checked};
   try{ localStorage.setItem("ecg-filtros",JSON.stringify(body)); }catch(e){}
   try{ await api("/api/cliente/filtros",{method:"POST",body}); return true; }
   catch(e){ return false; }
@@ -1206,6 +1227,33 @@ async function checkUpdate(manual){
     }else if(manual&&st){st.textContent="Versão v"+j.current+". "+(j.note||"");}
   }catch(e){ if(manual&&st)st.textContent="Não consegui conferir agora (sem internet?)."; }
 }
+
+/* v0.12.0: qualidade, manual, video, apresentacao, atalhos */
+let presentationMode=false;
+function togglePresentation(){
+  presentationMode=!presentationMode;
+  document.body.classList.toggle("presentation",presentationMode);
+  document.getElementById("presentationBanner").classList.toggle("hidden",!presentationMode);
+  document.getElementById("btnPresentation").textContent=presentationMode?"Sair da apresentação":"Modo apresentação";
+}
+function openTraining(){document.getElementById("trainingOverlay").classList.remove("hidden");const v=document.getElementById("trainingVideo");if(v)v.play().catch(()=>{});}
+function closeTraining(){document.getElementById("trainingOverlay").classList.add("hidden");const v=document.getElementById("trainingVideo");if(v)v.pause();}
+async function refreshSignalQuality(){
+  try{
+    const j=await api("/api/cliente/qualidade");
+    const el=document.getElementById("signalQuality");if(!el)return;
+    const dots=(j.leads||[]).map(q=>'<span class="q-'+q.status+'">● '+esc(q.lead)+'</span>').join(' ');
+    el.innerHTML='Qualidade do sinal: <span class="q-'+j.overall+'">'+esc(j.message)+'</span> '+dots;
+  }catch(e){}
+}
+setInterval(refreshSignalQuality,2000);
+document.addEventListener("keydown",ev=>{
+  if(!ev.ctrlKey&&!ev.metaKey)return;
+  const k=ev.key.toLowerCase();
+  if(k==="n"){ev.preventDefault();novoExame();}
+  else if(k==="g"){ev.preventDefault();const b=document.getElementById("btn-record");if(b&&!b.disabled)createAndRecord();}
+  else if(k==="m"){ev.preventDefault();window.open('/manual','_blank');}
+});
 </script>
 </body>
 </html>

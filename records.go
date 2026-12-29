@@ -642,6 +642,7 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 	for _, p := range recs {
 		totalSecs += p.seconds
 	}
+	backupPath, backupErr := copyExamToBackup(pkgPath)
 	resp := map[string]any{
 		"package_path":  pkgPath,
 		"package_name":  pkgName,
@@ -653,6 +654,12 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		"manifest":      manifest,
 		"preview":       preview,
 		"package_bytes": totalBytes,
+	}
+	if backupPath != "" {
+		resp["backup_path"] = backupPath
+		resp["backup_message"] = "Backup automatico guardado em " + backupPath
+	} else if backupErr != nil {
+		resp["backup_message"] = "Exame salvo, mas o backup automatico falhou: " + backupErr.Error()
 	}
 	if cfg.APIAutoSend && cfg.APIURL != "" {
 		entry := enqueueAPIExam(pkgName)

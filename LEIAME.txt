@@ -680,3 +680,20 @@ LIMITES DESTA VERSAO
 
 Confira sempre o tracado contra o programa original antes de enviar para
 laudo. O laudo e responsabilidade do medico.
+
+
+NOVIDADES v0.12.0
+- Snapshot da v0.11.1 guardado a parte (zip + branch no
+  GitHub) para poder voltar atras.
+- Backup automatico do .ecgpack ao salvar (Configuracao ->
+  Pastas e modo assistido; ligado por padrao).
+- Qualidade do sinal antes de gravar, no rodape da tela:
+  verde bom, amarelo atencao, vermelho eletrodo solto.
+- Atalhos: Ctrl+N novo exame, Ctrl+G gravar, Ctrl+S
+  salvar, Ctrl+P imprimir, Ctrl+M manual.
+- Modo apresentacao: oculta dados do paciente na tela.
+- Manual do enfermeiro (1 pagina, imprimivel) e video
+  curto de treinamento, botoes na tela principal.
+- Assinatura digital preparada: Assinar-ECG-Desktop.bat
+  assina quando houver certificado; sem certificado o
+  Windows avisa editor desconhecido.

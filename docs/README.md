@@ -17,3 +17,5 @@ capítulo é curto e aponta para os arquivos certos do código.
 
 O histórico detalhado de cada versão continua no
 [README principal](../README.md), depois do guia rápido.
+
+7. [Assinatura, backup, qualidade, manual e vídeo](07-assinatura-backup-qualidade.md)

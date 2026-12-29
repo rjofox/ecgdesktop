@@ -165,6 +165,9 @@
   #leadZoomInfo.warn{color:#f0a49c}
   #leadZoomClose{margin-left:auto}
   #leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto;display:block;background:#000;border:1px solid #333;border-radius:8px}
+  #trainingOverlay{position:fixed;inset:0;background:rgba(8,30,55,.72);display:flex;align-items:center;justify-content:center;z-index:60}
+  body.presentation #patientSummary,body.presentation .exam-patient{visibility:hidden}
+  .q-bom{color:#137547;font-weight:bold}.q-atencao{color:#9a6200;font-weight:bold}.q-solto{color:#b3261e;font-weight:bold}.q-sem_sinal{color:#486581;font-weight:bold}
 </style>
 </head>
 <body>
@@ -197,6 +200,9 @@
       <button id="openExam" class="secondary" onclick="document.getElementById('examFile').click()">Abrir exame gravado</button>
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
+      <button class="secondary" id="btnManual" onclick="openManual()">Manual</button>
+      <button class="secondary" id="btnVideo" onclick="openTraining()">Vídeo de treinamento</button>
+      <button class="secondary" id="btnPresentation" onclick="togglePresentation()">Modo apresentação</button>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_60hz" checked onchange="saveConfig()">Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_muscular" checked onchange="saveConfig()">Filtro Muscular</label>
       <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="heartRateValue">--</span><span class="heart-rate-unit">bpm</span></div>
@@ -205,7 +211,9 @@
     <p id="recordStatus"></p>
     <p id="recordsCounter">Registros capturados: 0</p>
     <canvas id="liveCanvas" width="1040" height="760" title="Clique numa derivação para ver maior"></canvas>
+    <div id="signalQuality" role="status" aria-label="Qualidade do sinal antes de gravar" style="font-size:14px;margin-top:6px">Qualidade do sinal: conferindo…</div>
     <p id="liveStatus" class="muted">Iniciando a captura automaticamente…</p>
+    <p class="muted" style="font-size:12px;margin:2px 0 0">Atalhos: Ctrl+N novo exame · Ctrl+G gravar registro · Ctrl+S salvar exame · Ctrl+P imprimir · Ctrl+M manual</p>
   </section>
 
   <section class="card hidden" id="examView">
@@ -421,6 +429,13 @@
     <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
     <label>Pasta onde o Dynamis salva/exporta os exames</label>
     <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
+    <label>Backup automático do exame salvo (.ecgpack)</label>
+    <label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--text)">
+      <input type="checkbox" id="backup_enabled" checked onchange="saveConfig()">
+      Guardar uma cópia de cada exame salvo na pasta de backup
+    </label>
+    <label>Pasta de backup (vazio = Documentos/ECGDesktop/backup)</label>
+    <div class="row"><input type="text" id="backup_folder" placeholder="Pasta de backup"><button class="secondary" onclick="pick('backup_folder','folder')">Procurar</button></div>
     <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack)</label>
     <div class="row"><input type="text" id="output_folder"><button class="secondary" onclick="pick('output_folder','folder')">Procurar</button></div>
     <div class="actions">
@@ -441,6 +456,15 @@
   </section>
   </div>
 
+<div id="presentationBanner" class="hidden" role="status" style="background:#102a43;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px">Modo apresentação: dados do paciente ocultos. <button class="secondary" onclick="togglePresentation()">Sair do modo apresentação</button></div>
+<div id="trainingOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Vídeo de treinamento">
+  <section style="background:#fff;border-radius:14px;padding:16px;max-width:900px;width:94vw">
+    <div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">Vídeo de treinamento</h2>
+    <button class="secondary" onclick="closeTraining()">Voltar</button></div>
+    <video id="trainingVideo" controls preload="metadata" style="width:100%;margin-top:12px;background:#000" src="/treinamento.mp4"></video>
+    <p class="muted">Treinamento curto dentro do programa: preparar, eletrodos, qualidade do sinal, gravar e salvar. Sem dado de paciente.</p>
+  </section>
+</div>
 </main>
 <div id="confirmOverlay" class="hidden">
   <section id="confirmPanel">
@@ -456,7 +480,7 @@ const $=id=>document.getElementById(id);
 // janela propria do programa (v0.9.0): downloads e PDF sem aba de
 // navegador; no navegador o comportamento continua o de antes
 const APP_WINDOW=!!window.__ecgDesktopApp;
-const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder','dynamis_port','wincardio_port','output_folder'];
+const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder','dynamis_port','wincardio_port','output_folder','backup_folder'];
 let currentDevice='dynamis';
 function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v6'?'WinCardio v6':d==='wincardio-rev2'?'WinCardio Rev 2 (versão 11)':d==='auto'?'Automático':'Dynamis';}
 function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
@@ -691,6 +715,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('dynamis_auto_reconnect').checked=c.dynamis_auto_reconnect!==false;
   $('filter_60hz').checked=c.filter_60hz!==false;
   $('filter_muscular').checked=c.filter_muscular!==false;
+  $('backup_enabled').checked=c.backup_enabled!==false;
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
   if(c.live_gain)$('liveGain').value=String(c.live_gain);
@@ -702,6 +727,7 @@ async function saveConfig(voltar){
   body.dynamis_auto_reconnect=$('dynamis_auto_reconnect').checked;
   body.filter_60hz=$('filter_60hz').checked;
   body.filter_muscular=$('filter_muscular').checked;
+  body.backup_enabled=$('backup_enabled').checked;
   body.device=$('device_select').value;
   body.api_url=$('api_url').value.trim();
   body.api_auto_send=$('api_auto_send').checked;
@@ -1823,6 +1849,40 @@ async function analyzeDynamisCalibration(){
   }catch(e){st.textContent=e.message;}
 }
 checkUpdate(false); setInterval(()=>checkUpdate(false),6*60*60*1000);
+
+// v0.12.0: qualidade do sinal, manual, video, apresentacao, atalhos
+let presentationMode=false;
+function togglePresentation(){
+  presentationMode=!presentationMode;
+  document.body.classList.toggle('presentation',presentationMode);
+  $('presentationBanner').classList.toggle('hidden',!presentationMode);
+  $('btnPresentation').textContent=presentationMode?'Sair da apresentação':'Modo apresentação';
+  if(presentationMode)$('patientSummary').textContent='Paciente: oculto no modo apresentação.';
+  else updatePatientSummary();
+}
+function openManual(){window.open('/manual','_blank');}
+function openTraining(){$('trainingOverlay').classList.remove('hidden');const v=$('trainingVideo');if(v)v.play().catch(()=>{});}
+function closeTraining(){$('trainingOverlay').classList.add('hidden');const v=$('trainingVideo');if(v)v.pause();}
+async function refreshSignalQuality(){
+  try{
+    const j=await api('/api/qualidade');
+    const el=$('signalQuality');if(!el)return;
+    const dots=(j.leads||[]).map(q=>'<span class="q-'+q.status+'" title="'+esc(q.lead)+': '+esc(q.status)+'">● '+esc(q.lead)+'</span>').join(' ');
+    el.innerHTML='Qualidade do sinal: <span class="q-'+j.overall+'">'+esc(j.message)+'</span> '+dots;
+  }catch(e){}
+}
+setInterval(refreshSignalQuality,2000);refreshSignalQuality();
+document.addEventListener('keydown',ev=>{
+  if(!ev.ctrlKey&&!ev.metaKey)return;
+  const tag=(document.activeElement&&document.activeElement.tagName)||'';
+  const typing=tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT';
+  const k=ev.key.toLowerCase();
+  if(k==='n'){ev.preventDefault();newExam();}
+  else if(k==='g'){ev.preventDefault();if(!$('liveCapture').disabled)captureRecord();}
+  else if(k==='s'){ev.preventDefault();if(!$('saveOverlay').classList.contains('hidden'))saveExam();else if(!$('liveSave').disabled)openSaveExam();}
+  else if(k==='p'){ev.preventDefault();if(!$('saveOverlay').classList.contains('hidden'))printSaveSheet();}
+  else if(k==='m'&&!typing){ev.preventDefault();openManual();}
+});
 </script>
 </body>
 </html>

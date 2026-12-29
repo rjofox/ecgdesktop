@@ -111,6 +111,7 @@ type pilotoCommand struct {
 	Filter60Hz     *bool   `json:"filter_60hz,omitempty"`
 	FilterMuscular *bool   `json:"filter_muscular,omitempty"`
 	ExamFormat     string  `json:"exam_format,omitempty"`
+	BackupEnabled  *bool   `json:"backup_enabled,omitempty"`
 }
 
 type pilotoAgent struct {
@@ -351,6 +352,11 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/comandos", s.requireAgent(s.handleAgentCommands))
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
+	mux.HandleFunc("/manual", handleManual)
+	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
+	mux.HandleFunc("/api/cliente/qualidade", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleSignalQuality(w, r)
+	}))
 	mux.HandleFunc("/api/atualizacao", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		writeJSON(w, 200, checkUpdate(nil, updateCheckURL()))
 	}))
@@ -839,21 +845,24 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 	var req struct {
 		Filter60Hz     *bool `json:"filter_60hz"`
 		FilterMuscular *bool `json:"filter_muscular"`
+		BackupEnabled  *bool `json:"backup_enabled"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 		writeJSON(w, 400, map[string]string{"error": "filtros invalidos"})
 		return
 	}
 	applyLiveFilters(req.Filter60Hz, req.FilterMuscular)
+	applyBackupEnabled(req.BackupEnabled)
 	s.mu.Lock()
 	if agent := s.agentOnlineLocked(); agent != nil {
 		agent.Commands = append(agent.Commands, pilotoCommand{
-			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular})
+			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular, BackupEnabled: req.BackupEnabled})
 	}
 	s.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"ok": true,
 		"filter_60hz":     cfg.Filter60Hz == nil || *cfg.Filter60Hz,
-		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular})
+		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular,
+		"backup_enabled":  backupEnabled()})
 }
 
 // formato do exame salvo (web): v0.10.9 sempre .ecgpack;
@@ -1119,6 +1128,7 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		}
 		exam.Ecgpack = name
 		totalBytes += len(data)
+		_, _ = backupExamBytes(name, data) // copia de backup; falha nao desfaz o exame
 	}
 	if wxmlData != nil {
 		name := exam.ID + ".WXML"

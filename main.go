@@ -67,6 +67,10 @@ type Config struct {
 	APITokenSet   bool   `json:"api_token_set,omitempty"`
 	APIToken      string `json:"api_token,omitempty"`
 	APIClearToken bool   `json:"api_clear_token,omitempty"`
+	// backup automatico do .ecgpack ao salvar (v0.12.0):
+	// nil = ligado; pasta vazia = Documents/ECGDesktop/backup
+	BackupEnabled *bool  `json:"backup_enabled,omitempty"`
+	BackupFolder  string `json:"backup_folder,omitempty"`
 }
 
 type Patient struct {
@@ -256,6 +260,10 @@ func main() {
 	mux.HandleFunc("/api/open-file", handleOpenFile)
 	mux.HandleFunc("/api/associate-ecgpack", handleAssociateEcgpack)
 	mux.HandleFunc("/api/update/check", handleUpdateCheck)
+	mux.HandleFunc("/api/qualidade", handleSignalQuality)
+	mux.HandleFunc("/api/backup/status", handleBackupStatus)
+	mux.HandleFunc("/manual", handleManual)
+	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
 	mux.HandleFunc("/api/calibracao/dynamis/analisar", handleDynamisCalibrationAnalyze)
 	mux.HandleFunc("/api/ping", handlePing)
 	mux.HandleFunc("/api/show-window", handleShowWindow)

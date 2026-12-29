@@ -242,6 +242,7 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 		}
 		if cmd.Type == "filtros" {
 			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)
+			applyBackupEnabled(cmd.BackupEnabled)
 		}
 		if cmd.Type == "formato" {
 			applyExamFormat(cmd.ExamFormat)

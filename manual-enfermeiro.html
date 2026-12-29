@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Manual do enfermeiro — ECG em 1 página</title>
+<style>
+@page{size:A4 portrait;margin:12mm}
+body{font-family:system-ui,Arial,sans-serif;color:#123;margin:18px;max-width:900px}
+h1{color:#0a3d91;margin:0 0 4px} h2{color:#0a3d91;margin:16px 0 6px;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{border:1px solid #bcd;border-radius:12px;padding:12px}
+ol,ul{margin:6px 0;padding-left:22px;line-height:1.55}
+.warn{background:#fff3cd;border:1px solid #e6c65c;border-radius:10px;padding:10px}
+.ok{background:#e7f6ec;border:1px solid #7bc48d;border-radius:10px;padding:10px}
+button{background:#0a3d91;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+@media print{button{display:none}body{margin:0}}
+</style></head><body>
+<h1>ECG — manual rápido do enfermeiro</h1>
+<p>Uma página: preparar, colocar os eletrodos, conferir a qualidade, gravar e salvar.</p>
+<button onclick="window.print()">Imprimir esta página</button>
+<div class="grid">
+<section class="card"><h2>1. Preparar</h2><ol>
+<li>Paciente deitado, relaxado, sem falar nem se mexer.</li>
+<li>Pele limpa e seca nos pontos dos eletrodos; retire creme/óleo.</li>
+<li>Confira cabos e aparelho ligado no USB. Feche o programa do fabricante.</li>
+<li>Clique em <b>Novo Exame</b> e cadastre o paciente.</li></ol>
+<h2>2. Qualidade do sinal</h2><ul>
+<li><b style="color:#178a3c">Verde:</b> pode gravar.</li>
+<li><b style="color:#a86a00">Amarelo:</b> confira contato, pele e ruído.</li>
+<li><b style="color:#b3261e">Vermelho:</b> eletrodo solto — o programa diz o nome: confira esse eletrodo.</li></ul>
+<h2>3. Gravar e salvar</h2><ol>
+<li>Espere o traçado ficar estável.</li>
+<li><b>Gravar registro (10 s)</b> — atalho <b>Ctrl+G</b>.</li>
+<li><b>Salvar exame</b> — atalho <b>Ctrl+S</b>. Confira a folha.</li>
+<li><b>Imprimir</b> — atalho <b>Ctrl+P</b>, quando precisar.</li></ol>
+<p class="ok">O exame sai em <b>.ecgpack</b> e o backup automático guarda uma cópia na pasta de backup.</p>
+</section>
+<section class="card"><h2>Onde vai cada eletrodo</h2>
+<svg viewBox="0 0 360 430" width="100%" role="img" aria-label="Desenho do tórax com eletrodos V1 a V6 e dos membros">
+<ellipse cx="180" cy="52" rx="42" ry="48" fill="#f2d5c4" stroke="#888"/>
+<path d="M105 105 Q180 80 255 105 L275 300 Q180 330 85 300 Z" fill="#f7e3d3" stroke="#888"/>
+<path d="M105 120 L35 275 M255 120 L325 275" stroke="#888" stroke-width="26" stroke-linecap="round"/>
+<path d="M130 315 L110 415 M230 315 L250 415" stroke="#888" stroke-width="30" stroke-linecap="round"/>
+<g font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle">
+<circle cx="35" cy="282" r="17" fill="#d32f2f"/><text x="35" y="287" fill="#fff">BD</text>
+<circle cx="325" cy="282" r="17" fill="#f9a825"/><text x="325" y="287" fill="#000">BE</text>
+<circle cx="110" cy="418" r="17" fill="#222"/><text x="110" y="423" fill="#fff">PD</text>
+<circle cx="250" cy="418" r="17" fill="#2e7d32"/><text x="250" y="423" fill="#fff">PE</text>
+<circle cx="158" cy="168" r="16" fill="#c62828"/><text x="158" y="173" fill="#fff">V1</text>
+<circle cx="202" cy="168" r="16" fill="#ef6c00"/><text x="202" y="173" fill="#fff">V2</text>
+<circle cx="222" cy="196" r="16" fill="#2e7d32"/><text x="222" y="201" fill="#fff">V3</text>
+<circle cx="242" cy="224" r="16" fill="#6d4c41"/><text x="242" y="229" fill="#fff">V4</text>
+<circle cx="264" cy="224" r="16" fill="#222"/><text x="264" y="229" fill="#fff">V5</text>
+<circle cx="286" cy="224" r="16" fill="#6a1b9a"/><text x="286" y="229" fill="#fff">V6</text>
+</g></svg>
+<ul>
+<li><b>BD/BE:</b> braço direito/esquerdo. <b>PD:</b> perna direita (terra). <b>PE:</b> perna esquerda.</li>
+<li><b>V1:</b> 4º espaço intercostal, direita do esterno. <b>V2:</b> mesmo espaço, esquerda.</li>
+<li><b>V4:</b> 5º espaço, linha do meio da clavícula. <b>V3:</b> entre V2 e V4.</li>
+<li><b>V5:</b> mesma altura de V4, linha da axila da frente. <b>V6:</b> mesma altura, meio da axila.</li></ul>
+<p class="warn">Traçado com muito ruído? Confira pele, contato, cabos cruzados e paciente se mexendo. Não grave com eletrodo solto.</p>
+</section></div>
+<p>Este manual ajuda no exame; o laudo é responsabilidade do médico.</p>
+</body></html>

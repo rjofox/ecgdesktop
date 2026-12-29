@@ -18,6 +18,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 4. [Fluxo do exame, API e piloto](docs/04-fluxo-exame-api-piloto.md)
 5. [Segurança e validação](docs/05-seguranca-e-validacao.md)
 6. [Calibração, comparação e PC limpo](docs/06-calibracao-comparacao-pc-limpo.md)
+7. [Assinatura, backup, qualidade, manual e vídeo](docs/07-assinatura-backup-qualidade.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -30,7 +31,32 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.11.1 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.12.0 do programa de computador de captura de ECG (24–28/12/2026).
+
+## v0.12.0: snapshot da v0.11.1 + melhorias sugeridas
+
+- Antes de mexer, a v0.11.1 ficou guardada à parte:
+  `ECG-Snapshot-v0.11.1-antes-melhorias.zip` (fonte + pacotes
+  + LEIAME-RESTAURAR + hashes) e branch
+  `snapshot-v0.11.1-antes-melhorias` no GitHub público.
+- Assinatura digital preparada: `Assinar-ECG-Desktop.bat`
+  assina com `signtool` quando houver certificado de
+  assinatura de código (variáveis do operador, nada no
+  repositório). Sem certificado, o Windows avisa editor
+  desconhecido e o programa funciona igual.
+- Backup automático: ao salvar, cópia do `.ecgpack` na
+  pasta de backup (Configuração → Pastas; web por
+  `ECG_BACKUP_DIR`). Falha de backup avisa, não desfaz.
+- Qualidade do sinal antes de gravar: painel verde/
+  amarelo/vermelho por derivação no rodapé, executável e
+  web, com o eletrodo a conferir. Não interpreta o ECG.
+- Atalhos: Ctrl+N novo exame, Ctrl+G gravar, Ctrl+S
+  salvar, Ctrl+P imprimir, Ctrl+M manual.
+- Modo apresentação: oculta dados do paciente na tela.
+- Manual do enfermeiro em 1 página (botão Manual,
+  imprimível, com desenho dos eletrodos) e vídeo curto de
+  treinamento dentro do programa (32 s, sem dado de
+  paciente). Sem `.WXML`/`.FWC` novos; só `.ecgpack`.
 
 ## v0.11.1: HTTPS isolado de verificação
 
