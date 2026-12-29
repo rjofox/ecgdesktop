@@ -337,7 +337,7 @@
     </select>
     <p class="muted">Clique em <b>Salvar configurações</b> no rodapé para a escolha ficar salva neste computador. O nome do arquivo continua NomeDoPaciente_N_AAAA-MM-DD, só muda a extensão.</p>
     <p class="muted">O <b>.ecgpack</b> guarda o sinal bruto do aparelho, a calibração e os dados do exame. O <b>.WXML</b> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), convertendo a taxa e a escala de cada aparelho sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada: os valores vão como contagens do aparelho e isso fica avisado dentro do arquivo.</p>
-    <p class="muted">Aviso honesto: o WXML original tem uma assinatura (Security) que o WinCardio confere e que ainda não sabemos gerar. O arquivo abre no nosso leitor; abrir no WinCardio original ainda precisa ser testado. Se o site da empresa recebe o exame pela API, o envio usa o .ecgpack quando ele existe; só com .WXML, envia o .WXML.</p>
+    <p class="muted"><b>Aviso importante (confirmado em teste):</b> o <b>.WXML gerado aqui abre só no nosso leitor/programa</b>. O <b>WinCardio original recusa</b> esse arquivo (erro “Could not convert variant of type (Null) into type (String)”), porque falta a assinatura <b>Security</b> do WXML original, que não sabemos gerar — e não inventamos nem copiamos assinatura. Para uso normal, o <b>recomendado é o .ecgpack (padrão)</b>. A opção .WXML continua disponível para quem usa o nosso leitor. Se o site da empresa recebe o exame pela API, o envio usa o .ecgpack quando ele existe; só com .WXML, envia o .WXML.</p>
     </div>
     <div class="config-pane hidden" id="pane-api">
     <h3 style="margin:0">API do site — enviar exame automaticamente</h3>

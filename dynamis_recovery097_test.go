@@ -42,8 +42,8 @@ func (f *fakeDynSerial) DropControlLines() {}
 // repete com pausas crescentes (v0.10.0); fechar/reabrir so depois
 // de esgotar as tentativas curtas (fallback).
 func TestResetCurtoDynamisSemFecharPorta(t *testing.T) {
-	if appVersion != "0.10.4" {
-		t.Errorf("appVersion = %q, quer 0.10.4", appVersion)
+	if appVersion != "0.10.5" {
+		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
 	}
 	if dynShortResetPause != 500*time.Millisecond {
 		t.Fatalf("pausa do reset curto = %v, quer 500ms", dynShortResetPause)

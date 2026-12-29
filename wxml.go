@@ -33,11 +33,25 @@ package main
 // diferenca estrutural restante para o arquivo real e o atributo
 // Security.
 //
-// Limite honesto: o atributo Security do WXML original (assinatura
-// que o WinCardio confere; arquivo alterado mostra "O arquivo
-// WXML foi violado") NAO e gerado, porque o algoritmo nao e
-// conhecido. Se o WinCardio continuar recusando com o mesmo erro
-// Null/String, o bloqueio e a ausencia da assinatura.
+// Conclusao v0.10.5 (confirmado em teste): o .WXML corrigido
+// foi aberto no WinCardio original e deu o mesmo erro Null/
+// String. Comparacao estrutural com WXML real 1.4 (200/1mV):
+// mesmos elementos; unica diferenca e o atributo Security
+// ausente. Um original Rev 2 (384/1mV) tem ainda um elemento
+// extra vazio <RR Formato="csv"/> dentro de Exame, ausente no
+// original 200/1mV: ele entra no gerado como
+// <RR Formato="csv"></RR> por completude estrutural, sem
+// prometer que resolve -- o bloqueio continua sendo o
+// Security ausente.
+// Nos 4 WXML reais disponiveis, Security tem sempre 139
+// caracteres (alfabeto base64 + '-', sem padding), valor
+// diferente por arquivo; sem evidencia do algoritmo/chave.
+// Limite honesto: o Security NAO e gerado, nao inventamos
+// assinatura nem copiamos de arquivo real. O .WXML gerado aqui
+// abre so no nosso leitor/programa; o WinCardio original
+// recusa por falta da assinatura. Recomendado: .ecgpack
+// (padrao). Aviso na tela (executavel e web, Configuracao ->
+// Formato do exame), README, LEIAME e docs/04.
 
 import (
 	"bytes"
@@ -222,7 +236,13 @@ func buildWXMLExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byt
 		"<MotivosExameSemDor/><Observacoes></Observacoes></HipoteseDiagnostica>" +
 		"<EncaminharPacienteParaInvestigacaoEmOutroServico/>" +
 		"<Medicos><Responsavel><Nome></Nome><CRM></CRM></Responsavel>" +
-		"<Solicitante><Nome></Nome><CRM></CRM><Funcao></Funcao></Solicitante></Medicos>")
+		"<Solicitante><Nome></Nome><CRM></CRM><Funcao></Funcao></Solicitante></Medicos>"+
+		// v0.10.5: elemento vazio presente num WXML original
+		// Rev 2 (Sensibilidade 384/1mV), ausente no original
+		// 200/1mV; entra por completude estrutural, sem prometer
+		// que resolve -- o bloqueio continua sendo o Security
+		// ausente (erro Null/String no WinCardio original)
+		`<RR Formato="csv"></RR>`)
 	fmt.Fprintf(&b, "<Registros Quantidade=\"%d\" TaxaAmostragem=\"600 amostras por segundo\" "+
 		"Sensibilidade=\"200/1mV\" AmostrasPorBloco=\"%d\">", len(recs), block)
 	for i, p := range recs {

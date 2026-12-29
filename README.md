@@ -29,7 +29,34 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.4 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.5 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Conclusão da v0.10.5: `.WXML` gerado não abre no WinCardio original
+
+O `.WXML` corrigido na v0.10.4 foi testado no WinCardio
+original e deu o mesmo erro: "Could not convert variant of
+type (Null) into type (String)". Comparação estrutural com um
+WXML real exportado 1.4 (200/1mV): o nosso tem exatamente os
+mesmos elementos; a única diferença estrutural é o atributo
+`Security` (assinatura), ausente no nosso. Um outro original
+comparado, do Rev 2 (`Sensibilidade="384/1mV"`), tem ainda um
+elemento extra vazio `<RR Formato="csv"/>` dentro de `Exame`,
+ausente no original 200/1mV: ele passou a entrar no `.WXML`
+gerado como `<RR Formato="csv"></RR>`, por completude
+estrutural, sem prometer que resolve — o bloqueio continua
+sendo o `Security` ausente (erro Null/String). Nos 4 WXML reais
+disponíveis, `Security` tem sempre 139 caracteres (alfabeto
+base64 + `-`, sem padding), com valor diferente por arquivo;
+sem evidência do algoritmo/chave nas análises. Não inventamos
+assinatura nem copiamos `Security` de arquivo real.
+
+Conclusão marcada claramente na tela (executável e web,
+**Configuração → Formato do exame**), no LEIAME e em
+`docs/04`: **o `.WXML` gerado aqui abre só no nosso
+leitor/programa; o WinCardio original recusa por falta da
+assinatura `Security`. Recomendado: `.ecgpack` (padrão).**
+A opção `.WXML` continua disponível para quem usa o nosso
+leitor.
 
 ## Ajuste da v0.10.4: Salvar configurações volta à tela principal
 
@@ -48,9 +75,11 @@ e o ID da Clínica é hexadecimal de 32 caracteres; os três foram
 completados (série vazia, sem inventar número de série; ID
 zerado no mesmo formato). Depois disso, a única diferença
 estrutural restante para o arquivo real é o atributo `Security`
-(assinatura, algoritmo desconhecido, não inventada): se o
-WinCardio continuar recusando com o mesmo erro, o bloqueio é a
-ausência da assinatura.
+(assinatura, algoritmo desconhecido, não inventada).
+Conclusão na v0.10.5: testado no WinCardio original, mesmo
+erro — o bloqueio é a ausência da assinatura; o `.WXML`
+gerado abre só no nosso leitor/programa e o recomendado é o
+`.ecgpack` (padrão).
 
 ## Novidade da v0.10.3: salvar em `.WXML` (padrão WinCardio)
 
@@ -65,10 +94,12 @@ DI–V6, amostras separadas por `;`. Taxa e escala são
 convertidas por aparelho (v5 300 Hz, v6 600 Hz, Rev 2
 384→200 contagens/mV, Dynamis 1200 Hz) sem truncar os 10 s.
 Dynamis sem calibração em mV: contagens do aparelho, com aviso
-em `Observacoes`. Limite honesto: o atributo `Security`
-(assinatura conferida pelo WinCardio) não é gerado — algoritmo
-desconhecido; abre no nosso leitor, abertura no WinCardio
-original ainda a testar. Web: download nos formatos gravados,
+em `Observacoes`. Limite honesto (conclusão na v0.10.5): o
+atributo `Security` (assinatura conferida pelo WinCardio) não
+é gerado — algoritmo desconhecido, sem inventar nem copiar
+assinatura; o `.WXML` gerado abre só no nosso leitor/programa,
+o WinCardio original recusa, e o recomendado é o `.ecgpack`
+(padrão). Web: download nos formatos gravados,
 folha a partir do `.WXML` quando não há `.ecgpack`; envio
 automático usa o `.ecgpack` se existir, senão o `.WXML`
 (campo `formato`).
@@ -271,7 +302,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.4, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.5, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

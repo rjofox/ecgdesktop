@@ -52,6 +52,9 @@ func TestBuildWXMLStructureAndConversion(t *testing.T) {
 		`<NroDeSerieEcg></NroDeSerieEcg>`,
 		`<Amostras><![CDATA[`, `]]></Amostras>`,
 		`<Clinica><ID>00000000000000000000000000000000</ID>`,
+		// v0.10.5: RR vazio (original Rev 2 384/1mV) por
+		// completude estrutural; nao resolve o Security ausente
+		`<RR Formato="csv"></RR>`,
 		`nota &amp; teste`,
 	} {
 		if !strings.Contains(s, want) {
@@ -184,7 +187,7 @@ func TestExamFormatConfigAndUI(t *testing.T) {
 			t.Errorf("piloto.html sem %q", want)
 		}
 	}
-	if appVersion != "0.10.4" {
-		t.Errorf("appVersion = %q, quer 0.10.4", appVersion)
+	if appVersion != "0.10.5" {
+		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
 	}
 }

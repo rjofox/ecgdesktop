@@ -1,4 +1,4 @@
-ECG Desktop v0.10.4 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.5 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -7,6 +7,27 @@ no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato
 escolhido em Configuracao: .ecgpack (padrao), .WXML ou os dois.
+
+CONCLUSAO DA v0.10.5: .WXML GERADO NAO ABRE NO WINCARDIO ORIGINAL
+O .WXML corrigido foi testado no WinCardio original e deu o
+mesmo erro: "Could not convert variant of type (Null) into
+type (String)". Comparando com WXML real exportado 1.4
+(200/1mV), o nosso tem exatamente os mesmos elementos; a
+unica diferenca estrutural e o atributo Security
+(assinatura), ausente no nosso. Um outro original comparado,
+do Rev 2 (Sensibilidade 384/1mV), tem ainda um elemento
+extra vazio <RR Formato="csv"/> dentro de Exame, ausente no
+original 200/1mV: ele passou a entrar no .WXML gerado como
+<RR Formato="csv"></RR>, por completude estrutural, sem
+prometer que resolve - o bloqueio continua sendo o Security
+ausente (erro Null/String). Nos 4 WXML reais disponiveis, Security tem sempre 139
+caracteres, com valor diferente por arquivo; nao sabemos o
+algoritmo/chave e nao inventamos nem copiamos assinatura.
+AVISO: o .WXML gerado aqui abre so no nosso leitor/programa;
+o WinCardio original recusa por falta da assinatura Security.
+Recomendado: .ecgpack (padrao). A opcao .WXML continua
+disponivel para quem usa o nosso leitor. Esse aviso tambem
+esta na tela, em Configuracao -> Formato do exame.
 
 AJUSTE DA v0.10.4: SALVAR VOLTA A TELA PRINCIPAL
 Ao clicar em Salvar configuracoes, no executavel e na web, as
@@ -20,8 +41,9 @@ of type (Null) into type (String)". Comparando com WXML real
 CDATA no original e o ID da Clinica e hexadecimal de 32
 caracteres: os tres foram completados (serie vazia, sem
 inventar numero de serie). Restante: so a assinatura Security,
-que nao sabemos gerar; se continuar recusando igual, o
-bloqueio e ela.
+que nao sabemos gerar. Conclusao na v0.10.5: testado, mesmo
+erro no WinCardio original; o .WXML gerado abre so no nosso
+leitor/programa e o recomendado e o .ecgpack (padrao).
 
 NOVIDADE DA v0.10.3: SALVAR EM .WXML (PADRAO WINCARDIO)
 Em Configuracao -> Formato do exame, escolha salvar so
@@ -37,10 +59,11 @@ DI..V6): a taxa e a escala de cada aparelho sao convertidas
 1200 Hz) sem truncar os 10 s. No Dynamis a escala em mV ainda
 nao esta calibrada: valores em contagens do aparelho, com aviso
 dentro do arquivo (Observacoes).
-Limite honesto: o WXML original tem uma assinatura (Security)
-que o WinCardio confere e que ainda nao sabemos gerar. O
-arquivo abre no nosso leitor; abrir no WinCardio original ainda
-precisa ser testado. Na web, o exame gravado baixa no formato
+Limite honesto (conclusao na v0.10.5): o WXML original tem
+uma assinatura (Security) que o WinCardio confere e que nao
+sabemos gerar, sem inventar nem copiar assinatura. O .WXML
+gerado aqui abre so no nosso leitor/programa; o WinCardio
+original recusa. Recomendado: .ecgpack (padrao). Na web, o exame gravado baixa no formato
 escolhido; no envio automatico (API/plataforma), vai o .ecgpack
 quando ele existe, senao o .WXML, com o campo formato.
 

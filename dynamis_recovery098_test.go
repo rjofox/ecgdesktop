@@ -13,8 +13,8 @@ import (
 // limpar a trava. Agora a avaliacao usa so amostras da sessao nova
 // e o fallback fica proibido durante a janela de avaliacao.
 func TestResetCurtoNaoCaiNoFallbackPorAmostrasAntigas(t *testing.T) {
-	if appVersion != "0.10.4" {
-		t.Errorf("appVersion = %q, quer 0.10.4", appVersion)
+	if appVersion != "0.10.5" {
+		t.Errorf("appVersion = %q, quer 0.10.5", appVersion)
 	}
 	c := &dynCapture{state: dynStateRunning, device: deviceDynamis, port: "COM9"}
 	c.resetLocked()

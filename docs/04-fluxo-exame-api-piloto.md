@@ -31,9 +31,26 @@ senha, chave/token ou serial.
 Estrutura do exportado WinCardio 1.4: 600 Hz, 200 contagens/mV,
 ganho 10, 25 mm/s, 12 canais DI–V6. Converte taxa/escala de
 cada aparelho sem truncar os 10 s; Dynamis sem calibração em
-mV vai em contagens, com aviso em `Observacoes`. O atributo
-`Security` do original não é gerado (algoritmo desconhecido):
-abertura no WinCardio original ainda a testar.
+mV vai em contagens, com aviso em `Observacoes`.
+
+**Conclusão (v0.10.5, confirmado em teste): o `.WXML` gerado
+aqui abre só no nosso leitor/programa. O WinCardio original
+recusa esse arquivo** (erro "Could not convert variant of type
+(Null) into type (String)"), porque falta a assinatura
+`Security` do WXML original. Comparação estrutural com WXML
+real 1.4 (200/1mV): mesmos elementos; única diferença é o
+`Security` ausente. Um original Rev 2 (384/1mV) tem ainda um
+elemento extra vazio `<RR Formato="csv"/>` dentro de `Exame`,
+ausente no original 200/1mV: ele entra no gerado como
+`<RR Formato="csv"></RR>` por completude estrutural, sem
+prometer que resolve — o bloqueio continua sendo o
+`Security` ausente (nos 4 reais disponíveis: 139 caracteres, alfabeto
+base64 + `-`, sem padding, valor diferente por arquivo; sem
+evidência do algoritmo/chave). Não inventamos assinatura nem
+copiamos `Security` de arquivo real. **Recomendado:
+`.ecgpack` (padrão).** A opção `.WXML` continua disponível
+para quem usa o nosso leitor. Esse aviso está na tela
+(executável e web, **Configuração → Formato do exame**).
 
 ## Formato `.ecgpack`
 

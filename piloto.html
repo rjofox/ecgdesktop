@@ -427,7 +427,8 @@ sudo udevadm control --reload-rules</code>
         </select>
       </label>
       <p class="mut">Clique em <strong>Salvar configurações</strong> no rodapé para a escolha ficar salva no programa local. Vale para os próximos exames gravados; o exame gravado aparece na lista com o download no formato escolhido.</p>
-      <p class="mut">O <strong>.WXML</strong> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada e isso fica avisado dentro do arquivo. A assinatura (Security) do WXML original ainda não sabemos gerar: abrir no WinCardio original ainda precisa ser testado.</p>
+      <p class="mut">O <strong>.WXML</strong> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada e isso fica avisado dentro do arquivo.</p>
+      <p class="mut"><strong>Aviso importante (confirmado em teste):</strong> o <strong>.WXML gerado aqui abre só no nosso leitor/programa</strong>. O <strong>WinCardio original recusa</strong> esse arquivo (erro “Could not convert variant of type (Null) into type (String)”), porque falta a assinatura <strong>Security</strong> do WXML original, que não sabemos gerar — e não inventamos nem copiamos assinatura. Para uso normal, o <strong>recomendado é o .ecgpack (padrão)</strong>. A opção .WXML continua disponível para quem usa o nosso leitor.</p>
     </div>
 
     <div class="config-pane hidden" id="pane-api">
