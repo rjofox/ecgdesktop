@@ -41,8 +41,8 @@ func (f *fakeDynSerial) DropControlLines() {}
 // fechar a porta recuperou. O reset curto e a primeira tentativa; se
 // continuar solto, a proxima fecha e reabre (fallback).
 func TestResetCurtoDynamisSemFecharPorta(t *testing.T) {
-	if appVersion != "0.9.8" {
-		t.Errorf("appVersion = %q, quer 0.9.8", appVersion)
+	if appVersion != "0.9.9" {
+		t.Errorf("appVersion = %q, quer 0.9.9", appVersion)
 	}
 	if dynShortResetPause != 500*time.Millisecond {
 		t.Fatalf("pausa do reset curto = %v, quer 500ms", dynShortResetPause)

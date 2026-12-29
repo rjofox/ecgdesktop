@@ -98,9 +98,11 @@
   .record-row label{display:flex;gap:8px;align-items:center;margin:0;font-size:15px;color:var(--text);cursor:pointer}
   .record-row input[type=checkbox]{width:20px;height:20px}
   .record-warn{color:var(--warn);font-size:13px}
-  #configOverlay,#saveOverlay,#patientOverlay,#advancedOverlay{position:fixed;inset:0;background:rgba(10,25,35,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:50}
-  #configOverlay.hidden,#saveOverlay.hidden,#patientOverlay.hidden,#advancedOverlay.hidden{display:none}
-  #configPanel,#savePanel,#patientPanel,#advancedPanel{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:18px;max-height:calc(100dvh - 48px);overflow:auto}
+  #configOverlay,#saveOverlay,#patientOverlay,#advancedOverlay,#diagOverlay{position:fixed;inset:0;background:rgba(10,25,35,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;z-index:50}
+  #configOverlay.hidden,#saveOverlay.hidden,#patientOverlay.hidden,#advancedOverlay.hidden,#diagOverlay.hidden{display:none}
+  #configPanel,#savePanel,#patientPanel,#advancedPanel,#diagPanel{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:18px;max-height:calc(100dvh - 48px);overflow:auto}
+  #diagOpen.capturing{outline:2px solid #b3261e;color:#b3261e;font-weight:bold}
+  #diagStatus{white-space:pre-wrap}
   #savePanel{max-width:1600px}
   #advancedPanel{max-width:1280px}
   #advancedPanel .card{margin:14px 0 0}
@@ -188,6 +190,7 @@
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
       <button class="secondary" onclick="openAdvanced()">Opções avançadas</button>
+      <button id="diagOpen" class="secondary" onclick="openDiag()" title="Capturar diagnóstico para investigar problema no aparelho">Diagnóstico</button>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_60hz" checked onchange="saveConfig()">Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_muscular" checked onchange="saveConfig()">Filtro Muscular</label>
       <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="heartRateValue">--</span><span class="heart-rate-unit">bpm</span></div>
@@ -275,6 +278,25 @@
   </section>
   </div>
 
+  <div id="diagOverlay" class="hidden">
+  <section id="diagPanel">
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Diagnóstico</h2>
+      <button class="secondary" onclick="closeDiag()">Fechar</button>
+    </div>
+    <p class="muted">Para investigar problema no aparelho (ex.: derivação solta que não volta). A captura grava, de segundo em segundo, aparelho, porta, flags, derivação saturada/solta, plausibilidade, etapas da recuperação, tempos e erros — <b>sem dado de paciente, CPF, senha, chave ou serial</b>.</p>
+    <p class="muted"><b>1.</b> Clique em <b>Iniciar captura de diagnóstico</b>.<br>
+    <b>2.</b> Reproduza o problema na tela ao vivo (ex.: solte uma derivação, espere, reconecte e espere a recuperação). Pode fechar este painel: a captura continua rodando.<br>
+    <b>3.</b> Volte aqui e clique em <b>Finalizar gravação e gerar relatório</b>. O arquivo txt vai para Downloads, pronto para enviar.</p>
+    <div class="actions">
+      <button id="diagStart" onclick="startDiagCapture()">Iniciar captura de diagnóstico</button>
+      <button id="diagFinish" class="secondary" onclick="finishDiagCapture()" disabled>Finalizar gravação e gerar relatório</button>
+    </div>
+    <p id="diagStatus" class="muted">Nenhuma captura de diagnóstico rodando.</p>
+    <div class="actions"><button class="secondary" onclick="closeDiag()">Voltar</button></div>
+  </section>
+  </div>
+
   <div id="configOverlay" class="hidden">
   <section id="configPanel">
     <div class="row" style="align-items:center;justify-content:space-between">
@@ -335,7 +357,7 @@
     </div>
     <p id="associateStatus" class="muted"></p>
     <div class="actions">
-      <button class="secondary" onclick="downloadDiag()">Baixar diagnóstico</button>
+      <button class="secondary" onclick="downloadDiag()">Baixar log completo de diagnóstico</button>
     </div>
     <label>Teste sem aparelho: reproduzir um arquivo .bin de captura (do aparelho escolhido acima)</label>
     <div class="row">
@@ -428,6 +450,82 @@ function openConfig(){$('configOverlay').classList.remove('hidden');loadAPIStatu
 function closeConfig(){$('configOverlay').classList.add('hidden');}
 function openAdvanced(){$('advancedOverlay').classList.remove('hidden');refresh();}
 function closeAdvanced(){$('advancedOverlay').classList.add('hidden');}
+// Diagnostico (v0.9.9): captura delimitada pelo usuario; fechar o
+// painel NAO para a captura (precisa reproduzir na tela ao vivo)
+let diagTimer=null;
+function diagSetCapturing(active){
+  $('diagStart').disabled=!!active;
+  $('diagFinish').disabled=!active;
+  $('diagOpen').classList.toggle('capturing',!!active);
+  $('diagOpen').textContent=active?'Diagnóstico ●':'Diagnóstico';
+}
+async function refreshDiagStatus(){
+  try{
+    const j=await api('/api/diagnostico/status');
+    diagSetCapturing(j.active);
+    if(j.active){
+      $('diagStatus').className='warn';
+      $('diagStatus').textContent='● Capturando diagnóstico há '+(j.elapsed_seconds||0)+' s ('+(j.lines||0)+' linhas). Reproduza o problema e finalize para gerar o relatório.';
+    }else if(!$('diagStatus').dataset.done){
+      $('diagStatus').className='muted';
+      $('diagStatus').textContent='Nenhuma captura de diagnóstico rodando.';
+    }
+    return j;
+  }catch(e){return null;}
+}
+function openDiag(){
+  $('diagOverlay').classList.remove('hidden');
+  delete $('diagStatus').dataset.done;
+  refreshDiagStatus();
+  if(diagTimer)clearInterval(diagTimer);
+  diagTimer=setInterval(refreshDiagStatus,1000);
+}
+function closeDiag(){
+  $('diagOverlay').classList.add('hidden');
+  if(diagTimer){clearInterval(diagTimer);diagTimer=null;}
+  refreshDiagStatus();
+}
+async function startDiagCapture(){
+  try{
+    const j=await api('/api/diagnostico/iniciar',{method:'POST'});
+    delete $('diagStatus').dataset.done;
+    diagSetCapturing(true);
+    $('diagStatus').className='warn';
+    $('diagStatus').textContent='● '+j.ok;
+  }catch(e){$('diagStatus').className='warn';$('diagStatus').textContent=e.message;refreshDiagStatus();}
+}
+async function finishDiagCapture(){
+  $('diagFinish').disabled=true;
+  try{
+    if(!APP_WINDOW){
+      // navegador: baixa o txt direto
+      const r=await fetch('/api/diagnostico/finalizar?download=1',{method:'POST'});
+      if(!r.ok){let j={};try{j=await r.json();}catch(e){}throw new Error(j.error||'não consegui gerar o relatório.');}
+      const blob=await r.blob();
+      const cd=r.headers.get('Content-Disposition')||'';
+      const m=cd.match(/filename=([^\s;]+)/);
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=m?m[1]:'diagnostico-ecg.txt';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      diagSetCapturing(false);
+      $('diagStatus').dataset.done='1';
+      $('diagStatus').className='ok';
+      $('diagStatus').textContent='✔ Relatório de diagnóstico baixado: '+a.download+'\nEnvie este arquivo txt para análise.';
+      return;
+    }
+    const j=await api('/api/diagnostico/finalizar',{method:'POST'});
+    diagSetCapturing(false);
+    $('diagStatus').dataset.done='1';
+    $('diagStatus').className='ok';
+    $('diagStatus').textContent='✔ '+j.ok+'\n'+j.path+'\n('+(j.lines||0)+' linhas em '+(j.duration_seconds||0)+' s)';
+  }catch(e){
+    $('diagStatus').className='warn';
+    $('diagStatus').textContent=e.message;
+    refreshDiagStatus();
+  }
+}
 // Cadastro do paciente: abre pelo botao Novo Exame (v0.5.6), fora
 // da tela inicial. So na memoria da tela (nada em log/config); vai
 // para o .ecgpack ao salvar o exame e limpa apos salvar com sucesso.
@@ -1624,6 +1722,7 @@ $('liveGain').addEventListener('change',()=>{drawLive();drawLeadZoom();drawRecor
 drawLive();
 
 loadConfig().then(refresh);
+refreshDiagStatus(); // indicador se ja houver captura rodando
 loadRecords();
 setInterval(refresh,3000);
 livePollLoop(); // a captura ja comeca sozinha ao abrir o programa

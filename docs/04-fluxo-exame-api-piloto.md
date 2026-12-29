@@ -13,6 +13,16 @@
    seletor, como `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`.
 5. Imprimir gera PDF de uma folha A4 paisagem.
 
+## Diagnóstico (`diagnostico.go`)
+
+Botão discreto **Diagnóstico** na tela ao vivo: **Iniciar captura
+de diagnóstico** → reproduzir o problema (fechar o painel não para
+a captura) → **Finalizar gravação e gerar relatório**. Gera txt em
+Downloads com resumo, estado no início/fim e linhas de 1 em 1 s +
+eventos (etapas da recuperação do Dynamis, flags, saturação,
+plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
+senha, chave/token ou serial.
+
 ## Formato `.ecgpack`
 
 ZIP com extensão própria: `manifest.json` (metadados),

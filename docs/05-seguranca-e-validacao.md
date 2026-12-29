@@ -4,7 +4,9 @@
 
 - Não guarde exame identificável de paciente no repositório,
   nem captura, log, segredo, token ou serial de aparelho.
-- Log de diagnóstico nunca leva nome, CPF ou nota do paciente.
+- Log e relatório de diagnóstico nunca levam nome, CPF ou nota
+  do paciente, senha, chave/token ou serial (`diagnostico.go`
+  sanitiza toda linha do relatório enviável).
 - Não envie comando desconhecido ao aparelho. Só comandos
   provados do programa original, primeiro no simulador.
 - Não afirme fidelidade clínica antes de comparar com o

@@ -29,7 +29,24 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.9.8 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.9 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Novidade da v0.9.9: botão Diagnóstico com captura e relatório
+
+Botão discreto **Diagnóstico** na tela ao vivo. Dentro dele:
+**Iniciar captura de diagnóstico**, reproduzir o problema (ex.:
+soltar e reconectar a derivação — pode fechar o painel, a captura
+continua e o botão fica marcado), depois **Finalizar gravação e
+gerar relatório**. O relatório txt vai para Downloads, pronto para
+baixar/enviar, com resumo, estado no início e no fim (aparelho,
+porta, flags, saturadas, plausibilidade por derivação, etapa da
+recuperação, tempos, pacotes/perdidos, último erro) e as linhas
+de estado de 1 em 1 s + eventos (etapa 1/2 reset curto, etapa 2/2
+fechar/reabrir, detecção, erros). Sem dado de paciente, CPF, nota,
+senha, chave/token ou serial: toda linha passa por sanitização
+antes de entrar no arquivo. Serve para investigar a falha da
+recuperação curta do Dynamis no aparelho real. O botão antigo da
+Configuração virou **Baixar log completo de diagnóstico**.
 
 ## Ajuste da v0.9.8: reset curto do Dynamis avaliado sem cair no fallback
 
@@ -162,7 +179,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.8, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.9, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

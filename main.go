@@ -49,18 +49,18 @@ type Config struct {
 	LastDevice    string `json:"last_device,omitempty"`
 	WinCardioPort string `json:"wincardio_port,omitempty"`
 	// nil = ligado (padrao); a tela pode desligar a reconexao automatica
-	DynamisAutoReconnect *bool  `json:"dynamis_auto_reconnect,omitempty"`
+	DynamisAutoReconnect *bool `json:"dynamis_auto_reconnect,omitempty"`
 	// filtros da tela ao vivo: nil = ligado (padrao, igual WinCardio)
-	Filter60Hz     *bool `json:"filter_60hz,omitempty"`
-	FilterMuscular *bool `json:"filter_muscular,omitempty"`
-	OutputFolder         string `json:"output_folder"`
-	APIURL               string `json:"api_url,omitempty"`
-	APITokenProtected    string `json:"api_token_protected,omitempty"`
-	APIAutoSend          bool   `json:"api_auto_send,omitempty"`
+	Filter60Hz        *bool  `json:"filter_60hz,omitempty"`
+	FilterMuscular    *bool  `json:"filter_muscular,omitempty"`
+	OutputFolder      string `json:"output_folder"`
+	APIURL            string `json:"api_url,omitempty"`
+	APITokenProtected string `json:"api_token_protected,omitempty"`
+	APIAutoSend       bool   `json:"api_auto_send,omitempty"`
 	// somente resposta da tela: nunca grava token em claro
-	APITokenSet bool   `json:"api_token_set,omitempty"`
-	APIToken    string `json:"api_token,omitempty"`
-	APIClearToken bool `json:"api_clear_token,omitempty"`
+	APITokenSet   bool   `json:"api_token_set,omitempty"`
+	APIToken      string `json:"api_token,omitempty"`
+	APIClearToken bool   `json:"api_clear_token,omitempty"`
 }
 
 type Patient struct {
@@ -237,6 +237,10 @@ func main() {
 	mux.HandleFunc("/api/dynamis/record/download", handleDynamisRecordDownload)
 	mux.HandleFunc("/api/dynamis/replay", handleDynamisReplay)
 	mux.HandleFunc("/api/dynamis/diaglog", handleDynamisDiagLog)
+	mux.HandleFunc("/api/diagnostico/status", handleDiagnosticoStatus)
+	mux.HandleFunc("/api/diagnostico/iniciar", handleDiagnosticoIniciar)
+	mux.HandleFunc("/api/diagnostico/finalizar", handleDiagnosticoFinalizar)
+	mux.HandleFunc("/api/diagnostico/ultimo.txt", handleDiagnosticoUltimo)
 	mux.HandleFunc("/api/device", handleDeviceSwitch)
 	mux.HandleFunc("/api/device/latency", handleApplyLatency)
 	mux.HandleFunc("/api/ecgpack/open", handleOpenEcgpack)
@@ -290,7 +294,7 @@ func main() {
 	if examArg != "" {
 		queuePendingExam(examArg) // exame clicado abre ja na tela
 	}
-	dynAutoStart() // ja comeca a ler o aparelho, sem clique
+	dynAutoStart()  // ja comeca a ler o aparelho, sem clique
 	startAPIQueue() // reenvia exames pendentes se API estiver ligada
 	go func() { _ = http.Serve(ln, recoverHandler(mux)) }()
 
@@ -376,12 +380,17 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "configuracao invalida"})
 		return
 	}
-	if next.LastDevice == "" { next.LastDevice = cfg.LastDevice }
-	if next.Device == "" { next.Device = cfg.Device }
+	if next.LastDevice == "" {
+		next.LastDevice = cfg.LastDevice
+	}
+	if next.Device == "" {
+		next.Device = cfg.Device
+	}
 	next.APIURL = strings.TrimSpace(next.APIURL)
 	if next.APIURL != "" {
 		if err := validateAPIURL(next.APIURL); err != nil {
-			writeJSON(w, 400, map[string]string{"error": err.Error()}); return
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
 		}
 	}
 	token := strings.TrimSpace(next.APIToken)
@@ -391,17 +400,23 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		next.APITokenProtected = ""
 	} else if token != "" {
 		protected, err := protectAPIToken(token)
-		if err != nil { writeJSON(w, 500, map[string]string{"error": "nao consegui guardar a chave da API com seguranca"}); return }
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "nao consegui guardar a chave da API com seguranca"})
+			return
+		}
 		next.APITokenProtected = protected
 	} else {
 		next.APITokenProtected = cfg.APITokenProtected
 	}
 	next.APIClearToken = false
 	cfg = next
-	if cfg.OutputFolder == "" { cfg.OutputFolder = defaultOutput() }
+	if cfg.OutputFolder == "" {
+		cfg.OutputFolder = defaultOutput()
+	}
 	_ = os.MkdirAll(cfg.OutputFolder, 0755)
 	if err := saveConfig(); err != nil {
-		writeJSON(w, 500, map[string]string{"error": "nao consegui salvar a configuracao: " + err.Error()}); return
+		writeJSON(w, 500, map[string]string{"error": "nao consegui salvar a configuracao: " + err.Error()})
+		return
 	}
 	diagEvent("configuracao salva (API automatica=%v, endereco configurado=%v, chave configurada=%v)", cfg.APIAutoSend, cfg.APIURL != "", cfg.APITokenProtected != "")
 	writeJSON(w, 200, publicConfig())

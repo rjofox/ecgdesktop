@@ -45,6 +45,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -667,6 +668,14 @@ func (c *dynCapture) diagAppend(line string) {
 	if len(c.diagLines) > 5000 {
 		c.diagLines = append([]string{}, c.diagLines[len(c.diagLines)-5000:]...)
 	}
+	if c.diagCaptureOn.Load() {
+		c.diagCaptureLines = append(c.diagCaptureLines, line)
+		if len(c.diagCaptureLines) > diagCaptureMaxLines {
+			excesso := len(c.diagCaptureLines) - diagCaptureMaxLines
+			c.diagCaptureDropped += excesso
+			c.diagCaptureLines = append([]string{}, c.diagCaptureLines[excesso:]...)
+		}
+	}
 	if f, err := os.OpenFile(dynDiagLogPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600); err == nil {
 		_, _ = f.WriteString(line + "\r\n")
 		_ = f.Close()
@@ -676,7 +685,9 @@ func (c *dynCapture) diagAppend(line string) {
 // linha de diagnostico do segundo, ou "" se nao e hora/nao ha o que logar.
 // Chamar com o mutex segurado; a escrita fica fora dele.
 func (c *dynCapture) diagLineLocked(now time.Time) string {
-	if c.state == dynStateStopped && !c.looseLatched {
+	// com a captura de diagnostico ligada, loga 1 linha/s mesmo
+	// parado: o relatorio precisa mostrar a transicao inteira
+	if c.state == dynStateStopped && !c.looseLatched && !c.diagCaptureOn.Load() {
 		return ""
 	}
 	if now.Sub(c.diagLastAt) < time.Second {
@@ -684,12 +695,29 @@ func (c *dynCapture) diagLineLocked(now time.Time) string {
 	}
 	c.diagLastAt = now
 	saturated := c.saturatedLeadsLocked()
-	return fmt.Sprintf("%s aparelho=%s fase=%s estado=%s porta=%s replay=%v flags=0x%02X flags_anormais=%v saturadas=%v trava_solto=%v derivacoes_travadas=%v esperando_reconexao=%v solto_confirmado=%v sinal_plausivel=%v pausa_descarga=%ds pacotes=%d perdidos=%d auto_em=%ds tentativa=%d etapa_recuperacao=%d reset_curto=%v avaliando_reset_curto=%v msg=%q",
+	evalLeft := -1
+	if c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() {
+		evalLeft = int(c.shortResetEvalUntil.Sub(now).Seconds())
+		if evalLeft < 0 {
+			evalLeft = 0
+		}
+	}
+	ultimaAmostraHa := -1
+	if !c.lastSampleAt.IsZero() {
+		ultimaAmostraHa = int(now.Sub(c.lastSampleAt).Seconds())
+	}
+	estavelHa := -1
+	if !c.cleanSince.IsZero() {
+		estavelHa = int(now.Sub(c.cleanSince).Seconds())
+	}
+	return fmt.Sprintf("%s aparelho=%s fase=%s estado=%s porta=%s replay=%v flags=0x%02X flags_anormais=%v saturadas=%v trava_solto=%v derivacoes_travadas=%v esperando_reconexao=%v solto_confirmado=%v sinal_plausivel=%v plausivel_estavel_ha=%ds pausa_descarga=%ds proxima_pausa=%ds pacotes=%d perdidos=%d ressincronizacoes=%d descartados=%d amostras_sessao=%d ultima_amostra_ha=%ds auto_em=%ds tentativa=%d etapa_recuperacao=%d reset_curto=%v avaliando_reset_curto=%v avaliacao_restam=%ds ultimo_erro=%q msg=%q",
 		now.Format("2006-01-02 15:04:05"), c.deviceLocked()+"/"+c.selectionLocked(), c.phase, c.state, c.port, c.replay,
 		c.lastFlags, c.flagsAbnormalLocked(), saturated,
 		c.looseLatched, c.looseLeadNames, c.looseNeedsReconnect, c.looseConfirmed,
-		c.state == dynStateRunning && c.looseSignalPlausibleLocked(),
-		int(c.dwellUsed/time.Second), c.packets, c.lost, c.auto.secondsLeft(now), c.auto.attempt, c.recoveryStage, c.shortResetting, c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil), c.message)
+		c.state == dynStateRunning && c.looseSignalPlausibleLocked(), estavelHa,
+		int(c.dwellUsed/time.Second), int(c.nextDwellLocked()/time.Second), c.packets, c.lost, c.resyncs, c.discarded,
+		c.sessionSamples, ultimaAmostraHa, c.auto.secondsLeft(now), c.auto.attempt, c.recoveryStage, c.shortResetting,
+		c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil), evalLeft, c.lastErr, c.message)
 }
 
 func handleDynamisDiagLog(w http.ResponseWriter, r *http.Request) {
@@ -860,6 +888,16 @@ type dynCapture struct {
 	diagMu     sync.Mutex
 	diagLines  []string
 	diagLastAt time.Time
+	// captura de diagnostico delimitada pelo botao Diagnostico
+	// (v0.9.9, ver diagnostico.go): enquanto ligada, toda linha do
+	// log tambem entra no relatorio txt gerado ao finalizar
+	diagCaptureOn            atomic.Bool
+	diagCaptureStartedAt     time.Time
+	diagCaptureLines         []string
+	diagCaptureDropped       int
+	diagCaptureStartSnapshot string
+	diagLastReport           string
+	diagLastReportName       string
 }
 
 var dynCap = &dynCapture{state: dynStateStopped, device: deviceDynamis, latencyMS: -1}
