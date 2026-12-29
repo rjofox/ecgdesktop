@@ -38,11 +38,12 @@ func (f *fakeDynSerial) DropControlLines() {}
 
 // v0.9.8: recuperacao do Dynamis provada no simulador — derivacao
 // solta nao voltou ao reconectar; parar, esperar 500 ms e iniciar sem
-// fechar a porta recuperou. O reset curto e a primeira tentativa; se
-// continuar solto, a proxima fecha e reabre (fallback).
+// fechar a porta recuperou. O reset curto e a primeira tentativa e
+// repete com pausas crescentes (v0.10.0); fechar/reabrir so depois
+// de esgotar as tentativas curtas (fallback).
 func TestResetCurtoDynamisSemFecharPorta(t *testing.T) {
-	if appVersion != "0.9.9" {
-		t.Errorf("appVersion = %q, quer 0.9.9", appVersion)
+	if appVersion != "0.10.0" {
+		t.Errorf("appVersion = %q, quer 0.10.0", appVersion)
 	}
 	if dynShortResetPause != 500*time.Millisecond {
 		t.Fatalf("pausa do reset curto = %v, quer 500ms", dynShortResetPause)
@@ -55,10 +56,9 @@ func TestResetCurtoDynamisSemFecharPorta(t *testing.T) {
 	if !c.tryShortReset(1, false) {
 		t.Fatal("reset curto nao disparou com derivacao solta")
 	}
-	// segunda tentativa na mesma ocorrencia nao repete o reset curto:
-	// quem chama segue para fechar/reabrir (fallback)
+	// com um reset ja em andamento, outro nao dispara por cima
 	if c.tryShortReset(2, false) {
-		t.Fatal("reset curto repetiu na mesma ocorrencia; esperado fallback")
+		t.Fatal("reset curto disparou por cima de outro em andamento")
 	}
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
@@ -87,7 +87,7 @@ func TestResetCurtoDynamisSemFecharPorta(t *testing.T) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.recoveryStage != 1 {
-		t.Errorf("recoveryStage = %d, quer 1 (proxima fecha/reabre)", c.recoveryStage)
+		t.Errorf("recoveryStage = %d, quer 1 (uma tentativa curta feita)", c.recoveryStage)
 	}
 	if !c.looseLatched {
 		t.Error("trava de solto caiu no reset; ela so limpa com sinal plausivel estavel")

@@ -29,7 +29,22 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.9.9 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.0 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.10.0: reset curto do Dynamis repetido, sem fechar a porta cedo
+
+O relatório de diagnóstico da v0.9.9 mostrou a causa: o reset
+curto único disparava 5 s depois de a derivação soltar, ainda com
+o cabo fora (flags anormais e canal saturado durante toda a
+avaliação); as flags só normalizaram depois da avaliação vencida
+e o programa fechou a porta 0–1 s depois, sem tentar o reset curto
+com o cabo de volta — a condição provada no teste do simulador —
+e sem dar tempo à plausibilidade assentar. Agora o reset curto
+repete com pausas crescentes (500 ms, 1 s, 2 s), a próxima
+tentativa sai logo que a avaliação vence e, com flags/saturação
+limpas, há carência para o sinal assentar antes de confirmar
+solto. Fechar/reabrir a porta só depois de esgotar as tentativas
+curtas e confirmar a falha.
 
 ## Novidade da v0.9.9: botão Diagnóstico com captura e relatório
 
@@ -179,7 +194,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.9, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.0, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

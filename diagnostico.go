@@ -137,7 +137,7 @@ func (c *dynCapture) diagSnapshot(now time.Time) string {
 	device := c.deviceLocked()
 	selection := c.selectionLocked()
 	evalLeft := -1
-	if c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() {
+	if c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() {
 		evalLeft = int(time.Until(c.shortResetEvalUntil).Seconds())
 		if evalLeft < 0 {
 			evalLeft = 0

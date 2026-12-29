@@ -90,6 +90,15 @@ const (
 	// recuperacao; se continuar solto confirmado, a seguinte fecha e
 	// reabre a porta com a pausa de descarga (fallback).
 	dynShortResetPause = 500 * time.Millisecond
+	// v0.10.0 (diagnostico de 29/12/2026): o reset curto unico
+	// disparava 5 s apos a derivacao soltar, ainda com o cabo fora
+	// (flags anormais e canal saturado durante toda a avaliacao);
+	// as flags so normalizaram depois da avaliacao vencida e o
+	// programa fechou a porta 0-1 s depois, sem tentar o reset
+	// curto com o cabo de volta (a condicao provada no teste) e
+	// sem dar tempo a plausibilidade. Agora o reset curto repete
+	// com pausas crescentes antes de qualquer fechar/reabrir.
+	dynShortResetEvalGrace = 8 * time.Second // carencia com flags/saturacao limpas
 	// v0.9.8: depois do reset curto, avaliar so amostras novas por
 	// esta janela antes de confirmar falha/fallback. Sem isto, as
 	// amostras saturadas anteriores no buffer faziam o vigia fechar
@@ -112,6 +121,11 @@ const (
 
 // degraus da pausa de descarga com a porta fechada (v0.3.8)
 var dynDwellSteps = []time.Duration{2 * time.Second, 4 * time.Second, 6 * time.Second}
+
+// pausas do reset curto sem fechar a porta, em ordem (v0.10.0):
+// repete antes do fallback, porque a primeira tentativa pode cair
+// com o cabo ainda fora; as seguintes pegam o cabo ja reconectado
+var dynShortResetPauses = []time.Duration{dynShortResetPause, time.Second, 2 * time.Second}
 
 // intervalo entre novas tentativas de inicio; ECG_DESKTOP_RETRY_SECONDS
 // permite encurtar em teste automatizado.
@@ -522,9 +536,13 @@ func (c *dynCapture) autoTick(now time.Time) {
 	if runningSerial && c.looseLocked(now) && c.looseConfirmed {
 		loose = 1
 	}
-	fire := c.auto.tick(now, dynAutoReconnectEnabled(), runningSerial, loose, c.recording > 0)
+	enabled := dynAutoReconnectEnabled()
+	fire := c.auto.tick(now, enabled, runningSerial, loose, c.recording > 0)
 	port := c.port
 	attempt := c.auto.attempt
+	stage := c.recoveryStage
+	evalExpired := stage >= 1 && !c.shortResetEvalUntil.IsZero() && !now.Before(c.shortResetEvalUntil)
+	recording := c.recording > 0
 	fireRetry, retryGen, retryPort := c.retryDueLocked(now)
 	diagLine := c.diagLineLocked(now)
 	c.mu.Unlock()
@@ -534,12 +552,22 @@ func (c *dynCapture) autoTick(now time.Time) {
 	if fireRetry {
 		go startSessionForDevice(retryGen, retryPort)
 	}
+	// v0.10.0: avaliacao do reset curto vencida e solto ainda
+	// confirmado: a proxima tentativa e imediata (outro reset
+	// curto, se ainda houver; senao o fallback), sem esperar outro
+	// ciclo de 5 s — o cabo pode ter voltado nesse meio-tempo
+	if !fire && enabled && runningSerial && loose == 1 && !recording && evalExpired {
+		fire = true
+		if attempt == 0 {
+			attempt = stage + 1
+		}
+	}
 	if !fire {
 		return
 	}
-	// primeira tentativa: reset curto sem fechar a porta (provado no
-	// simulador); so se continuar solto confirmado o proximo ciclo
-	// fecha e reabre a porta (fallback abaixo)
+	// reset curto sem fechar a porta (provado no simulador),
+	// repetido com pausas crescentes; fechar/reabrir so depois de
+	// esgotar as tentativas curtas e confirmar a falha
 	if c.tryShortReset(attempt, false) {
 		return
 	}
@@ -560,26 +588,29 @@ func (c *dynCapture) autoTick(now time.Time) {
 }
 
 // tryShortReset tenta recuperar a derivacao solta do Dynamis sem
-// fechar a porta: parar, esperar 500 ms e iniciar na mesma porta
-// aberta (provado no simulador em 29/12/2026). Retorna false sem
+// fechar a porta: parar, esperar a pausa da tentativa (500 ms, 1 s,
+// 2 s) e iniciar na mesma porta aberta (500 ms provado no simulador
+// em 29/12/2026, com o cabo ja reconectado). Retorna false sem
 // fazer nada se nao for o caso (outro aparelho, parado, reproducao,
-// reset ja em andamento ou reset curto ja tentado nesta ocorrencia:
-// ai quem chama segue para fechar/reabrir, o fallback). A trava, o
-// aviso e o botao Reconectar continuam iguais; se o sinal voltar
-// plausivel e estavel, looseLocked limpa a trava como antes.
+// reset ja em andamento ou tentativas curtas esgotadas nesta
+// ocorrencia: ai quem chama segue para fechar/reabrir, o fallback).
+// A trava, o aviso e o botao Reconectar continuam iguais; se o
+// sinal voltar plausivel e estavel, looseLocked limpa a trava.
 func (c *dynCapture) tryShortReset(attempt int, manual bool) bool {
 	c.mu.Lock()
 	if c.state != dynStateRunning || c.replay || c.deviceLocked() != deviceDynamis ||
-		c.serial == nil || c.shortResetting || c.recoveryStage != 0 || !c.looseLatched {
+		c.serial == nil || c.shortResetting || c.recoveryStage >= len(dynShortResetPauses) || !c.looseLatched {
 		c.mu.Unlock()
 		return false
 	}
 	serial := c.serial
 	gen := c.gen
 	port := c.port
+	pause := dynShortResetPauses[c.recoveryStage]
 	c.shortResetting = true
-	c.recoveryStage = 1 // se continuar solto apos avaliar, fecha/reabre
-	c.shortResetEvalUntil = time.Now().Add(dynShortResetPause + dynShortResetEvalFor)
+	c.recoveryStage++ // conta as tentativas curtas desta ocorrencia
+	stage := c.recoveryStage
+	c.shortResetEvalUntil = time.Now().Add(pause + dynShortResetEvalFor)
 	c.shortResetFailLogged = false
 	c.auto.resetClock() // nao herdar prazo antigo durante a avaliacao
 	if manual {
@@ -588,11 +619,11 @@ func (c *dynCapture) tryShortReset(attempt int, manual bool) bool {
 		c.message = fmt.Sprintf("Derivacao solta: tentando recuperar sem fechar a porta (tentativa %d)…", attempt)
 	}
 	c.mu.Unlock()
-	c.diagAppend(fmt.Sprintf("%s EVENTO recuperacao Dynamis etapa 1/2: reset curto SEM fechar a porta (parar, 500 ms, iniciar; tentativa %d, porta %s; avaliando amostras novas por %s antes de qualquer fallback)",
-		time.Now().Format("2006-01-02 15:04:05"), attempt, port, dynShortResetEvalFor))
+	c.diagAppend(fmt.Sprintf("%s EVENTO recuperacao Dynamis etapa 1/2: reset curto SEM fechar a porta (parar, %s, iniciar; tentativa curta %d/%d, porta %s; avaliando amostras novas por %s antes de qualquer fallback)",
+		time.Now().Format("2006-01-02 15:04:05"), pause, stage, len(dynShortResetPauses), port, dynShortResetEvalFor))
 	go func() {
 		_, stopErr := serial.Write(dynCmdStop)
-		time.Sleep(dynShortResetPause)
+		time.Sleep(pause)
 		serial.Purge()
 		_, startErr := serial.Write(dynCmdStart)
 		c.mu.Lock()
@@ -602,7 +633,7 @@ func (c *dynCapture) tryShortReset(attempt int, manual bool) bool {
 			// fronteira de sessao no buffer e trava liberada para
 			// limpar com sinal plausivel estavel, como na reconexao
 			c.noteSessionStartedLocked()
-			c.recoveryStage = 1
+			c.recoveryStage = stage
 			c.shortResetEvalUntil = time.Now().Add(dynShortResetEvalFor)
 			c.message = "Leitura reiniciada sem fechar a porta; avaliando a derivacao…"
 		}
@@ -624,22 +655,26 @@ func (c *dynCapture) tryShortReset(attempt int, manual bool) bool {
 func (c *dynCapture) shortResetEvaluating() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && time.Now().Before(c.shortResetEvalUntil)
+	return c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() && time.Now().Before(c.shortResetEvalUntil)
 }
 
 // registra uma unica vez que a avaliacao terminou sem recuperar;
 // so depois disso o fallback fechar/reabrir pode disparar
 func (c *dynCapture) logShortResetFailureIfDue() {
 	c.mu.Lock()
-	due := c.recoveryStage == 1 && c.looseLatched && !c.shortResetEvalUntil.IsZero() &&
+	due := c.recoveryStage >= 1 && c.looseLatched && !c.shortResetEvalUntil.IsZero() &&
 		!time.Now().Before(c.shortResetEvalUntil) && !c.shortResetFailLogged
 	if due {
 		c.shortResetFailLogged = true
 	}
 	port := c.port
+	stage := c.recoveryStage
 	leads := append([]string{}, c.looseLeadNames...)
 	c.mu.Unlock()
-	if due {
+	if due && stage < len(dynShortResetPauses) {
+		c.diagAppend(fmt.Sprintf("%s EVENTO recuperacao Dynamis etapa 1/2: tentativa curta %d/%d nao recuperou apos avaliar amostras novas (derivacoes %v, porta %s); proxima tentativa e outro reset curto, sem fechar a porta",
+			time.Now().Format("2006-01-02 15:04:05"), stage, len(dynShortResetPauses), leads, port))
+	} else if due {
 		c.diagAppend(fmt.Sprintf("%s EVENTO recuperacao Dynamis etapa 1/2 nao recuperou apos avaliar amostras novas (derivacoes %v, porta %s); liberado fallback etapa 2/2 fechar/reabrir a porta",
 			time.Now().Format("2006-01-02 15:04:05"), leads, port))
 	}
@@ -696,7 +731,7 @@ func (c *dynCapture) diagLineLocked(now time.Time) string {
 	c.diagLastAt = now
 	saturated := c.saturatedLeadsLocked()
 	evalLeft := -1
-	if c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() {
+	if c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() {
 		evalLeft = int(c.shortResetEvalUntil.Sub(now).Seconds())
 		if evalLeft < 0 {
 			evalLeft = 0
@@ -717,7 +752,7 @@ func (c *dynCapture) diagLineLocked(now time.Time) string {
 		c.state == dynStateRunning && c.looseSignalPlausibleLocked(), estavelHa,
 		int(c.dwellUsed/time.Second), int(c.nextDwellLocked()/time.Second), c.packets, c.lost, c.resyncs, c.discarded,
 		c.sessionSamples, ultimaAmostraHa, c.auto.secondsLeft(now), c.auto.attempt, c.recoveryStage, c.shortResetting,
-		c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil), evalLeft, c.lastErr, c.message)
+		c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil), evalLeft, c.lastErr, c.message)
 }
 
 func handleDynamisDiagLog(w http.ResponseWriter, r *http.Request) {
@@ -838,10 +873,10 @@ type dynCapture struct {
 
 	auto      dynAutoState // reconexao automatica com derivacao solta
 	recording int          // gravacoes de exame em andamento (adia a automatica)
-	// recuperacao do Dynamis: 0 = proxima tentativa e o reset curto
-	// sem fechar a porta; 1 = reset curto ja tentado e continua solto,
-	// proxima e fechar/reabrir (fallback). Volta a 0 ao limpar a
-	// trava ou ao concluir uma sessao nova pelo fallback.
+	// recuperacao do Dynamis: quantas tentativas de reset curto sem
+	// fechar a porta ja foram feitas nesta ocorrencia (pausas
+	// crescentes); esgotadas, a proxima e fechar/reabrir (fallback).
+	// Volta a 0 ao limpar a trava ou ao concluir sessao pelo fallback.
 	recoveryStage        int
 	shortResetting       bool
 	shortResetEvalUntil  time.Time // fallback proibido ate aqui
@@ -874,6 +909,10 @@ type dynCapture struct {
 	// estabilidade): o vigia de 5 s so agenda/dispara com confirmado,
 	// para nao interromper a recuperacao. Atualizado em looseLocked.
 	looseConfirmed bool
+	// desde quando flags e saturacao estao limpas com a trava ligada
+	// (cabo provavelmente de volta): carencia para a plausibilidade
+	// assentar antes de confirmar solto e escalar (v0.10.0)
+	looseCleanSince time.Time
 
 	// continuidade do buffer entre sessoes (v0.3.9): o buffer dos
 	// ultimos 60 s NAO e zerado na reconexao, para o Gravar exame nao
@@ -1315,6 +1354,7 @@ func (c *dynCapture) noteSessionStartedLocked() {
 	if c.looseLatched {
 		c.looseNeedsReconnect = false
 		c.cleanSince = time.Time{}
+		c.looseCleanSince = time.Time{}
 	}
 	// fronteira de sessao no buffer preservado: se ja havia amostras e
 	// passou tempo sem receber, a janela gravada que cruzar daqui tem
@@ -1366,7 +1406,7 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 		return c.looseLatched
 	}
 	saturated := c.saturatedLeadsLocked()
-	evaluating := c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil)
+	evaluating := c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() && now.Before(c.shortResetEvalUntil)
 	if evaluating && c.looseLatched {
 		// Janela de avaliacao do reset curto: amostras novas ainda
 		// assentando nao confirmam falha nem disparam fallback.
@@ -1384,6 +1424,7 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 				c.cleanSince = time.Time{}
 				c.dwellStep = 0
 				c.recoveryStage = 0
+				c.looseCleanSince = time.Time{}
 				c.shortResetEvalUntil = time.Time{}
 				return false
 			}
@@ -1398,6 +1439,7 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 		c.looseConfirmed = true
 		c.looseNeedsReconnect = true
 		c.cleanSince = time.Time{}
+		c.looseCleanSince = time.Time{}
 		if len(saturated) > 0 {
 			c.looseLeadNames = saturated
 		}
@@ -1405,12 +1447,26 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 	}
 	if !c.looseLatched {
 		c.looseConfirmed = false
+		c.looseCleanSince = time.Time{}
 		return false
 	}
 	if !c.looseSignalPlausibleLocked() {
+		// Flags normais e sem saturacao, mas plausibilidade ainda
+		// nao: no diagnostico de 29/12/2026 as flags normalizaram
+		// (cabo de volta) e o programa fechou a porta 0-1 s depois,
+		// com a janela de plausibilidade ainda cheia de amostras
+		// saturadas. Carencia: nao confirma solto (nem escala)
+		// enquanto o sinal assenta; vencida a carencia sem
+		// plausibilidade, confirma e a proxima tentativa acontece.
+		if c.looseCleanSince.IsZero() {
+			c.looseCleanSince = now
+		}
+		if now.Sub(c.looseCleanSince) < dynShortResetEvalGrace {
+			c.looseConfirmed = false
+			c.cleanSince = time.Time{}
+			return true
+		}
 		c.looseConfirmed = true
-		// sinal nao e ECG plausivel na derivacao travada (cabo
-		// provavelmente ainda fora, flutuando pos-reset)
 		c.cleanSince = time.Time{}
 		return true
 	}
@@ -1437,6 +1493,7 @@ func (c *dynCapture) looseLocked(now time.Time) bool {
 		c.cleanSince = time.Time{}
 		c.dwellStep = 0 // recuperou: proxima ocorrencia volta a 2 s
 		c.recoveryStage = 0
+		c.looseCleanSince = time.Time{}
 		c.shortResetEvalUntil = time.Time{}
 		return false
 	}
@@ -1505,7 +1562,7 @@ func (c *dynCapture) status() map[string]any {
 	st["auto_reconnect_deferred"] = c.auto.deferred
 	st["dynamis_recovery_stage"] = c.recoveryStage
 	st["dynamis_short_resetting"] = c.shortResetting
-	st["dynamis_short_reset_evaluating"] = c.recoveryStage == 1 && !c.shortResetEvalUntil.IsZero() && time.Now().Before(c.shortResetEvalUntil)
+	st["dynamis_short_reset_evaluating"] = c.recoveryStage >= 1 && !c.shortResetEvalUntil.IsZero() && time.Now().Before(c.shortResetEvalUntil)
 	// inicio automatico: captura deve estar rodando e, em erro, quando
 	// e a proxima tentativa sozinho (-1: nenhuma agendada)
 	st["want_running"] = c.wantRunning
