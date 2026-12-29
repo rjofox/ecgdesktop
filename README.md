@@ -1,0 +1,713 @@
+# ECG Desktop — WinCardio / Dynamis
+
+Protótipo v0.9.2 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.9.2: tela cabe inteira em qualquer resolução
+
+Em outra CPU (monitor menor/escala do Windows maior) a tela
+esticava na largura mas estourava na altura: as derivações de
+baixo ficavam cortadas e precisava rolar. Agora o ajuste é
+automático: a tela principal cabe inteira na janela, sem rolagem,
+em qualquer resolução/escala (1366×768, 1600×900, 1920×1080,
+escala 125%/150%). Cabeçalho e botões ocupam só o necessário, a
+grade das 12 derivações + DII de ritmo recebe exatamente a altura
+restante (canvas sem altura mínima e sem altura pela proporção da
+largura), e em janela baixa o cabeçalho/botões compactam antes de
+qualquer corte nas derivações. Redimensionar/maximizar reajusta na
+hora, sem distorcer a escala do traçado; FC destacada, cartão
+central, janelas sobrepostas e derivação ampliada também cabem na
+janela. Rolagem só aparece com o exame gravado aberto. O demo foi
+refeito com a mesma correção, mesmo vencimento (20/01/2027) e
+mesma proteção.
+
+Também na v0.9.2: **dois cliques num `.ecgpack` abrem o exame no
+programa**. O exe aceita o caminho do exame como argumento e já
+abre na visualização (paciente no topo, 12 derivações, seletor se
+houver mais de um registro), sem impedir a leitura ao vivo; com o
+programa já aberto, o segundo clique entrega o arquivo para a
+instância aberta e traz a janela para frente, sem duplicar
+processo. Na Configuração, o botão "Abrir arquivos .ecgpack com
+este programa" grava a associação no registro do usuário atual
+(HKCU, sem administrador), com o ícone do programa nos arquivos —
+só ao clicar, nunca em silêncio; se o Windows pedir confirmação
+para virar padrão, a tela orienta em português simples. Vale para
+a completa e para o demo (vencido, o demo continua bloqueando,
+inclusive abrindo por arquivo).
+
+## Ajuste da v0.9.1: nome do arquivo do exame
+
+A pedido dele ("quando salvar o arquivo do exame, salvar o arquivo
+com nome do paciente e numeral com data hoje"): o `.ecgpack` salvo
+agora se chama `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`, com N
+sequencial a partir de 1 para aquele paciente naquele dia na pasta
+de exames (segundo exame do mesmo paciente no dia vira `_2`, e
+assim por diante; nunca sobrescreve exame existente — a gravação
+usa criação exclusiva). Espaços viram `-`, acentos ficam,
+caracteres proibidos no Windows e pontos finais saem, e nome vazio
+vira `Paciente`. Vale para a captura direta e para a importação
+assistida; a cópia do "Baixar" mantém o mesmo nome. Manifest e
+conteúdo do pacote inalterados. No mesmo ajuste, a tela principal
+deixou a coluna central estreita e passou a enquadrar a janela
+toda (margens mínimas): a grade das 12 derivações + DII de ritmo
+aproveita largura e altura disponíveis, o canvas segue o tamanho
+real exibido (resolução interna até 2×) e redimensiona junto ao
+maximizar/restaurar, sem distorcer a escala (segundos por célula e
+meia célula = 3 mV calibrado continuam os mesmos); derivação
+ampliada e janelas sobrepostas acompanham a largura.
+
+## Versão de demonstração (build separado, `-tags demo`)
+
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.2, com
+vencimento em data fixa pedida por ele: funciona até o fim de
+**20/01/2027** no horário local; a partir de 21/01/2027 não abre a
+leitura, mostra mensagem clara em português e fecha, sem apagar
+exames salvos. A tela mostra "Versão de demonstração — restam X
+dias". O registro do prazo (primeira abertura e maior data vista)
+vai criptografado (AES-GCM) em mais de um local
+(`%LOCALAPPDATA%`, `%APPDATA%` e registro do Windows HKCU):
+adulterar qualquer cópia bloqueia, apagar uma não zera a contagem
+e relógio voltado para trás além de 48 h bloqueia com mensagem.
+Sem internet. A versão completa não tem esse código
+(`demo_off.go`); o mecanismo só existe com `-tags demo`
+(`demo.go`, `demo_windows.go`, `demo_other.go`, testes em
+`demo_test.go` com relógio falso). Build do demo: garble
+`-literals` (ofuscação de código e literais) + `-trimpath` +
+`-ldflags "-s -w -H=windowsgui"`. Limite honesto: nenhum
+executável local é 100% à prova de engenharia reversa; a
+proteção dificulta a burla casual e o prazo é o controle
+principal.
+
+## Novidade da v0.9.0: janela própria do programa, sem navegador
+
+Decisão dele em 28/12 ("janela própria do programa, sem
+navegador"): clicar no exe abre a janela do ECG Desktop direto
+(WebView2 embutido via `github.com/jchv/go-webview2`, vendorizado
+em `vendor/`; não é aba nem janela de navegador), com título e
+ícone próprios na barra de tarefas. Fechar a janela encerra tudo,
+sem processo escondido; com gravação em andamento ou registro não
+salvo, pede confirmação antes. Abrir o exe de novo traz a janela
+existente para frente, sem duplicar a leitura; se a instância
+aberta for de versão anterior (tela no navegador), avisa para
+fechar aquela primeiro. Mesma tela e funções da v0.8.1. Downloads
+na janela própria não dependem de aba: exame salvo fica na pasta
+de exames e o link abre a pasta com o arquivo selecionado,
+"Baixar" copia para a pasta Downloads, o diagnóstico grava em
+Downloads e o PDF de impressão é salvo na pasta de exames e
+aberto no visualizador padrão do Windows. Sem o runtime do
+WebView2 no computador, mostra mensagem clara em português
+(instrução de instalar o Microsoft Edge WebView2 Runtime
+gratuito) e só abre no navegador se a pessoa escolher isso no
+diálogo — nunca em silêncio. `ECG_DESKTOP_BROWSER=1` força o
+navegador (desenvolvimento) e `ECG_DESKTOP_NO_BROWSER=1` segue
+headless para teste; o padrão do exe entregue é a janela própria.
+Dados do WebView2 em `%LOCALAPPDATA%\ECGDesktop\WebView2`.
+
+## Ajuste de tela da v0.8.1: FC destacada e menos texto
+
+A pedido dele a partir do print da v0.8.0 funcionando: saiu o
+parágrafo explicativo abaixo de "Aparelho: ..." e acima dos botões
+da tela ao vivo, e entrou a frequência cardíaca destacada ao lado
+do botão "Opções avançadas", na mesma linha de botões ("FC 60 bpm",
+número grande, atualizando ao vivo pelo `heart_rate` que o status
+já calcula). Sem leitura válida — parado, preparando, sem aparelho
+ou FC zerada — mostra "-- bpm" discreto, sem número inventado nem
+resto da leitura anterior. Em janela estreita o indicador quebra
+para a linha de baixo, sem sobrepor os botões. No mesmo ajuste,
+clicar numa derivação da tela ao vivo (inclusive o DII de ritmo)
+abre janela sobreposta grande com aquela derivação ampliada,
+igual ao visualizador WinCardio, com o traçado atualizando ao
+vivo enquanto aberta, grade coerente com a escala (0,1 mV /
+0,2 s no aparelho calibrado) e fechamento por Voltar, clique
+fora ou Esc, sem interromper leitura nem gravação. Todo o resto
+igual.
+
+## Novidade da v0.8.0: captura direta do Micromed Rev 2 integrada
+
+O Micromed USB ECG Rev 2 (PID_0006, o "aparelho versão 11"),
+validado no aparelho real com simulador em 28/12/2026
+(identificação, calibração e captura limpa a 600 Hz, FC 59,8,
+QRS de DII 268–271 contagens = 0,70–0,71 mV), entrou no ECG
+Desktop como quarto aparelho: opção "WinCardio Rev 2 (versão 11)"
+no seletor da Configuração e detecção no Automático pela presença
+USB + handshake exato de mais de 10 letras "i" minúsculas, sem
+confundir com o Rev 1 (PID_0004, "I" maiúsculo) nem com os FTDI e
+sem calibrar antes de confirmar; com mais de um conectado, usa o
+último que funcionou e avisa. Sessão igual às outras: versão ('V')
+e calibração ('T', 36 bytes) ao abrir com progresso no cartão
+central, assentamento de 35 s com contagem, gravar só depois de
+pronto, tela ao vivo 12 derivações + DII a 600 Hz com escala de
+384 contagens/mV (folha/impressão a 10 mm/mV), derivação solta em
+vermelho pelos bits de status, recuperação J/K com polling de
+~2 s como o original, Parar manda `P`, reconectar repete
+handshake + calibração + assentamento, sem reconexão automática
+por derivação solta. Registros/.ecgpack com origem
+`wincardio-rev2`, 600 Hz, quadros brutos de 22 bytes preservados,
+calibração e versão do aparelho no manifest. Transporte WinUSB
+direto a 460800 baud (`rev2.go`), sem a DLL do fabricante e sem
+registrar o serial do aparelho.
+
+## Correção da v0.7.1: handshake do v6 com leitor assíncrono
+
+Na v0.7.0 o v6 não conectava no aparelho real ("não respondeu no
+USB"): o laço síncrono de handshake escrevia 'I' e lia em seguida,
+mas a leitura WinUSB bloqueia até o timeout de 100 ms do pipe, então
+os 'I' saíam a cada ~100 ms e em 1500 ms chegavam só ~13 respostas,
+nunca as >19 seguidas exigidas. O teste captura-v6 provado usava
+leitor assíncrono + ticker de 50 ms (20 'I' em ~1 s). A v0.7.1
+replica isso na integração e registra no log de diagnóstico (e na
+mensagem de erro) enviados/recebidos/maior sequência por tentativa.
+
+## Novidade da v0.7.0: captura direta do Micromed v6 integrada
+
+A captura direta do WinCardio v6, provada no aparelho real com
+simulador em 28/12/2026 (identificação, calibração aprovada com
+deltas 196–198 e captura limpa a 600 Hz, FC 59,8), entrou no ECG
+Desktop: opção "WinCardio v6" no seletor da Configuração e detecção
+no Automático pela presença USB (VID_14E6/PID_0004) + handshake
+exato de mais de 19 letras "I", sem confundir com Dynamis/v5 (FTDI)
+e sem calibrar antes de confirmar a identidade; com mais de um
+aparelho conectado, usa o último que funcionou e avisa. Sessão igual
+à do v5: calibração completa ao abrir com progresso no cartão
+central, assentamento de 35 s com contagem, gravar só depois de
+pronto, tela ao vivo 12 derivações + DII a 600 Hz, derivação solta
+por saturação em vermelho sem congelar as outras, recuperação J/K
+do original durante a aquisição, Parar manda `P` e reconectar repete
+handshake + calibração + assentamento; sem reconexão automática por
+derivação solta. Registros/.ecgpack com origem `wincardio-v6`,
+600 Hz, quadros brutos de 20 bytes preservados, calibração no
+manifest, folha rosa 10 mm/mV e impressão em PDF de 1 folha.
+Transporte WinUSB direto (`v6.go`, `v6_windows.go`), sem a DLL do
+fabricante e sem registrar o serial do aparelho.
+
+## Correção da v0.6.0: impressão em PDF de 1 folha + Opções avançadas
+
+Na v0.5.9 o traçado já aparecia, mas a pré-visualização mostrava
+"3 folhas de papel" em retrato (cabeçalho numa página, folha
+quebrada nas seguintes): o `@page` paisagem não foi respeitado no
+navegador/impressora. A impressão não é mais a página no
+navegador: "Imprimir traçado" manda a folha rosa já desenhada no
+canvas para o programa (`POST /api/print/pdf`), que gera um **PDF
+de uma página A4 paisagem** (MediaBox 841,89 × 595,28 pt) com o
+cabeçalho enxuto em texto (nome, CPF se houver, nascimento, sexo,
+nota se houver, registro, FC, 25 mm/s, ganho, data/hora) e a
+folha 3×4 completa embutida como imagem, margens pequenas. O PDF
+abre em nova aba (visualizador de PDF), onde imprime em 1 folha
+paisagem; nome amigável `ECG-<paciente>-<data-hora>.pdf`. Se a
+geração falhar, erro em português na tela e nenhuma aba em branco
+fica aberta. PDF mínimo escrito à mão só com a biblioteca padrão
+do Go (`print_pdf.go`; FlateDecode é zlib), sem biblioteca nova.
+Prova com a captura real do v5 assentada (110214): 1 página,
+imagem 1500×1040 embutida com grade rosa e traçado, renderizado
+com pdftoppm e conferido visualmente.
+
+Na mesma versão, botão **"Opções avançadas"** discreto ao lado de
+Configuração: as seções "Exames recentes nas pastas
+configuradas", "Resultado" e "Exames salvos (.ecgpack)" saíram da
+tela principal e só aparecem nessa janela sobreposta, com todas
+as funções funcionando lá dentro (importar exame recente/manual,
+ver resultado/prévia, baixar e abrir .ecgpack salvo — abrir usa
+`POST /api/ecgpack/open-saved`, só nome base dentro da pasta de
+exames). A confirmação de exame salvo continua visível na tela
+principal, como na v0.5.8.
+
+## Correção da v0.5.9: impressão da folha em branco + aviso centralizado
+
+Na v0.5.8, "Imprimir traçado" mostrava só o cabeçalho e a folha
+vazia na pré-visualização: a imagem da folha (PNG 1500×1040 em data
+URL) era inserida numa área `display:none` e o `window.print()` era
+chamado no mesmo instante, antes de o navegador
+carregar/decodificar a imagem. Correção: a área de impressão fica
+renderizada fora da tela (não `display:none`), o programa confere
+que a folha desenhada tem tinta (grade+traçado) e só chama o print
+depois de a imagem decodificar (`img.decode()`/onload, com timeout
+e erro em português se falhar) e de dois quadros de tela;
+`@page` A4 paisagem, imagem em bloco com largura total e
+`print-color-adjust:exact`. O aviso de detectando/calibrando/
+preparando agora fica **centralizado no meio da tela** (antes no
+topo), mantendo `pointer-events:none`, fases, contagem e barra.
+Ícone novo no modelo enviado pelo usuário: quadrado **preto** com
+pulso de ECG branco, recriado limpo (`gerar-icone.py` →
+`icone.png`/`icone.ico` 16–256), embutido no exe como recurso
+Windows (`icone.rc` + `resource_windows_amd64.syso` via
+llvm-windres) e servido como favicon da tela (`/favicon.ico`).
+
+## Novidade da v0.5.8: aviso de detecção/preparação sobre a tela
+
+Enquanto detecta o aparelho (automático sondando), calibra/prepara
+o v5 (assentamento de 35 s), reconecta o Dynamis (pausa de
+descarga e reconexão automática por derivação solta) ou aguarda a
+nova tentativa após erro, um cartão sobreposto sobre a tela
+principal mostra a fase em linguagem simples ("Detectando
+aparelho…", "WinCardio v5 detectado · COM2 · calibrando…",
+"Preparando o aparelho para o exame", "Reconectando aparelho…"),
+contagem regressiva grande dos segundos para liberar gravar e
+barra de progresso. Ao liberar, confirma "Aparelho pronto para o
+exame" por 4 s. Erro/sem aparelho mostra o motivo e a contagem da
+nova tentativa em destaque. O aviso tem `pointer-events:none`
+(Configuração/Parar utilizáveis por baixo), lê só o status que o
+poll já busca e não usa `confirm()` nativo nem congela timers.
+Ao salvar o exame com sucesso, a janela de Salvar exame fecha
+sozinha e volta à tela principal com a confirmação e o link de
+download do `.ecgpack` (download automático mantido); se salvar
+falhar, continua na janela com o erro.
+
+## Correção da v0.5.7: salvar não falha mais e impressão do traçado
+
+Causa raiz do "Failed to fetch" ao salvar na v0.5.6: as confirmações
+usavam o `confirm()` nativo do navegador, que congela os timers da
+página — inclusive o heartbeat de presença (2 s). Lendo a pergunta
+por mais de 8 s, o vigia achava que a tela sumiu e encerrava o
+processo; o POST de salvar seguinte não alcançava servidor nenhum.
+Correções: confirmações dentro da própria tela (`confirmDialog`, sem
+congelar timers), timeout de heartbeat de 8 s para 60 s (fechar a aba
+segue encerrando rápido pelo beacon), programa nunca encerra
+sozinho com registro capturado não salvo, middleware de recover
+(nenhum handler derruba o processo; erro 500 em português e log de
+diagnóstico sem dado de paciente) e mensagem de falha de rede em
+português claro no lugar de "Failed to fetch".
+
+Na janela de Salvar exame: lista "Registros capturados" removida
+(escolher registro é só pelo seletor da barra da folha; botão
+discreto "Excluir registro" perto do seletor; avisos do escolhido
+como mensagem abaixo da folha) e botão **"Imprimir traçado"** —
+imprime só o registro do seletor, folha rosa 3×4 em paisagem numa
+página, cabeçalho enxuto (nome, CPF se houver, nascimento, sexo,
+nota se houver, FC, 25 mm/s, ganho, data/hora), sem botões/lista.
+
+## Novidade da v0.5.6: Novo Exame com CPF e salvar só o registro escolhido
+
+- Botão "Paciente" removido; "Iniciar Exame" virou **"Novo Exame"**:
+  abre o cadastro (nome, CPF opcional com máscara e validação dos
+  dígitos verificadores, nascimento, sexo, nota); salvar volta à tela
+  inicial com o paciente identificado e a leitura rodando/iniciando.
+  Com registros não salvos do exame anterior, avisa e pede confirmação
+  antes de descartar (descarte só ao salvar o cadastro; cancelar não
+  altera nada; endpoint `POST /api/dynamis/records/clear`).
+- Janela de Salvar exame salva **só o registro escolhido no seletor**
+  da folha (sem marcar vários; servidor recusa mais de um e CPF
+  inválido); os outros são descartados após salvar. CPF vai ao
+  manifest (`patient.cpf`), aparece na janela de salvar e na
+  visualização; nunca em log/config. Exame antigo sem CPF abre normal.
+- Ordem da tela principal: Novo Exame, Parar, Gravar registro (10 s),
+  Salvar exame, Abrir exame gravado, Configuração.
+
+## Novidade da v0.5.5: automático como padrão e folha estilo WinCardio
+
+Programa recém-baixado, sem configuração salva, já vem em
+**Automático (detectar aparelho)** no seletor da Configuração e
+detecta sozinho ao abrir; quem já tem escolha salva mantém a sua
+(configuração antiga sem o campo mantém o padrão histórico Dynamis).
+
+A janela de **Salvar exame** mostra o traçado do registro selecionado
+numa folha estilo tela de Registros do WinCardio: grade rosa contínua,
+3 colunas × 4 linhas (DI, DII, DIII / aVR, aVL, aVF / V1, V2, V3 /
+V4, V5, V6), rótulos com ganho ("DI 10"), barra superior com FC
+(bpm), 25 mm/s e data/hora do registro, e **seletor de registro**
+(Registro 1, 2, 3...) para trocar o traçado. Na mesma janela seguem
+cadastro resumido, marcar/desmarcar, excluir, salvar e voltar sem
+salvar, com confirmação/download. Escala: WinCardio v5 calibrado a
+200 contagens/mV com ganho 10 mm/mV e grade de 1 mm; Dynamis sem
+calibração em mV desenha com o ganho atual da tela e rótulo em
+contagens, sem inventar mV (o 25 mm/s vale só para o tempo). A FC do
+registro vem do mesmo estimador de picos de D2 da tela ao vivo,
+exposto em `heart_rate_bpm` no endpoint de visualização do registro,
+junto de `device` e `calibrated`.
+
+## Novidade da v0.5.4: botão Paciente e contador de registros
+
+Só tela: nome, nascimento, sexo e nota saíram da tela inicial e
+moram na janela sobreposta do botão **"Paciente"** (entre
+"Iniciar Exame" e "Parar"); Salvar guarda o cadastro (só na memória
+da tela, nada em log/config) e volta, Voltar sem alterar descarta a
+edição. A tela inicial mostra "Paciente: <nome>" ou "Paciente: não
+cadastrado". O contador virou linha visível **"Registros
+capturados: N"** atualizando a cada gravação/exclusão/salvamento, e
+o botão "Salvar exame" segue mostrando marcados/total e abrindo a
+janela de registros da v0.5.3. Ordem: Iniciar Exame, Paciente,
+Parar, Gravar registro (10 s), Salvar exame, Abrir exame gravado,
+Configuração.
+
+## Novidade da v0.5.3: ajustes de tela (pedidos do usuário)
+
+Só tela, sem mudar captura/detecção/registros: botão
+**"Iniciar Exame"** (antes "Conectar e iniciar", mesma função);
+ordem da tela principal: Iniciar Exame, Parar, Gravar registro
+(10 s), Salvar exame, Abrir exame gravado, Configuração.
+**"Salvar exame"** abre janela sobreposta (modal) com cadastro
+resumido e a lista de registros (marcar/desmarcar, Ver traçado,
+Excluir) e o botão final de salvar, com Voltar sem salvar; a lista
+saiu da tela principal, que mostra só um contador discreto de
+registros capturados. Salvar pela janela mantém o comportamento
+(só marcados, confirmação/download na janela, limpar só após
+sucesso, erro claro sem marcados) e a leitura ao vivo continua
+atrás da janela. **"Reconectar aparelho"** saiu da tela principal
+e foi para o início da Configuração (clicar fecha o painel para
+mostrar o andamento).
+
+## Novidade da v0.5.2: detecção automática do aparelho
+
+Opção **Automático (detectar aparelho)** no seletor da Configuração,
+ao lado de Dynamis e WinCardio v5, a critério do usuário: a escolha
+salva continua valendo e o automático só entra se ele selecionar
+(`device: "auto"` no config; `last_device` guarda o último que
+funcionou). Ao abrir/iniciar/reconectar, `autodetect.go` sonda as
+FTDI presentes identificando pela assinatura exata — v5: >19 bytes
+`I` seguidos a 57600; Dynamis: resposta completa de 23 bytes ao
+quadro combinado a 460800 com a estrutura conhecida
+(`dynSignatureValid`, também exigida agora na sessão manual do
+Dynamis). Resposta parcial/lixo não identifica nada; a sondagem é só
+de identidade (nunca calibra o v5 nem inicia stream antes de
+confirmar; porta fechada entre tentativas) e a sessão do aparelho
+identificado repete o próprio handshake. Um só conectado: usa ele e
+a tela mostra "(detectado automaticamente) · COMn". Os dois: usa o
+último que funcionou e avisa no status (`both_detected`/`detect_note`).
+Nenhum: erro claro com nova tentativa automática, sem chutar.
+Latência de 8 ms só após identificar o v5, na porta dele. Log de
+diagnóstico registra cada sondagem (porta, aparelho, assinatura
+OK/falha), sem dado de paciente. Testes com serial falsa: só v5, só
+Dynamis, os dois (escolhe o último), nenhum, parcial/lixo sem
+identificar e sem calibrar/iniciar (`autodetect_test.go`).
+
+## Novidade da v0.5.0: captura direta do WinCardio v5
+
+Seletor de aparelho (Dynamis / WinCardio v5) dentro do painel
+**Configuração** (a tela principal fica só com o essencial do
+enfermeiro; porta COM, latência, reconexão automática, ganho,
+diagnóstico e reprodução de teste também foram para lá; abrir/fechar
+o painel não para a leitura). A escolha persiste (`device` no config)
+e ao abrir lê o aparelho salvo; trocar para o anterior com segurança
+(comando de parar dele) e inicia o novo se estava lendo.
+
+Os dois aparelhos são FTDI `VID_0403&PID_6001` e a COM muda por porta
+USB: `ports_windows.go` lista as FTDI presentes (registro
+`SERIALCOMM` × `Enum\FTDIBUS...\Device Parameters`, sem dependências)
+e cada sessão sonda as candidatas (porta salva primeiro) com o
+handshake do aparelho selecionado — Dynamis pelo quadro combinado,
+v5 pelo `I` — usando só a que responder; a COM que respondeu vai para
+status/log e fica salva. No v5 a calibração só roda depois do
+handshake confirmado.
+
+v5 (`wincardio.go`, protocolo provado no aparelho em 28/12/2026):
+57600 8N1, DTR/RTS ligados; `P`/`I` até >19 `I`; calibração completa
+até 3 tentativas (`I,S,Z,B` / `I,B,C` / `I,U`, coletas de 256 pacotes,
+offset/ganho pela fórmula do original, delta válido 100–400);
+assentamento de 35 s com contagem visível e gravar liberado só depois
+de pronto (registro usa só amostras assentadas); `O` inicia, `P` para;
+pacote de 14 bytes, 8 canais de 12 bits a ~300/s, derivadas calculadas,
+saída corrigida a 200 contagens/mV (5 µV). Parser ressincroniza pela
+assinatura do byte 13 desempatada pela continuidade do sinal (a
+assinatura sozinha empata na captura assentada real). Derivação solta:
+aviso por saturação, sem reconexão automática (recalibrar+assentar
+~45 s), só botão manual. Registros/.ecgpack iguais aos do Dynamis,
+com origem `wincardio-v5`, 300 Hz e calibração
+(offsets/deltas/ganhos) no manifest; reprodução de `.bin` do v5 para
+teste sem aparelho.
+
+Latência: lê o `LatencyTimer` da porta do v5 (alvo 8 ms; Dynamis não
+mexe). Se diferente, botão na Configuração relança o próprio exe como
+administrador (`--apply-latency`, argumentos validados) para gravar só
+esse valor, com a confirmação do Windows; nunca grava sem clique.
+
+## Novidade da v0.4.1: vários registros estilo WinCardio
+
+Pedido: capturar **Registro 1, 2 ou mais** e o enfermeiro escolher
+quais salvar. Botão **"Gravar registro (10 s)"**
+(`POST /api/dynamis/records/capture`) guarda os últimos 10 s numa
+lista em memória (só no programa, nada de paciente em log/config),
+com hora, duração, avisos do trecho (derivação solta/saturada,
+descontinuidade de reconexão, registro curto), caixa marcada por
+padrão, **Ver traçado** (reaproveita a visualização da v0.4.0, com o
+cadastro da tela no topo) e **Excluir**. **"Salvar exame"**
+(`POST /api/dynamis/records/save`) grava **um** `.ecgpack` só com os
+marcados, renumerados (`signals/registro-01.csv`, `registro-02.csv`…),
+cada um com seu binário bruto em `original/` e, no manifest, índice,
+`captured_at`, amostras, taxa, `warnings` e SHA-256 por registro;
+confirmação perto do botão + download como antes. Não marcados são
+descartados só após salvar com sucesso (falha mantém lista e
+cadastro); salvar sem marcados e gravar sem traçado são erros claros;
+fechar o programa com registros não salvos pede confirmação na tela e
+o `POST /api/shutdown` responde 409 sem `force`. Teto de 20 registros
+pendentes. O endpoint antigo `POST /api/dynamis/record` (um registro
+só) continua funcionando por compatibilidade. "Abrir exame gravado"
+abre o arquivo multi-registro e o seletor troca entre eles.
+
+## Novidade da v0.4.0: abrir exame gravado
+
+Botão **"Abrir exame gravado"** na tela ao vivo: seletor de arquivo
+`.ecgpack`, leitura local do `manifest.json` + `signals/registro-XX.csv`
+(`POST /api/ecgpack/open`, só 127.0.0.1, limites de tamanho, sem dado
+de paciente em log/config) e visualização na própria tela sem parar a
+captura ao vivo. No topo, bem visíveis acima dos traçados como no site
+de leitura: **nome do paciente, data de nascimento, sexo e nota do
+exame**; abaixo, data/hora da gravação, grade das 12 derivações na
+ordem da tela ao vivo + D2 de ritmo do registro inteiro, aviso de
+escala em contagens sem calibração em mV e warnings do manifest.
+Registros adicionais ganham seletor simples; arquivo inválido ou sem
+sinal decodificado mostra erro claro. A tela desenha ~300 pontos/s por
+derivação (decimação só da visualização; o CSV original fica intacto).
+
+## Novidade da v0.3.9: reconexão em 5 s, gravar exame e cadastro do paciente
+
+Reconexão automática com derivação solta de 20 s para **5 s**
+(`dynAutoReconnectEvery`), a pedido, para testar no aparelho. Com o
+ciclo curto, o vigia só agenda/dispara com solto **confirmado**
+(saturação, flags anormais, sinal implausível ou trava só pelas flags
+esperando reconexão — `looseConfirmed`): trava em recuperação limpa
+(flags normais, sem saturação, sinal plausível contando os 3 s de
+estabilidade) não agenda nem dispara, para não interromper a
+recuperação em andamento; a tela mostra "voltando a ler, conferindo o
+sinal…" nesse trecho.
+
+Gravar exame corrigido de ponta a ponta. Causas encontradas: a
+confirmação/erro aparecia só na seção Resultado, no fim da página,
+longe do botão (e sem download pelo navegador — o arquivo ia só para
+a pasta configurada); e cada reconexão zerava o buffer de 60 s, então
+gravar logo após um reset falhava ou gravava só um pedaço. Agora: o
+buffer atravessa reconexões (fronteira registrada; janela que cruza a
+reconexão gera aviso de descontinuidade no manifest e na tela),
+confirmação/erro claros perto do botão com nome do arquivo e pasta,
+download do `.ecgpack` pelo navegador
+(`GET /api/dynamis/record/download`, só nome simples dentro da pasta
+de exames) com link visível, botão desabilitado durante a gravação,
+contador de gravação sempre liberado no fim (erro inclusive) e log de
+diagnóstico com início/fim/erro da gravação, sem dado de paciente.
+Exame mais curto que o pedido (buffer enchendo) grava avisando os
+segundos reais; menos de 1 s de traçado é erro claro pedindo esperar.
+
+Cadastro do paciente na tela perto do botão Gravar (nome, nascimento,
+sexo e nota do exame para medicação/informações, igual ao visualizador
+WinCardio): vai para `manifest.json` (`patient.name/birth_date/sex/note`,
+nascimento convertido para DD/MM/AAAA) e para o LEIAME interno do
+pacote; o nome do arquivo inclui o nome do paciente saneado (sem
+caracteres inválidos). Nome vazio pede confirmação em vez de bloquear;
+campos limpam só após gravar com sucesso. Nada do paciente persiste em
+configuração nem no log de diagnóstico.
+
+## Novidade da v0.3.8: botão "Fechar programa" + pausa de descarga escalonada
+
+No aparelho real, fechar a janela/aba nem sempre encerrava o processo
+(beacon/heartbeat não confiável no navegador dele, ou outra aba da
+interface aberta mantendo o heartbeat) e, sem console
+(`-H=windowsgui`), não havia CMD para fechar na mão: ao abrir de novo,
+voltava a mesma instância escondida com o status antigo. Agora há um
+botão vermelho bem visível "Fechar programa" no topo da tela:
+confirmação simples, `POST /api/shutdown` para a captura, libera a
+porta COM e encerra o processo, mostrando "Programa fechado. Pode
+fechar esta aba."; com gravação de exame em andamento o endpoint
+responde 409 e a tela pede confirmação extra (`force`). O beacon de
+fechamento da aba foi reforçado (`sendBeacon` + `fetch` keepalive em
+`pagehide` e `beforeunload`), encerrando poucos segundos depois sem
+heartbeat novo, sem matar no F5. O log de diagnóstico registra o
+motivo de cada encerramento (botão, aba fechada, sem heartbeat,
+nenhuma tela) e quando uma segunda abertura reaproveita a instância
+existente. Sem console, leitura automática ao abrir, instância única
+e trava/reconexão automática como na v0.3.7.
+
+Pausa de descarga escalonada (aprovado para testar pausa menor sem
+perder a recuperação que os 4 s já provaram): a primeira tentativa de
+reconexão com a trava de solto ligada espera 2 s de porta fechada; se
+continuar saturado/solto, as seguintes escalam para 4 s e depois 6 s
+(teto, `dynDwellSteps`/`takeDwellLocked`), valendo para reconexão
+automática, manual e Parar→Iniciar com a trava ligada. A contagem na
+tela mostra "X s de Y s", a linha de status mostra a pausa da próxima
+tentativa (`discharge_pause_seconds`/`next_discharge_pause_seconds`) e
+o log de diagnóstico registra a pausa de cada tentativa
+(`pausa_descarga=` + evento). Ao recuperar e limpar a trava, o degrau
+zera e a próxima ocorrência volta a começar em 2 s.
+
+## Novidade da v0.3.7: abre lendo sozinho, fecha por completo
+
+Uso por enfermeiro em unidade médica, à prova de leigo. Ao abrir, o
+programa já começa a ler o Dynamis na porta salva (padrão COM9), sem
+clique, respeitando a caixa de reconexão automática salva. Se a porta
+não abrir ou o aparelho não responder, a tela mostra o erro claro e o
+programa tenta de novo sozinho a cada 15 s (`want_running`,
+`retry_in_seconds`/`retry_attempt` no status), sem travar a tela;
+Parar cancela as tentativas (não reinicia sozinho até Iniciar ou
+reabrir), Iniciar/Reconectar funcionam como antes, e leitura que cai
+(cabo retirado) também entra no ciclo de novas tentativas. O exe
+Windows é compilado sem janela de console (`-H=windowsgui`) e fechar a
+tela encerra o processo por completo, liberando a porta COM: heartbeat
+da interface a cada 2 s (`POST /api/heartbeat`), beacon no fechamento
+da aba (`POST /api/ui-closed`), sem heartbeat por 8 s encerra; F5 não
+mata (a página nova volta a mandar heartbeat dentro da tolerância de
+3 s) e gravação de exame em andamento adia o encerramento. Instância
+única por porta local fixa (8765, com alternativas se ocupada por outro
+programa; `GET /api/ping` identifica a instância): abrir de novo só
+abre a tela existente.
+
+## Correção da v0.3.7: trava limpa quando a derivação volta a ler
+
+No log de diagnóstico real da v0.3.6 (V1 solta), a trava manteve o
+solto atravessando as reconexões, mas não limpou quando a derivação
+voltou a ler: a sessão nova pós-reconexão começou com a V1 saturada e
+flags `0x6D` por ~2 s, o que rearmava a exigência de outra reconexão;
+depois vieram flags `0x2D`, nenhuma saturação e sinal plausível
+contínuo, e mesmo assim a contagem seguiu até disparar uma reconexão
+desnecessária com tudo normal. Agora flags normais + nenhum canal
+saturado + sinal plausível estável por 3 s na derivação nomeada limpam
+a trava na mesma sessão e cancelam a contagem automática — a
+plausibilidade estável é o critério decisivo. Com o cabo ainda fora, o
+sinal pós-reset não é plausível, então a trava continua e o vigia segue
+tentando a cada 5 s. Trava só pelas flags, sem derivação nomeada,
+continua exigindo uma reconexão (a plausibilidade dela é julgada em D2).
+
+## Novidade da v0.3.6: trava de estado solto + log de diagnóstico
+
+No aparelho real a v0.3.5 deu a mesma inversão: após o reset com o cabo
+ainda solto, nem saturação nem flags indicam solto (o aparelho
+"esquece" o eletrodo; só satura de novo quando o cabo volta). Agora o
+estado solto é uma **trava**: detectada a derivação solta, ela fica
+marcada (nome guardado em `loose_leads`) atravessando as reconexões, e
+só limpa depois de uma reconexão seguida de sinal plausível e estável
+por 3 s na derivação que estava solta (pico a pico, desvio e variação
+amostra a amostra em faixas calibradas nas capturas 4/6: V5 normal
+pico a pico 607–747, desvio 62–76; linha reta de cabo fora e ruído de
+canal flutuando ficam fora). Cabo reconectado entre ciclos satura de
+novo e o reset seguinte recupera e limpa. Log de diagnóstico de
+1 linha/s (flags, saturadas, trava, contagem/tentativa da automática,
+eventos de reconexão; sem dado de paciente) em memória, no arquivo
+`ecg-desktop-diagnostico.log` ao lado do executável e no botão
+"Baixar diagnóstico" (`GET /api/dynamis/diaglog`).
+
+## Novidade da v0.3.5: status solto também pelas flags do aparelho
+
+No teste real da v0.3.4 o status invertia: após a reconexão automática
+com o cabo ainda solto, o canal dessaturava (flutuando) e a detecção só
+por saturação dizia que tinha voltado; ao reconectar o cabo, saturava de
+novo até o reset seguinte. Agora flags fora de `2D/AD` de forma
+sustentada (≥ metade das últimas 300 amostras) também contam como
+eletrodo solto/saturado: o status (`loose`, `flags_abnormal`) continua
+solto e o vigia de 5 s continua tentando mesmo sem canal saturado, com
+a tela mostrando "eletrodo solto/saturado (flags do aparelho)" sem
+inventar mapeamento bit→derivação (derivação nomeada continua vindo da
+saturação do canal). Recuperado só com flags normais e nenhum canal
+saturado por 3 s estáveis observados com a captura rodando (a trava
+atravessa a reconexão).
+
+## Novidade da v0.3.4: reconexão automática com derivação solta
+
+Com alguma derivação "solto" estável por 2 s, o programa executa o
+Reconectar aparelho sozinho 5 s depois da detecção e repete a cada
+ciclo enquanto continuar solta (tentativa numerada na tela, com
+contagem regressiva), para a leitura voltar sem clique depois que o
+eletrodo é reconectado. Caixa de seleção liga/desliga (ligada por
+padrão, persistida na config); clique manual zera o relógio; Parar
+cancela; reprodução de .bin nunca dispara; gravação de exame em
+andamento adia o disparo até terminar.
+
+## Novidade da v0.3.3: reconectar sem fechar o programa
+
+Derivação que soltou e foi reconectada continuava saturada; Parar→Iniciar
+imediato não recuperava, só fechar o programa inteiro. A diferença era o
+tempo com a porta fechada. Agora o ciclo interno derruba DTR/RTS, fecha o
+handle e impõe pausa de 4 s com a porta fechada antes de reabrir (status
+mostra a contagem), e há o botão "Reconectar aparelho" que faz o ciclo
+completo num clique.
+
+## Novidade da v0.3.2: derivação solta não congela a tela
+
+Com um eletrodo solto o aparelho continua transmitindo, mas muda as flags
+do 2º byte do pacote (`2D/AD` → `6D/ED`; captura6 de 28/12/2026: 36013
+pacotes, sequência sem falhas, V5 saturando em 0/4095). O parser só
+aceitava `2D/AD` e rejeitava todos os pacotes, congelando as 12
+derivações. Agora aceita qualquer flag com nibble baixo `0xD`
+(`byte0=0x14 && byte1&0x0F==0x0D`), mantendo a confirmação pelo pacote
+seguinte e a contagem de perdidos contra cabeçalho falso nos dados. As
+flags são guardadas por pacote e expostas no status (`flags_hex`); a
+derivação solta é indicada pela saturação do canal bruto (0/4095, sem
+inventar mapeamento bit→derivação) em `saturated_leads`/`loose_leads`,
+com rótulo vermelho na tela e aviso no `.ecgpack` se gravar saturado.
+
+## Novidade da v0.3.1: captura direta do Dynamis com tela ao vivo
+
+O protocolo do Dynamis ECG foi decodificado e validado no aparelho real com
+simulador de paciente em 28/12/2026 (detalhes em
+`analise-dynamis/conclusoes.md`, seções 10–12). Agora o ECG Desktop conecta
+direto no aparelho, sem o programa original no meio:
+
+- porta COM configurável na tela (padrão COM9), 460800 baud, 8N1, sem fluxo;
+- sequência: parar → quadro combinado de informações (3 rodadas) → iniciar;
+- pacotes de 21 bytes a ~1200/s, leitura em goroutine dedicada com buffer
+  grande no driver, ressincronização por cabeçalho e contagem de pacotes
+  perdidos pela sequência de 12 bits;
+- tela ao vivo igual à do original: grade 2×6 (D1,V1,D2,V2,D3,V3,AVR,V4,
+  AVL,V5,AVF,V6) + D2 de ritmo, fundo preto, traço verde, rolando;
+- indicador de pacotes/perdidos/ressincronizações e FC estimada por picos
+  em D2;
+- botões **Gravar registro (10 s)** + **Salvar exame**: vários registros
+  estilo WinCardio, salva `.ecgpack` só com os marcados (12 derivações a
+  1200 Hz em CSV por registro e o binário bruto de cada um preservado);
+- reprodução de arquivo `.bin` de captura, para testar a tela sem aparelho.
+
+Serial no Windows via syscall (kernel32: CreateFile, DCB, timeouts,
+PurgeComm, SetupComm), sem dependências externas. Fora do Windows, a captura
+direta retorna erro claro e a reprodução de `.bin` continua funcionando.
+
+Endpoints locais (127.0.0.1): `POST /api/dynamis/start|stop|record|replay`,
+`POST /api/dynamis/records/capture|select|delete|save`,
+`GET /api/dynamis/records`, `GET /api/dynamis/records/view?id=N`,
+`GET /api/dynamis/status`, `GET /api/dynamis/samples?since=N` (decimado
+por 4, 300 Hz, para a tela).
+
+## Captura assistida (v0.1/v0.2, continua funcionando)
+
+O WinCardio ou o Dynamis ECG já instalado captura; o ECG Desktop abre o
+programa original, monitora a pasta de exames, importa o arquivo novo
+(WinCardio .FWC/.WXML decodificado) e salva no formato **.ecgpack**,
+preservando o original. O botão de varredura completa dos aparelhos
+(portas COM, USB/VID/PID, drivers, programas, DLLs, pastas) também segue.
+
+## Formato .ecgpack
+
+ZIP com extensão própria:
+
+- `manifest.json` — origem, modo de captura (direta/assistida/reprodução),
+  paciente (se lido do arquivo), taxa, derivações, nº de amostras e
+  SHA-256 do original;
+- `original/<arquivo>` — arquivo do programa original ou, na captura
+  direta, os pacotes brutos exatamente como vieram do aparelho;
+- `signals/registro-XX.csv` — amostras por derivação;
+- `LEIAME.txt` — explicação do pacote.
+
+## Limites honestos da v0.4.1
+
+- **Escala em mV ainda não calibrada.** Na captura direta os valores são
+  contagens do aparelho (centradas, ±2048). Falta calibrar contagens/mV com
+  amplitude conhecida do simulador ou pulso de 1 mV, e validar ganho,
+  velocidade e filtros contra o programa original antes de uso para laudo.
+- A captura direta não lê cadastro do programa original: o paciente do
+  `.ecgpack` é o que for preenchido na tela ao gravar (nada inventado).
+- Micromed v5 (COM) e v6 (WinUSB) ainda não têm captura direta: seguem
+  pela captura assistida/importação.
+- **Plataforma web:** envio e download do laudo ainda não estão ligados;
+  faltam endereço, fluxo e autorização da empresa.
+- Uso clínico exige validação e as regras aplicáveis a software de apoio a
+  laudo. O médico continua responsável pelo laudo.
+
+## Testes
+
+`go test ./...` decodifica as capturas reais do simulador:
+`captura4` (9559 pacotes, 0 perdidos, FC ≈ 59,8 bpm), `captura5` de 30 s
+(35888 pacotes recuperados com ressincronização, 123 perdidos nos trechos
+que o bat de teste corrompeu) e `captura6` de 30 s com o V5 desconectado
+no meio (36013 pacotes, 0 perdidos, V5 detectado saturado no trecho do
+meio e nenhuma outra derivação). Os arquivos ficam em `../user/files/`; sem
+eles, os testes são pulados.
+
+## Compilar
+
+Toolchain Go local em `~/workspace/tools/go/bin/go`:
+
+```sh
+cd ~/workspace/ecg-desktop
+~/workspace/tools/go/bin/go test ./...
+GOOS=windows GOARCH=amd64 ~/workspace/tools/go/bin/go build -ldflags "-H=windowsgui" -o ECGDesktop.exe .
+```
+
+## Rodar
+
+Windows: `ECGDesktop.exe` (abre a interface no navegador, só em 127.0.0.1).
+Na primeira execução o Windows pode avisar que o programa não tem assinatura
+digital: "Mais informações" → "Executar assim mesmo". Para a captura direta,
+feche o programa original do Dynamis antes (a porta COM fica ocupada).

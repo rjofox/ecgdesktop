@@ -1,0 +1,469 @@
+00d4cfc0  65002e                   add      byte ptr gs:[esi], ch
+00d4cfc3  004f00                   add      byte ptr [edi], cl
+00d4cfc6  7000                     jo       0xd4cfc8
+00d4cfc8  65006e00                 add      byte ptr gs:[esi], ch
+00d4cfcc  43                       inc      ebx
+00d4cfcd  006f00                   add      byte ptr [edi], ch
+00d4cfd0  6d                       insd     dword ptr es:[edi], dx
+00d4cfd1  006d00                   add      byte ptr [ebp], ch
+00d4cfd4  3a00                     cmp      al, byte ptr [eax]
+00d4cfd6  2000                     and      byte ptr [eax], al
+00d4cfd8  2500730020               and      eax, 0x20007300
+00d4cfdd  005b00                   add      byte ptr [ebx], bl
+00d4cfe0  52                       push     edx
+00d4cfe1  006500                   add      byte ptr [ebp], ah
+00d4cfe4  7000                     jo       0xd4cfe6
+00d4cfe6  6c                       insb     byte ptr es:[edi], dx
+00d4cfe7  007900                   add      byte ptr [ecx], bh
+00d4cfea  53                       push     ebx
+00d4cfeb  00740072                 add      byte ptr [eax + eax + 0x72], dh
+00d4cfef  003d00220025             add      byte ptr [0x25002200], bh
+00d4cff5  007300                   add      byte ptr [ebx], dh
+00d4cff8  2200                     and      al, byte ptr [eax]
+00d4cffa  5d                       pop      ebp
+00d4cffb  0000                     add      byte ptr [eax], al
+00d4cffd  0000                     add      byte ptr [eax], al
+00d4cfff  00558b                   add      byte ptr [ebp - 0x75], dl
+00d4d002  ec                       in       al, dx
+00d4d003  b91e000000               mov      ecx, 0x1e
+00d4d008  6a00                     push     0
+00d4d00a  6a00                     push     0
+00d4d00c  49                       dec      ecx
+00d4d00d  75f9                     jne      0xd4d008
+00d4d00f  53                       push     ebx
+00d4d010  56                       push     esi
+00d4d011  57                       push     edi
+00d4d012  8945f8                   mov      dword ptr [ebp - 8], eax
+00d4d015  33c0                     xor      eax, eax
+00d4d017  55                       push     ebp
+00d4d018  6825dcd400               push     0xd4dc25
+00d4d01d  64ff30                   push     dword ptr fs:[eax]
+00d4d020  648920                   mov      dword ptr fs:[eax], esp
+00d4d023  c645db00                 mov      byte ptr [ebp - 0x25], 0
+00d4d027  33d2                     xor      edx, edx
+00d4d029  55                       push     ebp
+00d4d02a  68b5dad400               push     0xd4dab5
+00d4d02f  64ff32                   push     dword ptr fs:[edx]
+00d4d032  648922                   mov      dword ptr fs:[edx], esp
+00d4d035  55                       push     ebp
+00d4d036  e885f5ffff               call     0xd4c5c0
+00d4d03b  59                       pop      ecx
+00d4d03c  33d2                     xor      edx, edx
+00d4d03e  55                       push     ebp
+00d4d03f  68a1dad400               push     0xd4daa1
+00d4d044  64ff32                   push     dword ptr fs:[edx]
+00d4d047  648922                   mov      dword ptr fs:[edx], esp
+00d4d04a  b919000200               mov      ecx, 0x20019
+00d4d04f  b201                     mov      dl, 1
+00d4d051  a1a43a5100               mov      eax, dword ptr [0x513aa4]
+00d4d056  e8618b7cff               call     0x515bbc
+00d4d05b  8945d4                   mov      dword ptr [ebp - 0x2c], eax
+00d4d05e  33d2                     xor      edx, edx
+00d4d060  55                       push     ebp
+00d4d061  6882dad400               push     0xd4da82
+00d4d066  64ff32                   push     dword ptr fs:[edx]
+00d4d069  648922                   mov      dword ptr fs:[edx], esp
+00d4d06c  ba02000080               mov      edx, 0x80000002
+00d4d071  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d074  e8e78b7cff               call     0x515c60
+00d4d079  33c9                     xor      ecx, ecx
+00d4d07b  ba48dcd400               mov      edx, 0xd4dc48
+00d4d080  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d083  e8348d7cff               call     0x515dbc
+00d4d088  84c0                     test     al, al
+00d4d08a  0f84da090000             je       0xd4da6a
+00d4d090  b201                     mov      dl, 1
+00d4d092  a148054a00               mov      eax, dword ptr [0x4a0548]
+00d4d097  e8582578ff               call     0x4cf5f4
+00d4d09c  8945d0                   mov      dword ptr [ebp - 0x30], eax
+00d4d09f  33d2                     xor      edx, edx
+00d4d0a1  55                       push     ebp
+00d4d0a2  683cd5d400               push     0xd4d53c
+00d4d0a7  64ff32                   push     dword ptr fs:[edx]
+00d4d0aa  648922                   mov      dword ptr fs:[edx], esp
+00d4d0ad  8b55d0                   mov      edx, dword ptr [ebp - 0x30]
+00d4d0b0  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d0b3  e884927cff               call     0x51633c
+00d4d0b8  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d0bb  e8708b7cff               call     0x515c30
+00d4d0c0  33db                     xor      ebx, ebx
+00d4d0c2  33f6                     xor      esi, esi
+00d4d0c4  8b45d0                   mov      eax, dword ptr [ebp - 0x30]
+00d4d0c7  8b10                     mov      edx, dword ptr [eax]
+00d4d0c9  ff5214                   call     dword ptr [edx + 0x14]
+00d4d0cc  83e801                   sub      eax, 1
+00d4d0cf  7105                     jno      0xd4d0d6
+00d4d0d1  e8e6cf6bff               call     0x40a0bc
+00d4d0d6  85c0                     test     eax, eax
+00d4d0d8  0f8c1c040000             jl       0xd4d4fa
+00d4d0de  40                       inc      eax
+00d4d0df  8945b8                   mov      dword ptr [ebp - 0x48], eax
+00d4d0e2  c745cc00000000           mov      dword ptr [ebp - 0x34], 0
+00d4d0e9  8d4d94                   lea      ecx, [ebp - 0x6c]
+00d4d0ec  8b55cc                   mov      edx, dword ptr [ebp - 0x34]
+00d4d0ef  8b45d0                   mov      eax, dword ptr [ebp - 0x30]
+00d4d0f2  8b38                     mov      edi, dword ptr [eax]
+00d4d0f4  ff570c                   call     dword ptr [edi + 0xc]
+00d4d0f7  8b5594                   mov      edx, dword ptr [ebp - 0x6c]
+00d4d0fa  8d45f0                   lea      eax, [ebp - 0x10]
+00d4d0fd  b900000000               mov      ecx, 0
+00d4d102  e859fe6bff               call     0x40cf60
+00d4d107  8d4590                   lea      eax, [ebp - 0x70]
+00d4d10a  8b55f0                   mov      edx, dword ptr [ebp - 0x10]
+00d4d10d  e8aa036cff               call     0x40d4bc
+00d4d112  8b5590                   mov      edx, dword ptr [ebp - 0x70]
+00d4d115  b901000000               mov      ecx, 1
+00d4d11a  b8a4dcd400               mov      eax, 0xd4dca4
+00d4d11f  e80c096cff               call     0x40da30
+00d4d124  8bf8                     mov      edi, eax
+00d4d126  85ff                     test     edi, edi
+00d4d128  0f8ec0030000             jle      0xd4d4ee
+00d4d12e  ba02000080               mov      edx, 0x80000002
+00d4d133  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d136  e8258b7cff               call     0x515c60
+00d4d13b  68d8dcd400               push     0xd4dcd8
+00d4d140  ff75f0                   push     dword ptr [ebp - 0x10]
+00d4d143  680cddd400               push     0xd4dd0c
+00d4d148  8d4588                   lea      eax, [ebp - 0x78]
+00d4d14b  ba03000000               mov      edx, 3
+00d4d150  e81ffb6bff               call     0x40cc74
+00d4d155  8b5588                   mov      edx, dword ptr [ebp - 0x78]
+00d4d158  8d458c                   lea      eax, [ebp - 0x74]
+00d4d15b  e85c036cff               call     0x40d4bc
+00d4d160  8b558c                   mov      edx, dword ptr [ebp - 0x74]
+00d4d163  33c9                     xor      ecx, ecx
+00d4d165  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d168  e84f8c7cff               call     0x515dbc
+00d4d16d  84c0                     test     al, al
+00d4d16f  0f8479030000             je       0xd4d4ee
+00d4d175  8d4d84                   lea      ecx, [ebp - 0x7c]
+00d4d178  ba30ddd400               mov      edx, 0xd4dd30
+00d4d17d  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d180  e8ff957cff               call     0x516784
+00d4d185  8b5584                   mov      edx, dword ptr [ebp - 0x7c]
+00d4d188  8d45ec                   lea      eax, [ebp - 0x14]
+00d4d18b  b900000000               mov      ecx, 0
+00d4d190  e8cbfd6bff               call     0x40cf60
+00d4d195  837dec00                 cmp      dword ptr [ebp - 0x14], 0
+00d4d199  0f8447030000             je       0xd4d4e6
+00d4d19f  8d5580                   lea      edx, [ebp - 0x80]
+00d4d1a2  8b45fc                   mov      eax, dword ptr [ebp - 4]
+00d4d1a5  8b08                     mov      ecx, dword ptr [eax]
+00d4d1a7  ff511c                   call     dword ptr [ecx + 0x1c]
+00d4d1aa  8b4580                   mov      eax, dword ptr [ebp - 0x80]
+00d4d1ad  8945b0                   mov      dword ptr [ebp - 0x50], eax
+00d4d1b0  8d857cffffff             lea      eax, [ebp - 0x84]
+00d4d1b6  8b55ec                   mov      edx, dword ptr [ebp - 0x14]
+00d4d1b9  e8fe026cff               call     0x40d4bc
+00d4d1be  8b857cffffff             mov      eax, dword ptr [ebp - 0x84]
+00d4d1c4  b901000000               mov      ecx, 1
+00d4d1c9  8b55b0                   mov      edx, dword ptr [ebp - 0x50]
+00d4d1cc  e85f086cff               call     0x40da30
+00d4d1d1  85c0                     test     eax, eax
+00d4d1d3  0f8e0d030000             jle      0xd4d4e6
+00d4d1d9  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d1dc  8945ac                   mov      dword ptr [ebp - 0x54], eax
+00d4d1df  837dac00                 cmp      dword ptr [ebp - 0x54], 0
+00d4d1e3  740b                     je       0xd4d1f0
+00d4d1e5  8b45ac                   mov      eax, dword ptr [ebp - 0x54]
+00d4d1e8  83e804                   sub      eax, 4
+00d4d1eb  8b00                     mov      eax, dword ptr [eax]
+00d4d1ed  8945ac                   mov      dword ptr [ebp - 0x54], eax
+00d4d1f0  8b45ac                   mov      eax, dword ptr [ebp - 0x54]
+00d4d1f3  83c001                   add      eax, 1
+00d4d1f6  7105                     jno      0xd4d1fd
+00d4d1f8  e8bfce6bff               call     0x40a0bc
+00d4d1fd  50                       push     eax
+00d4d1fe  8d45f4                   lea      eax, [ebp - 0xc]
+00d4d201  b901000000               mov      ecx, 1
+00d4d206  8b15a8c2d400             mov      edx, dword ptr [0xd4c2a8]
+00d4d20c  e89b2e6cff               call     0x4100ac
+00d4d211  83c404                   add      esp, 4
+00d4d214  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d217  85c0                     test     eax, eax
+00d4d219  7405                     je       0xd4d220
+00d4d21b  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d21e  7205                     jb       0xd4d225
+00d4d220  e88fce6bff               call     0x40a0b4
+00d4d225  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d228  8d0490                   lea      eax, [eax + edx*4]
+00d4d22b  e8a8f4ffff               call     0xd4c6d8
+00d4d230  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d233  85c0                     test     eax, eax
+00d4d235  7405                     je       0xd4d23c
+00d4d237  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d23a  7205                     jb       0xd4d241
+00d4d23c  e873ce6bff               call     0x40a0b4
+00d4d241  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d244  8d0490                   lea      eax, [eax + edx*4]
+00d4d247  8b55ec                   mov      edx, dword ptr [ebp - 0x14]
+00d4d24a  e811f56bff               call     0x40c760
+00d4d24f  83c712                   add      edi, 0x12
+00d4d252  7105                     jno      0xd4d259
+00d4d254  e863ce6bff               call     0x40a0bc
+00d4d259  8b45f0                   mov      eax, dword ptr [ebp - 0x10]
+00d4d25c  8945a8                   mov      dword ptr [ebp - 0x58], eax
+00d4d25f  837da800                 cmp      dword ptr [ebp - 0x58], 0
+00d4d263  740b                     je       0xd4d270
+00d4d265  8b45a8                   mov      eax, dword ptr [ebp - 0x58]
+00d4d268  83e804                   sub      eax, 4
+00d4d26b  8b00                     mov      eax, dword ptr [eax]
+00d4d26d  8945a8                   mov      dword ptr [ebp - 0x58], eax
+00d4d270  8d45e4                   lea      eax, [ebp - 0x1c]
+00d4d273  50                       push     eax
+00d4d274  8b4da8                   mov      ecx, dword ptr [ebp - 0x58]
+00d4d277  2bcf                     sub      ecx, edi
+00d4d279  7105                     jno      0xd4d280
+00d4d27b  e83cce6bff               call     0x40a0bc
+00d4d280  8bd7                     mov      edx, edi
+00d4d282  8b45f0                   mov      eax, dword ptr [ebp - 0x10]
+00d4d285  e842fb6bff               call     0x40cdcc
+00d4d28a  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d28d  85c0                     test     eax, eax
+00d4d28f  7405                     je       0xd4d296
+00d4d291  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d294  7205                     jb       0xd4d29b
+00d4d296  e819ce6bff               call     0x40a0b4
+00d4d29b  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d29e  8d449004                 lea      eax, [eax + edx*4 + 4]
+00d4d2a2  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d2a5  e8b6f46bff               call     0x40c760
+00d4d2aa  8d8578ffffff             lea      eax, [ebp - 0x88]
+00d4d2b0  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d2b3  e804026cff               call     0x40d4bc
+00d4d2b8  8b9578ffffff             mov      edx, dword ptr [ebp - 0x88]
+00d4d2be  b901000000               mov      ecx, 1
+00d4d2c3  b850ddd400               mov      eax, 0xd4dd50
+00d4d2c8  e863076cff               call     0x40da30
+00d4d2cd  48                       dec      eax
+00d4d2ce  751e                     jne      0xd4d2ee
+00d4d2d0  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d2d3  85c0                     test     eax, eax
+00d4d2d5  7405                     je       0xd4d2dc
+00d4d2d7  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d2da  7205                     jb       0xd4d2e1
+00d4d2dc  e8d3cd6bff               call     0x40a0b4
+00d4d2e1  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d2e4  c644900900               mov      byte ptr [eax + edx*4 + 9], 0
+00d4d2e9  e9b1000000               jmp      0xd4d39f
+00d4d2ee  8d8574ffffff             lea      eax, [ebp - 0x8c]
+00d4d2f4  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d2f7  e8c0016cff               call     0x40d4bc
+00d4d2fc  8b9574ffffff             mov      edx, dword ptr [ebp - 0x8c]
+00d4d302  b901000000               mov      ecx, 1
+00d4d307  b864ddd400               mov      eax, 0xd4dd64
+00d4d30c  e81f076cff               call     0x40da30
+00d4d311  8945a4                   mov      dword ptr [ebp - 0x5c], eax
+00d4d314  837da401                 cmp      dword ptr [ebp - 0x5c], 1
+00d4d318  7525                     jne      0xd4d33f
+00d4d31a  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d31d  85c0                     test     eax, eax
+00d4d31f  7405                     je       0xd4d326
+00d4d321  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d324  7205                     jb       0xd4d32b
+00d4d326  e889cd6bff               call     0x40a0b4
+00d4d32b  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d32e  c644900901               mov      byte ptr [eax + edx*4 + 9], 1
+00d4d333  83c601                   add      esi, 1
+00d4d336  7167                     jno      0xd4d39f
+00d4d338  e87fcd6bff               call     0x40a0bc
+00d4d33d  eb60                     jmp      0xd4d39f
+00d4d33f  8d8570ffffff             lea      eax, [ebp - 0x90]
+00d4d345  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d348  e86f016cff               call     0x40d4bc
+00d4d34d  8b9570ffffff             mov      edx, dword ptr [ebp - 0x90]
+00d4d353  b901000000               mov      ecx, 1
+00d4d358  b850ddd400               mov      eax, 0xd4dd50
+00d4d35d  e8ce066cff               call     0x40da30
+00d4d362  8945a0                   mov      dword ptr [ebp - 0x60], eax
+00d4d365  837da000                 cmp      dword ptr [ebp - 0x60], 0
+00d4d369  7e1b                     jle      0xd4d386
+00d4d36b  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d36e  85c0                     test     eax, eax
+00d4d370  7405                     je       0xd4d377
+00d4d372  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d375  7205                     jb       0xd4d37c
+00d4d377  e838cd6bff               call     0x40a0b4
+00d4d37c  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d37f  c644900900               mov      byte ptr [eax + edx*4 + 9], 0
+00d4d384  eb19                     jmp      0xd4d39f
+00d4d386  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d389  85c0                     test     eax, eax
+00d4d38b  7405                     je       0xd4d392
+00d4d38d  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d390  7205                     jb       0xd4d397
+00d4d392  e81dcd6bff               call     0x40a0b4
+00d4d397  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d39a  c6449009ff               mov      byte ptr [eax + edx*4 + 9], 0xff
+00d4d39f  8d856cffffff             lea      eax, [ebp - 0x94]
+00d4d3a5  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d3a8  e80f016cff               call     0x40d4bc
+00d4d3ad  8b956cffffff             mov      edx, dword ptr [ebp - 0x94]
+00d4d3b3  b901000000               mov      ecx, 1
+00d4d3b8  b878ddd400               mov      eax, 0xd4dd78
+00d4d3bd  e86e066cff               call     0x40da30
+00d4d3c2  85c0                     test     eax, eax
+00d4d3c4  7e1b                     jle      0xd4d3e1
+00d4d3c6  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d3c9  85c0                     test     eax, eax
+00d4d3cb  7405                     je       0xd4d3d2
+00d4d3cd  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d3d0  7205                     jb       0xd4d3d7
+00d4d3d2  e8ddcc6bff               call     0x40a0b4
+00d4d3d7  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d3da  c644900a02               mov      byte ptr [eax + edx*4 + 0xa], 2
+00d4d3df  eb60                     jmp      0xd4d441
+00d4d3e1  8d8568ffffff             lea      eax, [ebp - 0x98]
+00d4d3e7  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d3ea  e8cd006cff               call     0x40d4bc
+00d4d3ef  8b9568ffffff             mov      edx, dword ptr [ebp - 0x98]
+00d4d3f5  b901000000               mov      ecx, 1
+00d4d3fa  b88cddd400               mov      eax, 0xd4dd8c
+00d4d3ff  e82c066cff               call     0x40da30
+00d4d404  89459c                   mov      dword ptr [ebp - 0x64], eax
+00d4d407  837d9c00                 cmp      dword ptr [ebp - 0x64], 0
+00d4d40b  7e1b                     jle      0xd4d428
+00d4d40d  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d410  85c0                     test     eax, eax
+00d4d412  7405                     je       0xd4d419
+00d4d414  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d417  7205                     jb       0xd4d41e
+00d4d419  e896cc6bff               call     0x40a0b4
+00d4d41e  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d421  c644900a01               mov      byte ptr [eax + edx*4 + 0xa], 1
+00d4d426  eb19                     jmp      0xd4d441
+00d4d428  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d42b  85c0                     test     eax, eax
+00d4d42d  7405                     je       0xd4d434
+00d4d42f  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d432  7205                     jb       0xd4d439
+00d4d434  e87bcc6bff               call     0x40a0b4
+00d4d439  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d43c  c644900a00               mov      byte ptr [eax + edx*4 + 0xa], 0
+00d4d441  8b45e4                   mov      eax, dword ptr [ebp - 0x1c]
+00d4d444  85c0                     test     eax, eax
+00d4d446  7405                     je       0xd4d44d
+00d4d448  83e804                   sub      eax, 4
+00d4d44b  8b00                     mov      eax, dword ptr [eax]
+00d4d44d  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d450  48                       dec      eax
+00d4d451  85d2                     test     edx, edx
+00d4d453  7405                     je       0xd4d45a
+00d4d455  3b42fc                   cmp      eax, dword ptr [edx - 4]
+00d4d458  7205                     jb       0xd4d45f
+00d4d45a  e855cc6bff               call     0x40a0b4
+00d4d45f  40                       inc      eax
+00d4d460  807c02ff42               cmp      byte ptr [edx + eax - 1], 0x42
+00d4d465  751b                     jne      0xd4d482
+00d4d467  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d46a  85c0                     test     eax, eax
+00d4d46c  7405                     je       0xd4d473
+00d4d46e  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d471  7205                     jb       0xd4d478
+00d4d473  e83ccc6bff               call     0x40a0b4
+00d4d478  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d47b  c644900801               mov      byte ptr [eax + edx*4 + 8], 1
+00d4d480  eb5a                     jmp      0xd4d4dc
+00d4d482  8b45e4                   mov      eax, dword ptr [ebp - 0x1c]
+00d4d485  85c0                     test     eax, eax
+00d4d487  7405                     je       0xd4d48e
+00d4d489  83e804                   sub      eax, 4
+00d4d48c  8b00                     mov      eax, dword ptr [eax]
+00d4d48e  8b55e4                   mov      edx, dword ptr [ebp - 0x1c]
+00d4d491  48                       dec      eax
+00d4d492  85d2                     test     edx, edx
+00d4d494  7405                     je       0xd4d49b
+00d4d496  3b42fc                   cmp      eax, dword ptr [edx - 4]
+00d4d499  7205                     jb       0xd4d4a0
+00d4d49b  e814cc6bff               call     0x40a0b4
+00d4d4a0  40                       inc      eax
+00d4d4a1  807c02ff55               cmp      byte ptr [edx + eax - 1], 0x55
+00d4d4a6  751b                     jne      0xd4d4c3
+00d4d4a8  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d4ab  85c0                     test     eax, eax
+00d4d4ad  7405                     je       0xd4d4b4
+00d4d4af  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d4b2  7205                     jb       0xd4d4b9
+00d4d4b4  e8fbcb6bff               call     0x40a0b4
+00d4d4b9  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d4bc  c644900800               mov      byte ptr [eax + edx*4 + 8], 0
+00d4d4c1  eb19                     jmp      0xd4d4dc
+00d4d4c3  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d4c6  85c0                     test     eax, eax
+00d4d4c8  7405                     je       0xd4d4cf
+00d4d4ca  3b58fc                   cmp      ebx, dword ptr [eax - 4]
+00d4d4cd  7205                     jb       0xd4d4d4
+00d4d4cf  e8e0cb6bff               call     0x40a0b4
+00d4d4d4  8d145b                   lea      edx, [ebx + ebx*2]
+00d4d4d7  c644900800               mov      byte ptr [eax + edx*4 + 8], 0
+00d4d4dc  83c301                   add      ebx, 1
+00d4d4df  7105                     jno      0xd4d4e6
+00d4d4e1  e8d6cb6bff               call     0x40a0bc
+00d4d4e6  8b45d4                   mov      eax, dword ptr [ebp - 0x2c]
+00d4d4e9  e842877cff               call     0x515c30
+00d4d4ee  ff45cc                   inc      dword ptr [ebp - 0x34]
+00d4d4f1  ff4db8                   dec      dword ptr [ebp - 0x48]
+00d4d4f4  0f85effbffff             jne      0xd4d0e9
+00d4d4fa  85f6                     test     esi, esi
+00d4d4fc  7526                     jne      0xd4d524
+00d4d4fe  b8a4ddd400               mov      eax, 0xd4dda4
+00d4d503  e8dcfa3700               call     0x10ccfe4
+00d4d508  e82fe56bff               call     0x40ba3c
+00d4d50d  e82ae56bff               call     0x40ba3c
+00d4d512  e825e56bff               call     0x40ba3c
+00d4d517  33c0                     xor      eax, eax
+00d4d519  5a                       pop      edx
+00d4d51a  59                       pop      ecx
+00d4d51b  59                       pop      ecx
+00d4d51c  648910                   mov      dword ptr fs:[eax], edx
+00d4d51f  e916060000               jmp      0xd4db3a
+00d4d524  33c0                     xor      eax, eax
+00d4d526  5a                       pop      edx
+00d4d527  59                       pop      ecx
+00d4d528  59                       pop      ecx
+00d4d529  648910                   mov      dword ptr fs:[eax], edx
+00d4d52c  6843d5d400               push     0xd4d543
+00d4d531  8b45d0                   mov      eax, dword ptr [ebp - 0x30]
+00d4d534  e86fcf6bff               call     0x40a4a8
+00d4d539  58                       pop      eax
+00d4d53a  ffe0                     jmp      eax
+00d4d53c  e927e36bff               jmp      0x40b868
+00d4d541  ebee                     jmp      0xd4d531
+00d4d543  c645be00                 mov      byte ptr [ebp - 0x42], 0
+00d4d547  8b45f4                   mov      eax, dword ptr [ebp - 0xc]
+00d4d54a  85c0                     test     eax, eax
+00d4d54c  7405                     je       0xd4d553
+00d4d54e  83e804                   sub      eax, 4
+00d4d551  8b00                     mov      eax, dword ptr [eax]
+00d4d553  83e801                   sub      eax, 1
+00d4d556  7105                     jno      0xd4d55d
+00d4d558  e85fcb6bff               call     0x40a0bc
+00d4d55d  85c0                     test     eax, eax
+00d4d55f  0f8cf7040000             jl       0xd4da5c
+00d4d565  40                       inc      eax
+00d4d566  8945b8                   mov      dword ptr [ebp - 0x48], eax
+00d4d569  c745cc00000000           mov      dword ptr [ebp - 0x34], 0
+00d4d570  c745c403000000           mov      dword ptr [ebp - 0x3c], 3
+00d4d577  b8611f1201               mov      eax, 0x1121f61
+00d4d57c  894598                   mov      dword ptr [ebp - 0x68], eax
+00d4d57f  8b45cc                   mov      eax, dword ptr [ebp - 0x34]
+00d4d582  8b55f4                   mov      edx, dword ptr [ebp - 0xc]
+00d4d585  85d2                     test     edx, edx
+00d4d587  7405                     je       0xd4d58e
+00d4d589  3b42fc                   cmp      eax, dword ptr [edx - 4]
+00d4d58c  7205                     jb       0xd4d593
+00d4d58e  e821cb6bff               call     0x40a0b4
+00d4d593  8d0440                   lea      eax, [eax + eax*2]
+00d4d596  8b0482                   mov      eax, dword ptr [edx + eax*4]
+00d4d599  8b5598                   mov      edx, dword ptr [ebp - 0x68]
+00d4d59c  0fb612                   movzx    edx, byte ptr [edx]
+00d4d59f  e898e0ffff               call     0xd4b63c
+00d4d5a4  33c9                     xor      ecx, ecx
+00d4d5a6  b201                     mov      dl, 1
+00d4d5a8  a1e090d400               mov      eax, dword ptr [0xd490e0]
+00d4d5ad  e8a2c1ffff               call     0xd49754
+00d4d5b2  8b55f8                   mov      edx, dword ptr [ebp - 8]
+00d4d5b5  894210                   mov      dword ptr [edx + 0x10], eax
+00d4d5b8  33d2                     xor      edx, edx
+00d4d5ba  55                       push     ebp
+00d4d5bb  6888d9d400               push     0xd4d988

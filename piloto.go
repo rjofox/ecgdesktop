@@ -1,0 +1,847 @@
+package main
+
+// Piloto da plataforma web de ECG (projeto piloto para apresentacao).
+//
+// A administracao quer: cliente loga no website, roda o exame direto
+// dele, salva e ja cai para o medico laudar. O navegador nao fala com
+// os aparelhos, entao o desenho e:
+//
+//   site (este servidor)  <->  agente local (piloto-agente, no PC do
+//   aparelho, captura com a logica existente do ECG Desktop)  <->
+//   aparelho (Dynamis, WinCardio v5, v6/Rev1, Rev2)
+//
+// Modos novos do mesmo executavel, sem mudar o comportamento padrao:
+//   ECGPiloto.exe piloto-servidor [--porta 8090] [--dados pasta]
+//   ECGPiloto.exe piloto-agente --servidor http://... --token XXX
+//                               [--simulador]
+//
+// Seguranca minima do piloto: senhas com hash salgado, sessao com
+// cookie HttpOnly e expiracao, token de pareamento do agente, cliente
+// so ve os proprios exames, medico ve a fila, logs sem dado de
+// paciente/CPF/senha/token. E PILOTO: nao substitui validacao
+// clinica nem registro; nao usar com paciente real fora de teste
+// controlado e autorizado.
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed piloto.html
+var pilotoHTML []byte
+
+const (
+	pilotoSessionTTL   = 2 * time.Hour
+	pilotoAgentOnline  = 6 * time.Second
+	pilotoLiveMaxPts   = 3000 // 10 s a 300 Hz na tela ao vivo
+	pilotoMaxUpload    = 64 << 20
+	pilotoCookieName   = "ecg_piloto_sessao"
+	pilotoStatusDraft  = "rascunho"
+	pilotoStatusRec    = "gravando"
+	pilotoStatusQueue  = "aguardando_laudo"
+	pilotoStatusDone   = "laudado"
+	pilotoRoleClient   = "cliente"
+	pilotoRoleDoctor   = "medico"
+	pilotoLoginMaxFail = 5
+)
+
+type pilotoUser struct {
+	Username string `json:"username"`
+	Role     string `json:"role"`
+	Salt     string `json:"salt"`
+	Hash     string `json:"hash"`
+}
+
+type pilotoExam struct {
+	ID         string  `json:"id"`
+	ClientUser string  `json:"client_user"`
+	Patient    Patient `json:"patient"`
+	Status     string  `json:"status"`
+	CreatedAt  string  `json:"created_at"`
+	AgentID    string  `json:"agent_id,omitempty"`
+	AgentName  string  `json:"agent_name,omitempty"`
+	Simulated  bool    `json:"simulated,omitempty"`
+	Ecgpack    string  `json:"ecgpack_file,omitempty"`
+	Report     string  `json:"report,omitempty"`
+	DoctorUser string  `json:"doctor_user,omitempty"`
+	ReportAt   string  `json:"report_at,omitempty"`
+	LastError  string  `json:"last_error,omitempty"`
+}
+
+type pilotoSession struct {
+	Username string
+	Role     string
+	Expires  time.Time
+}
+
+type pilotoCommand struct {
+	Type    string  `json:"type"`
+	ExamID  string  `json:"exam_id"`
+	Seconds int     `json:"seconds"`
+	Patient Patient `json:"patient"`
+}
+
+type pilotoAgent struct {
+	ID        string
+	Name      string
+	TokenHash string
+	LastSeen  time.Time
+	Status    map[string]any
+	Live      map[string][]int
+	LiveTotal int64
+	Simulated bool
+	Commands  []pilotoCommand
+}
+
+type pilotoServer struct {
+	dir          string
+	mu           sync.Mutex
+	users        map[string]*pilotoUser
+	exams        map[string]*pilotoExam
+	sessions     map[string]*pilotoSession // hash do token -> sessao
+	agents       map[string]*pilotoAgent
+	pairingHash  string
+	pairingToken string // so para mostrar ao operador na subida
+	loginFails   map[string][]time.Time
+}
+
+func pilotoHashPassword(salt, password string) string {
+	h := sha256.Sum256([]byte(salt + ":" + password))
+	for i := 0; i < 100000; i++ {
+		h = sha256.Sum256(h[:])
+	}
+	return hex.EncodeToString(h[:])
+}
+
+func pilotoRandomHex(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		// sem aleatoriedade nao ha sessao segura: melhor parar
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func pilotoHashToken(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}
+
+// usuarios piloto criados na primeira subida; senhas de demonstracao
+// documentadas no LEIAME-PILOTO.txt, guardadas so com hash.
+var pilotoSeedUsers = []struct{ user, role, password string }{
+	{"cliente", pilotoRoleClient, "cliente123"},
+	{"cliente2", pilotoRoleClient, "cliente123"},
+	{"medico", pilotoRoleDoctor, "medico123"},
+}
+
+func newPilotoServer(dir string) (*pilotoServer, error) {
+	if err := os.MkdirAll(filepath.Join(dir, "exames"), 0755); err != nil {
+		return nil, err
+	}
+	s := &pilotoServer{
+		dir:        dir,
+		users:      map[string]*pilotoUser{},
+		exams:      map[string]*pilotoExam{},
+		sessions:   map[string]*pilotoSession{},
+		agents:     map[string]*pilotoAgent{},
+		loginFails: map[string][]time.Time{},
+	}
+	// usuarios
+	usersPath := filepath.Join(dir, "usuarios.json")
+	if data, err := os.ReadFile(usersPath); err == nil {
+		var list []*pilotoUser
+		if err := json.Unmarshal(data, &list); err != nil {
+			return nil, fmt.Errorf("usuarios.json danificado: %v", err)
+		}
+		for _, u := range list {
+			s.users[u.Username] = u
+		}
+	}
+	if len(s.users) == 0 {
+		list := []*pilotoUser{}
+		for _, seed := range pilotoSeedUsers {
+			salt := pilotoRandomHex(16)
+			u := &pilotoUser{Username: seed.user, Role: seed.role, Salt: salt,
+				Hash: pilotoHashPassword(salt, seed.password)}
+			s.users[u.Username] = u
+			list = append(list, u)
+		}
+		data, _ := json.MarshalIndent(list, "", "  ")
+		if err := os.WriteFile(usersPath, data, 0600); err != nil {
+			return nil, err
+		}
+	}
+	// token de pareamento do agente: hash guardado; o token em si fica
+	// num arquivo so do operador (0600) e e mostrado na subida
+	tokenPath := filepath.Join(dir, "token-agente.txt")
+	if data, err := os.ReadFile(tokenPath); err == nil && len(strings.TrimSpace(string(data))) >= 16 {
+		s.pairingToken = strings.TrimSpace(string(data))
+	} else {
+		s.pairingToken = pilotoRandomHex(12)
+		if err := os.WriteFile(tokenPath, []byte(s.pairingToken+"\n"), 0600); err != nil {
+			return nil, err
+		}
+	}
+	s.pairingHash = pilotoHashToken(s.pairingToken)
+	// exames persistidos
+	examsPath := filepath.Join(dir, "exames.json")
+	if data, err := os.ReadFile(examsPath); err == nil {
+		var list []*pilotoExam
+		if err := json.Unmarshal(data, &list); err == nil {
+			for _, e := range list {
+				if e.Status == pilotoStatusRec {
+					e.Status = pilotoStatusDraft // servidor reiniciou no meio
+				}
+				s.exams[e.ID] = e
+			}
+		}
+	}
+	return s, nil
+}
+
+func (s *pilotoServer) saveExamsLocked() {
+	list := make([]*pilotoExam, 0, len(s.exams))
+	for _, e := range s.exams {
+		list = append(list, e)
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].CreatedAt < list[j].CreatedAt })
+	data, _ := json.MarshalIndent(list, "", "  ")
+	tmp := filepath.Join(s.dir, "exames.json.tmp")
+	if os.WriteFile(tmp, data, 0600) == nil {
+		_ = os.Rename(tmp, filepath.Join(s.dir, "exames.json"))
+	}
+}
+
+// log do piloto: nunca dado de paciente, CPF, senha ou token
+func pilotoLog(format string, args ...any) {
+	fmt.Printf("[piloto %s] %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
+}
+
+func (s *pilotoServer) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(pilotoHTML)
+	})
+	mux.HandleFunc("/api/login", s.handleLogin)
+	mux.HandleFunc("/api/logout", s.requireRole("", s.handleLogout))
+	mux.HandleFunc("/api/eu", s.requireRole("", s.handleMe))
+	mux.HandleFunc("/api/cliente/exames", s.requireRole(pilotoRoleClient, s.handleClientExams))
+	mux.HandleFunc("/api/cliente/exames/", s.requireRole(pilotoRoleClient, s.handleClientExamAction))
+	mux.HandleFunc("/api/medico/exames", s.requireRole(pilotoRoleDoctor, s.handleDoctorExams))
+	mux.HandleFunc("/api/medico/exames/", s.requireRole(pilotoRoleDoctor, s.handleDoctorExamAction))
+	mux.HandleFunc("/api/ao-vivo", s.requireRole(pilotoRoleClient, s.handleLive))
+	mux.HandleFunc("/api/agente/parear", s.handleAgentPair)
+	mux.HandleFunc("/api/agente/ao-vivo", s.requireAgent(s.handleAgentLive))
+	mux.HandleFunc("/api/agente/comandos", s.requireAgent(s.handleAgentCommands))
+	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
+	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
+	return mux
+}
+
+// ---------- autenticacao web ----------
+
+func (s *pilotoServer) sessionOf(r *http.Request) *pilotoSession {
+	cookie, err := r.Cookie(pilotoCookieName)
+	if err != nil || cookie.Value == "" {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sess := s.sessions[pilotoHashToken(cookie.Value)]
+	if sess == nil || time.Now().After(sess.Expires) {
+		return nil
+	}
+	return sess
+}
+
+func (s *pilotoServer) requireRole(role string, next func(http.ResponseWriter, *http.Request, *pilotoSession)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		sess := s.sessionOf(r)
+		if sess == nil {
+			writeJSON(w, 401, map[string]string{"error": "sessao expirada ou nao logado. Faca login de novo."})
+			return
+		}
+		if role != "" && sess.Role != role {
+			writeJSON(w, 403, map[string]string{"error": "seu usuario nao tem acesso a esta area."})
+			return
+		}
+		// protecao CSRF simples: POST da tela sempre manda o cabecalho
+		if r.Method == http.MethodPost && r.Header.Get("X-Piloto") != "1" {
+			writeJSON(w, 403, map[string]string{"error": "pedido recusado (cabecalho de seguranca ausente). Recarregue a pagina."})
+			return
+		}
+		next(w, r, sess)
+	}
+}
+
+func (s *pilotoServer) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+		return
+	}
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+	username := strings.ToLower(strings.TrimSpace(req.Username))
+
+	s.mu.Lock()
+	now := time.Now()
+	fails := s.loginFails[username][:0]
+	for _, t := range s.loginFails[username] {
+		if now.Sub(t) < time.Minute {
+			fails = append(fails, t)
+		}
+	}
+	s.loginFails[username] = fails
+	blocked := len(fails) >= pilotoLoginMaxFail
+	user := s.users[username]
+	s.mu.Unlock()
+	if blocked {
+		writeJSON(w, 429, map[string]string{"error": "muitas tentativas erradas. Espere 1 minuto e tente de novo."})
+		return
+	}
+	ok := false
+	if user != nil {
+		got := pilotoHashPassword(user.Salt, req.Password)
+		ok = subtle.ConstantTimeCompare([]byte(got), []byte(user.Hash)) == 1
+	}
+	if !ok {
+		s.mu.Lock()
+		s.loginFails[username] = append(s.loginFails[username], now)
+		s.mu.Unlock()
+		pilotoLog("login recusado para usuario %q", username)
+		writeJSON(w, 401, map[string]string{"error": "usuario ou senha incorretos."})
+		return
+	}
+	token := pilotoRandomHex(32)
+	s.mu.Lock()
+	s.sessions[pilotoHashToken(token)] = &pilotoSession{
+		Username: user.Username, Role: user.Role, Expires: now.Add(pilotoSessionTTL)}
+	delete(s.loginFails, username)
+	s.mu.Unlock()
+	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	http.SetCookie(w, &http.Cookie{
+		Name: pilotoCookieName, Value: token, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, Secure: secure,
+		Expires: now.Add(pilotoSessionTTL), MaxAge: int(pilotoSessionTTL.Seconds()),
+	})
+	pilotoLog("login ok: %s (%s)", user.Username, user.Role)
+	writeJSON(w, 200, map[string]any{"username": user.Username, "role": user.Role})
+}
+
+func (s *pilotoServer) handleLogout(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	if cookie, err := r.Cookie(pilotoCookieName); err == nil {
+		s.mu.Lock()
+		delete(s.sessions, pilotoHashToken(cookie.Value))
+		s.mu.Unlock()
+	}
+	http.SetCookie(w, &http.Cookie{Name: pilotoCookieName, Value: "", Path: "/",
+		HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+func (s *pilotoServer) agentOnlineLocked() *pilotoAgent {
+	var best *pilotoAgent
+	for _, a := range s.agents {
+		if time.Since(a.LastSeen) <= pilotoAgentOnline {
+			if best == nil || a.LastSeen.After(best.LastSeen) {
+				best = a
+			}
+		}
+	}
+	return best
+}
+
+func (s *pilotoServer) handleMe(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	s.mu.Lock()
+	agent := s.agentOnlineLocked()
+	agentInfo := map[string]any{"online": false}
+	if agent != nil {
+		agentInfo = map[string]any{"online": true, "name": agent.Name,
+			"simulated": agent.Simulated, "status": agent.Status}
+	}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"username": sess.Username, "role": sess.Role, "agent": agentInfo})
+}
+
+// ---------- cliente ----------
+
+func pilotoExamSummary(e *pilotoExam) map[string]any {
+	return map[string]any{
+		"id": e.ID, "patient": e.Patient, "status": e.Status,
+		"created_at": e.CreatedAt, "agent_name": e.AgentName,
+		"simulated": e.Simulated, "last_error": e.LastError,
+		"doctor_user": e.DoctorUser, "report_at": e.ReportAt,
+		"client_user": e.ClientUser,
+	}
+}
+
+func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	if r.Method == http.MethodGet {
+		s.mu.Lock()
+		out := []map[string]any{}
+		for _, e := range s.exams {
+			if e.ClientUser == sess.Username {
+				out = append(out, pilotoExamSummary(e))
+			}
+		}
+		s.mu.Unlock()
+		sort.Slice(out, func(i, j int) bool { return out[i]["created_at"].(string) > out[j]["created_at"].(string) })
+		writeJSON(w, 200, map[string]any{"exams": out})
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+		return
+	}
+	var req struct {
+		Patient dynRecordPatient `json:"patient"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+	if strings.TrimSpace(req.Patient.Name) == "" {
+		writeJSON(w, 400, map[string]string{"error": "informe o nome do paciente."})
+		return
+	}
+	if strings.TrimSpace(req.Patient.CPF) != "" && formatCPF(req.Patient.CPF) == "" {
+		writeJSON(w, 400, map[string]string{"error": "o CPF esta invalido. Confira os numeros ou apague o campo CPF."})
+		return
+	}
+	exam := &pilotoExam{
+		ID:         pilotoRandomHex(8),
+		ClientUser: sess.Username,
+		Patient:    patientFromRequest(req.Patient),
+		Status:     pilotoStatusDraft,
+		CreatedAt:  time.Now().Format(time.RFC3339),
+	}
+	s.mu.Lock()
+	s.exams[exam.ID] = exam
+	s.saveExamsLocked()
+	s.mu.Unlock()
+	pilotoLog("exame %s criado por %s", exam.ID, sess.Username)
+	writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam)})
+}
+
+// /api/cliente/exames/{id}/gravar | /laudo.pdf | /ver
+func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/cliente/exames/"), "/"), "/")
+	if len(parts) != 2 {
+		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
+		return
+	}
+	id, action := parts[0], parts[1]
+	s.mu.Lock()
+	exam := s.exams[id]
+	s.mu.Unlock()
+	if exam == nil || exam.ClientUser != sess.Username {
+		// nao revela exame de outro cliente
+		writeJSON(w, 404, map[string]string{"error": "exame nao encontrado."})
+		return
+	}
+	switch action {
+	case "gravar":
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+			return
+		}
+		s.mu.Lock()
+		agent := s.agentOnlineLocked()
+		if agent == nil {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "nenhum agente local conectado. Abra o programa do agente no computador do aparelho e tente de novo."})
+			return
+		}
+		if exam.Status == pilotoStatusRec {
+			s.mu.Unlock()
+			writeJSON(w, 409, map[string]string{"error": "este exame ja esta gravando. Aguarde terminar."})
+			return
+		}
+		exam.Status = pilotoStatusRec
+		exam.LastError = ""
+		exam.AgentID = agent.ID
+		exam.AgentName = agent.Name
+		exam.Simulated = agent.Simulated
+		agent.Commands = append(agent.Commands, pilotoCommand{
+			Type: "gravar", ExamID: exam.ID, Seconds: 10, Patient: exam.Patient})
+		s.saveExamsLocked()
+		s.mu.Unlock()
+		pilotoLog("exame %s: gravacao pedida ao agente %s", exam.ID, agent.Name)
+		writeJSON(w, 200, map[string]any{"ok": "Gravando 10 segundos no aparelho e enviando para a fila do medico…",
+			"exam": pilotoExamSummary(exam)})
+	case "ver":
+		s.writeExamView(w, exam, false)
+	case "laudo.pdf":
+		s.mu.Lock()
+		status, report := exam.Status, exam.Report
+		s.mu.Unlock()
+		if status != pilotoStatusDone || strings.TrimSpace(report) == "" {
+			writeJSON(w, 409, map[string]string{"error": "o laudo ainda nao ficou pronto."})
+			return
+		}
+		pdf, err := s.buildReportPDF(exam)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "nao consegui gerar o PDF do laudo."})
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", `attachment; filename="laudo-ecg-`+exam.ID+`.pdf"`)
+		w.Header().Set("Content-Length", strconv.Itoa(len(pdf)))
+		_, _ = w.Write(pdf)
+	default:
+		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
+	}
+}
+
+func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	s.mu.Lock()
+	agent := s.agentOnlineLocked()
+	if agent == nil {
+		s.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"online": false})
+		return
+	}
+	live := make(map[string][]int, len(agent.Live))
+	for k, v := range agent.Live {
+		live[k] = append([]int{}, v...)
+	}
+	out := map[string]any{"online": true, "name": agent.Name, "simulated": agent.Simulated,
+		"status": agent.Status, "leads": live, "total": agent.LiveTotal}
+	s.mu.Unlock()
+	writeJSON(w, 200, out)
+}
+
+// ---------- medico ----------
+
+func (s *pilotoServer) handleDoctorExams(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	s.mu.Lock()
+	out := []map[string]any{}
+	for _, e := range s.exams {
+		if e.Status == pilotoStatusQueue || e.Status == pilotoStatusDone {
+			out = append(out, pilotoExamSummary(e))
+		}
+	}
+	s.mu.Unlock()
+	sort.Slice(out, func(i, j int) bool { return out[i]["created_at"].(string) < out[j]["created_at"].(string) })
+	writeJSON(w, 200, map[string]any{"exams": out})
+}
+
+// /api/medico/exames/{id}/ver | /laudar
+func (s *pilotoServer) handleDoctorExamAction(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/medico/exames/"), "/"), "/")
+	if len(parts) != 2 {
+		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
+		return
+	}
+	id, action := parts[0], parts[1]
+	s.mu.Lock()
+	exam := s.exams[id]
+	s.mu.Unlock()
+	if exam == nil || (exam.Status != pilotoStatusQueue && exam.Status != pilotoStatusDone) {
+		writeJSON(w, 404, map[string]string{"error": "exame nao encontrado na fila."})
+		return
+	}
+	switch action {
+	case "ver":
+		s.writeExamView(w, exam, true)
+	case "laudar":
+		if r.Method != http.MethodPost {
+			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+			return
+		}
+		var req struct {
+			Report string `json:"report"`
+		}
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+		report := strings.TrimSpace(req.Report)
+		if report == "" {
+			writeJSON(w, 400, map[string]string{"error": "escreva o laudo antes de concluir."})
+			return
+		}
+		if len([]rune(report)) > 8000 {
+			writeJSON(w, 400, map[string]string{"error": "laudo longo demais para o piloto (maximo 8000 caracteres)."})
+			return
+		}
+		s.mu.Lock()
+		exam.Report = report
+		exam.DoctorUser = sess.Username
+		exam.ReportAt = time.Now().Format(time.RFC3339)
+		exam.Status = pilotoStatusDone
+		s.saveExamsLocked()
+		s.mu.Unlock()
+		pilotoLog("exame %s laudado por %s", exam.ID, sess.Username)
+		writeJSON(w, 200, map[string]any{"ok": "Laudo concluido. O cliente ja pode baixar o PDF.",
+			"exam": pilotoExamSummary(exam)})
+	default:
+		writeJSON(w, 404, map[string]string{"error": "endereco nao encontrado"})
+	}
+}
+
+func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam, doctor bool) {
+	s.mu.Lock()
+	file := exam.Ecgpack
+	s.mu.Unlock()
+	if file == "" {
+		writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam), "view": nil})
+		return
+	}
+	data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado no servidor do piloto."})
+		return
+	}
+	view, err := parseEcgpackForView(data)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "nao consegui abrir o tracado deste exame."})
+		return
+	}
+	out := map[string]any{"exam": pilotoExamSummary(exam), "view": view}
+	if doctor || exam.Status == pilotoStatusDone {
+		out["report"] = exam.Report
+	}
+	writeJSON(w, 200, out)
+}
+
+// ---------- agente local ----------
+
+func (s *pilotoServer) handleAgentPair(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+		return
+	}
+	var req struct {
+		Token     string `json:"token"`
+		Name      string `json:"name"`
+		Simulated bool   `json:"simulated"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+	if subtle.ConstantTimeCompare([]byte(pilotoHashToken(strings.TrimSpace(req.Token))), []byte(s.pairingHash)) != 1 {
+		pilotoLog("pareamento de agente recusado (token errado)")
+		writeJSON(w, 401, map[string]string{"error": "token de pareamento incorreto. Confira o token mostrado na subida do servidor."})
+		return
+	}
+	name := cleanPatientField(req.Name, 60)
+	if name == "" {
+		name = "agente local"
+	}
+	agentToken := pilotoRandomHex(32)
+	agent := &pilotoAgent{
+		ID: pilotoRandomHex(8), Name: name, TokenHash: pilotoHashToken(agentToken),
+		LastSeen: time.Now(), Live: map[string][]int{}, Simulated: req.Simulated,
+	}
+	s.mu.Lock()
+	s.agents[agent.ID] = agent
+	s.mu.Unlock()
+	pilotoLog("agente pareado: %s (simulador=%v)", name, req.Simulated)
+	writeJSON(w, 200, map[string]any{"agent_id": agent.ID, "agent_token": agentToken})
+}
+
+func (s *pilotoServer) requireAgent(next func(http.ResponseWriter, *http.Request, *pilotoAgent)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		auth := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		s.mu.Lock()
+		var found *pilotoAgent
+		for _, a := range s.agents {
+			if subtle.ConstantTimeCompare([]byte(pilotoHashToken(auth)), []byte(a.TokenHash)) == 1 {
+				found = a
+			}
+		}
+		if found != nil {
+			found.LastSeen = time.Now()
+		}
+		s.mu.Unlock()
+		if found == nil {
+			writeJSON(w, 401, map[string]string{"error": "agente nao pareado. Reinicie o agente com o token certo."})
+			return
+		}
+		next(w, r, found)
+	}
+}
+
+func (s *pilotoServer) handleAgentLive(w http.ResponseWriter, r *http.Request, agent *pilotoAgent) {
+	var req struct {
+		Status map[string]any   `json:"status"`
+		Total  int64            `json:"total"`
+		Leads  map[string][]int `json:"leads"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(&req); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "dados ao vivo invalidos"})
+		return
+	}
+	s.mu.Lock()
+	agent.Status = req.Status
+	agent.LiveTotal = req.Total
+	for name, vals := range req.Leads {
+		agent.Live[name] = append(agent.Live[name], vals...)
+		if len(agent.Live[name]) > pilotoLiveMaxPts {
+			agent.Live[name] = agent.Live[name][len(agent.Live[name])-pilotoLiveMaxPts:]
+		}
+	}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+func (s *pilotoServer) handleAgentCommands(w http.ResponseWriter, r *http.Request, agent *pilotoAgent) {
+	s.mu.Lock()
+	cmds := agent.Commands
+	agent.Commands = nil
+	s.mu.Unlock()
+	if cmds == nil {
+		cmds = []pilotoCommand{}
+	}
+	writeJSON(w, 200, map[string]any{"commands": cmds})
+}
+
+func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request, agent *pilotoAgent) {
+	r.Body = http.MaxBytesReader(w, r.Body, pilotoMaxUpload)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "envio do exame invalido"})
+		return
+	}
+	examID := r.FormValue("exam_id")
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		writeJSON(w, 400, map[string]string{"error": "arquivo do exame nao veio no envio"})
+		return
+	}
+	defer file.Close()
+	data, err := io.ReadAll(file)
+	if err != nil || len(data) == 0 {
+		writeJSON(w, 400, map[string]string{"error": "arquivo do exame vazio ou ilegivel"})
+		return
+	}
+	if _, err := parseEcgpackForView(data); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .ecgpack valido."})
+		return
+	}
+	s.mu.Lock()
+	exam := s.exams[examID]
+	if exam == nil || exam.AgentID != agent.ID || exam.Status != pilotoStatusRec {
+		s.mu.Unlock()
+		writeJSON(w, 409, map[string]string{"error": "este exame nao esta aguardando gravacao deste agente."})
+		return
+	}
+	name := exam.ID + ".ecgpack"
+	if err := os.WriteFile(filepath.Join(s.dir, "exames", name), data, 0600); err != nil {
+		s.mu.Unlock()
+		writeJSON(w, 500, map[string]string{"error": "nao consegui guardar o exame no servidor."})
+		return
+	}
+	exam.Ecgpack = name
+	exam.Status = pilotoStatusQueue
+	exam.LastError = ""
+	s.saveExamsLocked()
+	s.mu.Unlock()
+	pilotoLog("exame %s recebido do agente (%d KB), na fila do medico", exam.ID, len(data)/1024)
+	writeJSON(w, 200, map[string]any{"ok": true, "status": pilotoStatusQueue})
+}
+
+func (s *pilotoServer) handleAgentError(w http.ResponseWriter, r *http.Request, agent *pilotoAgent) {
+	var req struct {
+		ExamID string `json:"exam_id"`
+		Error  string `json:"error"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
+	s.mu.Lock()
+	if exam := s.exams[req.ExamID]; exam != nil && exam.AgentID == agent.ID && exam.Status == pilotoStatusRec {
+		exam.Status = pilotoStatusDraft
+		exam.LastError = cleanPatientField(req.Error, 300)
+		s.saveExamsLocked()
+		pilotoLog("exame %s: agente relatou erro na gravacao", exam.ID)
+	}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"ok": true})
+}
+
+// ---------- subida dos modos ----------
+
+func pilotoFlagValue(args []string, name, def string) string {
+	for i := 0; i+1 < len(args); i++ {
+		if args[i] == name {
+			return args[i+1]
+		}
+	}
+	return def
+}
+
+func pilotoFlagBool(args []string, name string) bool {
+	for _, a := range args {
+		if a == name {
+			return true
+		}
+	}
+	return false
+}
+
+func runPilotoMode(mode string, args []string) {
+	if mode == "piloto-servidor" {
+		port := pilotoFlagValue(args, "--porta", "8090")
+		dir := pilotoFlagValue(args, "--dados", "dados-piloto")
+		server, err := newPilotoServer(dir)
+		if err != nil {
+			fmt.Println("Nao consegui subir o servidor do piloto:", err)
+			os.Exit(1)
+		}
+		fmt.Println("==================================================")
+		fmt.Println(" ECG - PLATAFORMA WEB (PILOTO PARA APRESENTACAO)")
+		fmt.Println("==================================================")
+		fmt.Printf(" Site:   http://localhost:%s\n", port)
+		fmt.Println("         (de outro computador da rede: troque localhost")
+		fmt.Println("          pelo IP deste computador)")
+		fmt.Println(" Logins piloto: cliente / cliente123")
+		fmt.Println("                medico  / medico123")
+		fmt.Printf(" Token do agente local: %s\n", server.pairingToken)
+		fmt.Printf(" Dados do piloto em: %s\n", dir)
+		fmt.Println(" PILOTO: nao usar com paciente real fora de teste")
+		fmt.Println(" controlado e autorizado. Nao substitui validacao")
+		fmt.Println(" clinica nem registro. Ctrl+C encerra.")
+		fmt.Println("==================================================")
+		srv := &http.Server{Addr: ":" + port, Handler: server.handler(),
+			ReadHeaderTimeout: 10 * time.Second}
+		if err := srv.ListenAndServe(); err != nil {
+			fmt.Println("Servidor do piloto encerrou:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	// piloto-agente
+	opts := pilotoAgentOptions{
+		ServerURL: strings.TrimRight(pilotoFlagValue(args, "--servidor", "http://localhost:8090"), "/"),
+		Token:     pilotoFlagValue(args, "--token", ""),
+		Name:      pilotoFlagValue(args, "--nome", ""),
+		Simulated: pilotoFlagBool(args, "--simulador"),
+	}
+	if opts.Token == "" {
+		fmt.Println("Falta o token de pareamento. Uso:")
+		fmt.Println("  ECGPiloto.exe piloto-agente --servidor http://localhost:8090 --token TOKEN")
+		fmt.Println("O token aparece na tela do servidor do piloto ao subir.")
+		os.Exit(2)
+	}
+	loadConfig()
+	_ = os.MkdirAll(cfg.OutputFolder, 0755)
+	if err := runPilotoAgent(opts); err != nil {
+		fmt.Println("Agente do piloto encerrou:", err)
+		os.Exit(1)
+	}
+}

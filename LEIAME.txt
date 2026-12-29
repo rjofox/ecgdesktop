@@ -1,0 +1,459 @@
+ECG Desktop v0.9.2 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+==================================================================================
+
+O QUE E
+Um programa para o computador da captura. Ele conecta DIRETO
+no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
+Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
+mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+AJUSTE DA v0.9.2: TELA CABE INTEIRA EM QUALQUER RESOLUCAO
+Em outra CPU a tela esticava na largura mas estourava na altura e
+as derivacoes de baixo ficavam cortadas. Agora o ajuste e
+automatico: a tela principal cabe inteira na janela, sem precisar
+rolar, em qualquer resolucao e escala do Windows. A grade das
+derivacoes usa a altura que sobra da janela e acompanha ao
+maximizar, restaurar ou mudar a resolucao, sem distorcer o
+tracado. Todo o resto continua igual.
+Feche a versao antiga do ECG Desktop antes de abrir esta.
+
+Tambem nesta versao: dois cliques num arquivo .ecgpack abrem o
+exame direto no programa, ja na visualizacao. Para ligar isso,
+abra a Configuracao e clique em "Abrir arquivos .ecgpack com
+este programa" (uma vez so, sem administrador). Se o Windows
+perguntar com qual programa abrir, escolha o ECG Desktop e
+marque para usar sempre.
+
+AJUSTE DA v0.9.1: NOME DO ARQUIVO DO EXAME
+Ao salvar o exame, o arquivo agora se chama com o nome do paciente,
+um numeral e a data de hoje: NomeDoPaciente_1_2026-12-28.ecgpack.
+Se salvar outro exame do mesmo paciente no mesmo dia, vira _2, _3 e
+assim por diante, sem apagar nenhum exame anterior. Sem nome de
+paciente cadastrado, o arquivo comeca com "Paciente". O "Baixar"
+copia com o mesmo nome. A tela principal tambem foi esticada para
+enquadrar a janela toda, sem as margens grandes dos lados: a grade
+das derivacoes aproveita a largura e a altura da janela e acompanha
+ao maximizar ou restaurar, sem distorcer o tracado. Todo o resto
+continua igual.
+Feche a versao antiga do ECG Desktop antes de abrir esta.
+
+NOVIDADE DA v0.9.0: JANELA PROPRIA DO PROGRAMA, SEM NAVEGADOR
+Agora o programa abre na janela dele mesmo, sem abrir aba nem
+janela de navegador. Fechar a janela fecha tudo, sem ficar nada
+rodando escondido; se houver registro capturado ainda nao salvo,
+ele pergunta antes de fechar. Abrir o programa de novo so traz a
+janela que ja esta aberta para frente. A tela e as funcoes sao as
+mesmas da v0.8.1. Ao salvar o exame, o arquivo fica na pasta de
+exames e o link abre essa pasta com o arquivo selecionado; o
+"Baixar" da lista de exames salvos copia o arquivo para a pasta
+Downloads; o diagnostico tambem grava em Downloads; e o PDF de
+impressao e salvo na pasta de exames e aberto no visualizador de
+PDF padrao do Windows, para imprimir por la.
+Se aparecer aviso de que falta o componente Microsoft Edge
+WebView2, instale o "Microsoft Edge WebView2 Runtime" (gratuito,
+no site da Microsoft) e abra o programa de novo; o aviso tambem
+oferece abrir no navegador so daquela vez, se voce preferir.
+Feche a versao antiga do ECG Desktop antes de abrir esta.
+
+AJUSTE DE TELA DA v0.8.1: FC DESTACADA E MENOS TEXTO
+Saiu o paragrafo explicativo que ficava abaixo de "Aparelho: ..."
+e acima dos botoes da tela ao vivo. Ao lado do botao "Opcoes
+avancadas", na mesma linha de botoes, agora aparece a frequencia
+cardiaca destacada (FC, numero grande em bpm), atualizando ao
+vivo durante a leitura. Sem leitura valida (parado, preparando
+ou sem aparelho), mostra "-- bpm". Clicando numa derivacao da
+tela ao vivo (inclusive o DII de ritmo), abre uma janela grande
+com aquela derivacao ampliada, atualizando ao vivo; feche com
+Voltar, clicando fora ou com Esc, sem parar a leitura nem a
+gravacao. Todo o resto continua igual.
+Feche a versao antiga do ECG Desktop antes de abrir esta.
+
+NOVIDADE DA v0.8.0: CAPTURA DIRETA DO WIN CARDIO REV 2 (VERSAO 11)
+O Micromed USB ECG Rev 2 (o aparelho da versao 11, USB sem porta
+COM) entrou no programa: na Configuracao, o seletor de aparelho
+agora tem Automatico, Dynamis, WinCardio v5, WinCardio v6 e
+WinCardio Rev 2 (versao 11). No Automatico ele tambem detecta o
+Rev 2 sozinho pelo USB, conferindo a resposta exata do aparelho
+antes de calibrar, sem confundir com o v6 (se mais de um aparelho
+estiver conectado, usa o ultimo que funcionou e avisa na tela).
+Igual aos outros, ao iniciar ele calibra e fica cerca de 35
+segundos preparando com contagem na tela antes de liberar o
+"Gravar registro"; a folha do exame esta calibrada (10 mm/mV) e o
+.ecgpack guarda o binario bruto do aparelho, a calibracao e a
+versao do aparelho. Derivacao solta no Rev 2 avisa em vermelho na
+tela, sem reconectar sozinho: reconecte o eletrodo e, se precisar,
+clique em "Reconectar aparelho" (no inicio da Configuracao), que
+repete calibracao e preparacao. Para usar o Rev 2, deixe o
+programa WinCardio fechado. Feche a versao antiga do ECG Desktop
+antes de abrir esta.
+
+NOVIDADE DA v0.7.1: CAPTURA DIRETA DO WIN CARDIO V6
+O WinCardio v6 (o aparelho USB, sem porta COM) entrou no programa:
+na Configuracao, o seletor de aparelho agora tem Automatico,
+Dynamis, WinCardio v5 e WinCardio v6. No Automatico ele tambem
+detecta o v6 sozinho pelo USB, conferindo a resposta exata do
+aparelho antes de calibrar (se mais de um aparelho estiver
+conectado, usa o ultimo que funcionou e avisa na tela). Igual ao
+v5, ao iniciar ele calibra e fica cerca de 35 segundos preparando
+com contagem na tela antes de liberar o "Gravar registro"; a folha
+do exame esta calibrada (10 mm/mV) e o .ecgpack guarda o binario
+bruto do aparelho e a calibracao. Derivacao solta no v6 so avisa na
+tela, sem reconectar sozinho: reconecte o eletrodo e, se precisar,
+clique em "Reconectar aparelho" (no inicio da Configuracao), que
+repete calibracao e preparacao. Para usar o v6, deixe o programa
+WinCardio fechado. Feche a versao antiga do ECG Desktop antes de
+abrir esta. Tambem continua o modo assistido: abrir o
+WinCardio/Dynamis, importar o exame salvo/exportado e salvar o
+.ecgpack com o original preservado.
+
+CORRECAO DA v0.7.1: o WinCardio v6 nao conectava na v0.7.0 (a tela
+dizia que o aparelho nao respondeu no USB). A causa era o tempo da
+leitura USB travando o envio dos comandos de identificacao; agora a
+identificacao usa leitor dedicado, igual ao teste que ja tinha
+funcionado no aparelho. Se ainda assim nao conectar, a tela e o log
+de diagnostico mostram o detalhe (quantos comandos foram enviados e
+quantos bytes voltaram).
+
+CORRECAO DA v0.6.0: "Imprimir tracado" agora gera um PDF de UMA
+folha A4 em paisagem e abre em nova aba do navegador; imprima por
+la. Antes a pre-visualizacao saia em retrato com 3 folhas
+(cabecalho numa pagina e o tracado quebrado nas seguintes),
+porque o navegador/impressora nao respeitou a orientacao da
+pagina. No PDF vai o cabecalho do paciente (nome, CPF,
+nascimento, sexo, nota), registro, FC, 25 mm/s, ganho, data/hora
+e a folha rosa completa na mesma pagina. Se der erro ao gerar, o
+aviso aparece na tela e nenhuma aba em branco fica aberta.
+
+NOVIDADE DA v0.6.0: botao "Opcoes avancadas" ao lado de
+Configuracao. As secoes "Exames recentes nas pastas
+configuradas", "Resultado" e "Exames salvos (.ecgpack)" sairam da
+tela principal para nao poluir e agora so aparecem nessa janela,
+com tudo funcionando la dentro: importar exame recente ou manual,
+ver o resultado e baixar/abrir exame salvo. A confirmacao de
+exame salvo continua aparecendo na tela principal.
+
+CORRECAO DA v0.5.7: na v0.5.6, demorar mais de alguns segundos
+lendo a confirmacao ao salvar fazia o programa encerrar sozinho e o
+salvar falhava ("Failed to fetch"). Agora as confirmacoes sao na
+propria tela, o programa nao encerra com registro nao salvo e
+nenhum erro interno derruba o programa.
+
+CORRECAO DA v0.5.9: "Imprimir tracado" saia so com o cabecalho e a
+folha em branco na pre-visualizacao, porque a imagem da folha nao
+tinha carregado quando a impressao era chamada. Agora o programa
+prepara a folha, confere que o tracado desenhou e so abre a
+impressao com a imagem pronta. O aviso de detectando/calibrando/
+preparando agora aparece centralizado no meio da tela. O programa
+ganhou icone proprio (quadrado preto com pulso de ECG branco) no
+arquivo .exe e na aba do navegador.
+
+NOVIDADE DA v0.5.8: enquanto o programa detecta o aparelho ou
+prepara para liberar o exame (calibracao e contagem de preparacao
+do WinCardio v5, reconexao do Dynamis), aparece um aviso bem
+visivel sobre a tela principal com a fase e a contagem regressiva
+dos segundos que faltam para poder gravar. Quando libera, mostra
+"Aparelho pronto para o exame" por alguns segundos. Se nao achar
+aparelho, o aviso mostra o motivo e a contagem da nova tentativa.
+O aviso nao bloqueia os botoes: Configuracao e Parar continuam
+funcionando por baixo dele. Ao salvar o exame com sucesso, a
+janela de Salvar exame fecha sozinha e a confirmacao aparece na
+tela principal, com o download do arquivo; se falhar, continua
+na janela com o erro.
+
+ANTES DE ATUALIZAR: feche a versao antiga (botao vermelho "Fechar
+programa") antes de abrir esta, senao ele so mostra a tela antiga.
+
+ESCOLHER O APARELHO
+Programa recem-baixado, sem configuracao salva, ja vem em
+"Automatico (detectar aparelho)" e detecta sozinho ao abrir. Para
+forcar um aparelho, clique em "Configuracao" e escolha Dynamis,
+WinCardio v5, WinCardio v6 ou WinCardio Rev 2 (versao 11). A
+escolha fica salva: nas proximas aberturas ele ja le
+o aparelho escolhido sozinho. Quem ja tinha um aparelho escolhido
+continua nele; nada e sobrescrito.
+Trocar o aparelho para a leitura atual com seguranca e inicia o novo.
+A tela principal mostra so o essencial; porta COM, latencia,
+reconexao automatica e diagnostico ficam na Configuracao. O botao
+"Reconectar aparelho" fica no inicio da Configuracao.
+
+AUTOMATICO (DETECTAR APARELHO) - NOVIDADE DA v0.5.2
+No Automatico, ao abrir/iniciar/reconectar o programa identifica
+sozinho se o aparelho conectado e o Dynamis, o WinCardio v5, o
+WinCardio v6 ou o WinCardio Rev 2, pela resposta exata de cada um (ele chama o aparelho
+e confere a resposta antes de calibrar ou iniciar qualquer leitura;
+resposta incompleta nao identifica nada e ele nao chuta). A tela
+principal mostra "Aparelho: X (detectado automaticamente)" com a
+porta (v6 e Rev 2 aparecem como USB). Se MAIS DE UM estiver conectado ao
+mesmo tempo, ele usa o ultimo aparelho que funcionou e avisa na tela
+qual foi escolhido; para usar o outro, escolha ele na Configuracao.
+Se nenhum responder, mostra o erro e tenta de novo sozinho, igual
+aos outros modos. A latencia de 8 ms so e conferida/aplicada depois
+de identificar que e o WinCardio v5, na porta dele.
+
+WIN CARDIO V5: PREPARACAO DE ~45 SEGUNDOS
+O programa acha a porta COM do v5 sozinho (a COM muda conforme a porta
+USB, nao precisa ajustar). Ao iniciar ele calibra o aparelho e depois
+fica cerca de 35 segundos "preparando" com contagem na tela, ate o
+tracado enquadrar (o programa original leva uns 50 segundos no
+total). O botao "Gravar registro" so libera quando ficar pronto.
+Derivacao solta no v5 so avisa na tela (sem reconectar sozinho, porque
+preparar de novo leva ~45 s): reconecte o eletrodo e, se precisar,
+clique em "Reconectar aparelho" (no inicio da Configuracao).
+LATENCIA DE 8 MS: se o cabo estiver com outra latencia, a
+Configuracao mostra e oferece o botao "Aplicar latencia de 8 ms": o
+Windows pede confirmacao de administrador UMA vez por porta USB.
+Depois clique em "Reconectar aparelho" (inicio da Configuracao); se continuar diferente, tire
+e recoloque o cabo USB (a porta pode mudar e o programa acha sozinho).
+
+COMO USAR (SIMPLES)
+1. Abra o ECGDesktop.exe. A tela abre no navegador e a leitura do
+   aparelho escolhido comeca SOZINHA, sem clicar em nada. Nao fica janela preta
+   (console) aberta no fundo. Na primeira vez o Windows pode avisar que
+   o programa nao tem assinatura digital: "Mais informacoes" >
+   "Executar assim mesmo".
+2. Deixe o aparelho conectado e o programa original do Dynamis fechado
+   (senao a porta COM fica ocupada). Se aparecer um aviso de erro,
+   confira o cabo: o programa mostra o motivo e tenta de novo sozinho
+   a cada 15 segundos, ate conseguir. A contagem aparece na tela.
+3. Para ver um exame ja gravado, clique em "Abrir exame gravado" e
+   escolha o arquivo .ecgpack: nome do paciente, nascimento, sexo e
+   nota aparecem no topo, acima das 12 derivacoes e do D2 de ritmo.
+   A leitura ao vivo continua rodando; "Fechar visualizacao" volta.
+4. Clique em "Novo Exame" para cadastrar nome, CPF (opcional, com
+   mascara e conferencia dos digitos), nascimento, sexo e nota do
+   exame (medicacao/informacoes); "Salvar" guarda e volta para a tela
+   inicial com a leitura rodando, mostrando o paciente cadastrado.
+   Se houver registros nao salvos do exame anterior, o programa avisa
+   e pede confirmacao antes de descartar; "Cancelar" nao altera nada.
+   Com o tracado bom, clique em
+   "Gravar registro (10 s)": ele guarda os ultimos 10 segundos na
+   lista como Registro 1. Pode gravar quantos quiser, um apos o
+   outro (Registro 2, 3...), igual ao WinCardio, com a leitura ao
+   vivo continuando. A tela inicial mostra "Registros capturados: N"
+   e o botao "Salvar exame" mostra quantos foram capturados. Quando
+   terminar, clique em "Salvar exame":
+   abre uma janela sobre a tela com o cadastro resumido, o tracado
+   do registro numa folha estilo WinCardio (grade rosa, 3 colunas x
+   4 linhas, FC, 25 mm/s e data/hora no topo, com seletor
+   "Registro 1, 2, 3..." para trocar o tracado exibido) e a lista
+   dos registros, onde da para ver cada um na folha ou excluir o que
+   estiver ruim; "Voltar" fecha sem salvar.
+   No WinCardio v5, no v6 e no Rev 2 a folha esta calibrada (10 mm/mV); no Dynamis a
+   escala e em contagens, sem calibracao em mV, e o rotulo avisa. O
+   botao "Salvar exame" dessa janela salva UM arquivo .ecgpack so
+   com o registro escolhido no seletor (esse e o que fica), mostra a
+   confirmacao com o nome do arquivo e baixa o arquivo pelo
+   navegador. Os outros registros sao descartados ao salvar.
+   Se nao conseguir gravar ou salvar, mostra o motivo na tela e nada
+   se perde. Fechar o programa com registros ainda nao salvos pede
+   confirmacao, porque eles seriam perdidos.
+5. Para terminar, clique no botao vermelho "Fechar programa", no topo
+   da tela, e confirme. Aparece "Programa fechado. Pode fechar esta
+   aba." Nao ha janela preta para fechar na mao: esse botao encerra o
+   programa por completo e libera o aparelho. Fechar a aba tambem
+   encerra, em poucos segundos; recarregar a pagina (F5) nao fecha.
+6. Se abrir o programa de novo com ele ja aberto, nao abre uma segunda
+   copia: so mostra a tela que ja estava aberta.
+7. O botao "Parar" para a leitura e cancela as tentativas automaticas;
+   para voltar a ler, clique em "Novo Exame" (cadastra e ja inicia)
+   ou feche e abra
+   o programa de novo. "Reconectar aparelho" (no inicio da
+   Configuracao) fecha e reabre a conexao na hora (recupera
+   derivacao que soltou e foi reconectada).
+8. As portas COM sao achadas sozinhas: Dynamis e WinCardio v5 sao do
+   mesmo tipo de cabo USB, entao o programa testa as portas presentes
+   e usa a que responder como o aparelho escolhido. Se precisar, da
+   para indicar a porta na Configuracao. O WinCardio v6 e o Rev 2 sao
+   USB direto, sem porta COM.
+9. Sem aparelho, da para testar a tela reproduzindo um arquivo .bin de
+   captura na Configuracao (vale para o aparelho escolhido).
+
+MODO ASSISTIDO (WinCardio/Dynamis)
+1. Na configuracao, aponte o .exe e a pasta de exames de cada programa e a
+   pasta onde os .ecgpack serao salvos. Clique em "Salvar configuracao".
+2. Clique em "Abrir WinCardio e capturar" ou "Abrir Dynamis e capturar",
+   capture e salve/exporte no programa original.
+3. O exame novo aparece na lista sozinho; clique em "Importar e salvar
+   .ecgpack" e confira a previa do tracado.
+
+FORMATO .ECGPACK
+E um ZIP com extensao propria contendo:
+- manifest.json (origem, modo de captura, taxa de amostragem, derivacoes,
+  numero de amostras e SHA-256 do original);
+- original/ com o arquivo do programa original ou, na captura direta, os
+  pacotes brutos exatamente como vieram do aparelho;
+- signals/registro-01.csv, registro-02.csv... com as amostras das
+  12 derivacoes de cada registro salvo (e original/ com o binario
+  bruto de cada um).
+
+NOVIDADE DA v0.4.1 (varios registros, igual ao WinCardio)
+- "Gravar registro (10 s)" captura os ultimos 10 segundos para a
+  lista de registros (Registro 1, 2, 3...), sem ainda salvar o
+  exame. Da para gravar quantos quiser, um apos o outro, com a
+  leitura ao vivo continuando.
+- Na janela de Salvar exame nao ha lista de registros: escolher o
+  registro e so pelo seletor na barra da folha. Perto do seletor ha
+  o botao discreto "Excluir registro" para registro ruim, e avisos
+  do registro escolhido aparecem como mensagem abaixo da folha.
+- "Imprimir tracado", na janela de Salvar exame, gera o PDF de
+  uma folha A4 paisagem so com o registro escolhido no seletor
+  (folha rosa 3x4, nome/CPF/nascimento/sexo/nota, FC, 25 mm/s,
+  ganho e data/hora) e abre em nova aba para imprimir por la.
+- "Salvar exame" grava UM .ecgpack so com o registro escolhido no
+  seletor da folha, com seu binario bruto preservado e hora/avisos
+  no manifest; o cadastro do paciente (com CPF opcional) vale para o
+  exame. Confirmacao perto do botao + download, como antes. Os
+  outros registros sao descartados apos salvar; se salvar falhar,
+  lista e cadastro ficam como estavam.
+- "Abrir exame gravado" abre o arquivo com varios registros e o
+  seletor troca entre eles, com nome/nascimento/sexo/nota no topo.
+
+NOVIDADE DA v0.4.0 (abrir exame gravado)
+- Botao "Abrir exame gravado" na tela ao vivo: escolha o arquivo
+  .ecgpack e o programa mostra o exame na propria tela, com nome do
+  paciente, data de nascimento, sexo e nota do exame bem visiveis no
+  topo, acima dos tracados, como no site de leitura de tracado.
+- Abaixo vao a data/hora da gravacao, a grade das 12 derivacoes na
+  mesma ordem da tela ao vivo e o D2 de ritmo do registro inteiro,
+  com o aviso de escala em contagens ainda sem calibracao em mV e os
+  avisos guardados no exame. Se o exame tiver mais de um registro,
+  da para escolher no seletor "Registro".
+- Abrir o exame nao para nem atrapalha a captura ao vivo. O arquivo
+  e aberto so neste computador, sem enviar nada para fora. Arquivo
+  invalido ou sem tracado decodificado mostra o motivo na tela.
+
+NOVIDADE DA v0.3.9 (reconexao em 5 s + gravar exame + cadastro)
+- Reconexao automatica com derivacao solta agora e a cada 5 segundos
+  (antes 20 s), para testar no aparelho. Se a derivacao ja voltou a
+  ler e o programa esta so conferindo o sinal, ele nao interrompe a
+  recuperacao com um novo reset.
+- Gravar exame corrigido e com confirmacao clara perto do botao:
+  mostra o nome do arquivo gravado, a pasta e um link para baixar;
+  o arquivo tambem baixa pelo navegador. Se der erro, mostra o
+  motivo. O tracado dos ultimos segundos nao e mais apagado nas
+  reconexoes, entao gravar logo apos um reset funciona (se a janela
+  cruzar a reconexao, o exame avisa a descontinuidade).
+- Cadastro do paciente na tela, perto do botao Gravar: nome, data de
+  nascimento, sexo e nota do exame (medicacao/informacoes). Vai para
+  o exame gravado e o nome do arquivo inclui o nome do paciente. Se
+  o nome estiver vazio, o programa pergunta antes de gravar. Os
+  campos limpam apos gravar com sucesso; se falhar, ficam preenchidos.
+
+NOVIDADE DA v0.3.8 (botao Fechar programa + pausa de descarga menor)
+- Botao vermelho "Fechar programa" bem visivel no topo da tela: pede
+  confirmacao simples, para a leitura, libera o aparelho e encerra o
+  programa de verdade, mostrando "Programa fechado. Pode fechar esta
+  aba." Se estiver gravando um exame, ele avisa antes de fechar.
+  Motivo: sem janela preta de console, se o fechamento automatico ao
+  fechar a aba falhar (ou outra aba ficar aberta), nao havia como
+  fechar na mao e o programa ficava rodando escondido.
+- Fechar a aba continua encerrando em poucos segundos (aviso de
+  fechamento reforcado), sem matar ao recarregar a pagina (F5). O log
+  de diagnostico registra o motivo de cada encerramento (botao, aba
+  fechada, sem sinal da tela) e quando uma segunda abertura reaproveita
+  o programa que ja estava aberto.
+- Pausa de descarga menor na reconexao, escalonada: a primeira
+  tentativa com derivacao solta espera 2 s de porta fechada (antes
+  eram sempre 4 s); se continuar saturado/solto, as seguintes sobem
+  para 4 s e depois 6 s, mantendo 6 s, para nao perder a recuperacao
+  que os 4 s ja provaram. A contagem na tela e o log de diagnostico
+  mostram a pausa usada em cada tentativa. Ao recuperar, a proxima
+  ocorrencia volta a comecar em 2 s.
+
+NOVIDADE DA v0.3.7 (abre lendo sozinho, fecha por completo)
+- Ao abrir, ja comeca a ler o Dynamis na porta salva, sem clique. Se a
+  porta nao abrir ou o aparelho nao responder, mostra o erro na tela e
+  tenta de novo sozinho a cada 15 segundos. Parar cancela as
+  tentativas; Iniciar/Reconectar continuam funcionando.
+- Sem janela preta de console no fundo. Fechar a tela encerra o
+  programa por completo e libera a porta do aparelho (recarregar a
+  pagina com F5 nao encerra; gravacao em andamento termina antes).
+- Abrir de novo com o programa ja aberto so mostra a tela existente,
+  sem segunda copia brigando pelo aparelho.
+
+CORRECAO DA v0.3.7 (status solto nao limpava ao voltar a ler)
+- No teste da v0.3.6 a trava manteve o "solto" corretamente, mas nao
+  saiu dele quando a derivacao foi reconectada e voltou a ler: a
+  sessao pos-reconexao comecava saturada por alguns segundos e isso
+  fazia o programa exigir outra reconexao, ate disparar uma
+  desnecessaria com tudo normal.
+- Agora, com flags normais, nenhum canal saturado e sinal plausivel
+  estavel por alguns segundos na derivacao que estava solta, o status
+  limpa na mesma sessao e a contagem automatica e cancelada. Com o
+  cabo ainda fora o sinal nao e plausivel, entao continua solto e
+  tentando a cada 5 s, como antes.
+
+NOVIDADE DA v0.3.6 (trava de estado solto + diagnostico)
+- O status "solto" agora e uma trava: uma vez detectada a derivacao
+  solta, ela continua marcada (com o nome, ex.: V5) atraves das
+  reconexoes automaticas, mesmo que saturacao e flags sumam depois do
+  reset com o cabo ainda solto (era a inversao de status da v0.3.5).
+- A trava so limpa depois de uma reconexao seguida de sinal plausivel
+  e estavel por alguns segundos na derivacao que estava solta. Se o
+  cabo continuar fora, o programa continua tentando a cada 5 s; ao
+  reconectar o cabo, o ciclo seguinte recupera e limpa sozinho.
+- Botao "Baixar diagnostico": baixa um log (1 linha por segundo com
+  flags, saturacao, estado da trava e reconexoes, sem dado de
+  paciente; tambem fica em ecg-desktop-diagnostico.log ao lado do
+  programa). Se o status ainda inverter, envie esse arquivo.
+
+NOVIDADE DA v0.3.5 (status solto pelas flags do aparelho)
+- A deteccao de eletrodo solto agora usa tambem as flags que o aparelho
+  manda em cada pacote, nao so a saturacao do canal. Antes, apos a
+  reconexao automatica com o cabo ainda solto, o canal dessaturava e o
+  status saia de "solto" mesmo com o cabo solto (status invertido).
+- Agora o status continua "solto" (e a reconexao automatica continua
+  tentando a cada 5 s) enquanto as flags estiverem anormais, mesmo sem
+  canal saturado; nesse caso a tela mostra "eletrodo solto/saturado
+  (flags do aparelho)", sem apontar uma derivacao especifica.
+- So considera recuperado com flags normais e nenhum canal saturado
+  por alguns segundos estaveis.
+
+NOVIDADE DA v0.3.4 (reconexao automatica com derivacao solta)
+- Se alguma derivacao ficar marcada "solto", o programa executa o
+  "Reconectar aparelho" sozinho a cada 5 segundos (a tela mostra a
+  contagem regressiva e o numero da tentativa), ate a derivacao voltar
+  a ler. Assim, ao reconectar o eletrodo, a leitura volta sem clique.
+- Da para desligar na caixa "Reconexao automatica" da tela ao vivo.
+  Clicar em Parar cancela; o botao manual continua funcionando.
+
+CORRECOES DA v0.3.3 (derivacao reconectada nao voltava a ler)
+- Se uma derivacao soltar e, ao reconectar, continuar marcada "solto",
+  clique em "Reconectar aparelho": o programa fecha a porta, espera
+  alguns segundos com ela fechada (o aparelho descarrega e sai da
+  saturacao, igual a fechar e reabrir o programa) e reabre sozinho.
+- Parar e iniciar de novo tambem respeita essa pausa com a porta
+  fechada; a linha de status mostra a contagem.
+
+CORRECOES DA v0.3.2 (derivacao solta congelava a tela inteira)
+- Desconectar uma derivacao (ex.: V5) nao congela mais as outras: o
+  aparelho continua transmitindo e muda as flags do pacote; o programa
+  agora aceita esses pacotes normalmente.
+- A derivacao solta/saturada aparece com rotulo vermelho "solto" na tela
+  e aviso na linha de status, enquanto as outras seguem ao vivo. Se
+  gravar exame com derivacao saturada, o pacote .ecgpack registra o aviso.
+
+CORRECOES DA v0.3.1 (lentidao relatada no teste com simulador)
+- Iniciar responde na hora ("Conectando...") e o handshake nao espera mais
+  timeout cheio com a resposta do aparelho ja recebida.
+- Tela ao vivo sem atraso acumulado: se o computador atrasar, a tela pula
+  para o trecho mais recente (meta: menos de 0,5 s entre mexer no
+  simulador e ver na tela). Queda de derivacao aparece na hora.
+- Parar nao trava mais, e iniciar de novo funciona sem fechar o programa.
+- Dica: no Gerenciador de Dispositivos, nas propriedades da porta COM do
+  Dynamis (Avancado), o "Latency Timer" do FTDI em 1 ou 2 ms deixa a tela
+  mais responsiva que o padrao de 16 ms.
+
+LIMITES DESTA VERSAO
+- Captura direta validada com simulador de paciente, comparada com a tela
+  do programa original. A escala em mV ainda nao foi calibrada: os valores
+  sao contagens do aparelho. Calibrar e validar ganho/velocidade/filtros
+  antes de usar para laudo.
+- O cadastro do paciente do exame gravado e o que for preenchido na
+  tela ao gravar (nada inventado); a escala segue sem calibracao.
+- Micromed v6 ainda sem captura direta: usar o modo assistido.
+- Enviar para a plataforma web e baixar o laudo em PDF e a proxima etapa:
+  falta o endereco do site, o fluxo de envio/download e a autorizacao.
+
+Confira sempre o tracado contra o programa original antes de enviar para
+laudo. O laudo e responsabilidade do medico.
