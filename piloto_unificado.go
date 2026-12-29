@@ -145,10 +145,13 @@ func pilotoUnifiedListen(port int) (net.Listener, string, error) {
 
 // decide aparelho real x simulador de apresentacao: comeca a
 // deteccao automatica e espera o desfecho. Aparelho rodando (ou
-// calibrando/assentando) = real. "Nenhum aparelho" = simulador,
-// marcado como teste. Outro erro (ex.: programa do fabricante
-// aberto) continua real, com as novas tentativas automaticas,
-// para nao mascarar aparelho presente com traçado sintetico.
+// calibrando/assentando) = real. Simulador, marcado como teste,
+// SO quando nada esta conectado ("nenhum aparelho encontrado
+// para detectar": nenhuma candidata FTDI/USB). Aparelho presente
+// mas sem responder ("nenhum aparelho identificado", ex.:
+// programa do fabricante aberto segurando) continua real, com as
+// novas tentativas automaticas, para nao mascarar aparelho
+// presente com tracado sintetico escondido.
 func pilotoDecideSimulated(ctx context.Context, force bool, status func() map[string]any, wait time.Duration) bool {
 	if force {
 		return true
@@ -161,7 +164,7 @@ func pilotoDecideSimulated(ctx context.Context, force bool, status func() map[st
 			return false
 		case dynStateError:
 			msg, _ := st["message"].(string)
-			return strings.HasPrefix(msg, "nenhum aparelho")
+			return strings.HasPrefix(msg, "nenhum aparelho encontrado para detectar")
 		}
 		if time.Now().After(deadline) {
 			return false // conectando/calibrando: aparelho presente

@@ -132,6 +132,20 @@
        (Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2), sem precisar
        instalar o programa do fabricante. Baixe o pacote do sistema daquele
        computador. Os downloads saem deste próprio programa, sem internet.</p>
+    <div class="support-box" style="margin-bottom:14px">
+      <h3>Demonstração com aparelho e simulador</h3>
+      <p class="mut">Antes de apresentar, confira se o aparelho está visto
+         neste computador. Feche o programa do fabricante (WinCardio ou
+         Dynamis), conecte o aparelho no USB e ligue os cabos no simulador
+         de paciente SKX-2000C na forma 1, visor <strong>1 060</strong>
+         (ECG normal, 60 bpm). O roteiro completo, na ordem exata, vai no
+         arquivo abaixo e também dentro do pacote do programa.</p>
+      <div class="row" style="align-items:center">
+        <button onclick="conferirAparelho()">Conferir aparelho agora</button>
+        <a class="download" href="/suporte/apresentacao.txt" download>Baixar roteiro da demonstração</a>
+      </div>
+      <div id="conferencia" style="margin-top:12px"></div>
+    </div>
     <div class="support-grid">
       <div class="support-box">
         <h3>Drivers para Windows</h3>
@@ -255,6 +269,25 @@ function show(id){
   document.getElementById("userbox").classList.toggle("hidden",
     id==="view-login"||id==="view-support");
   if(id!=="view-client") document.getElementById("deviceNotice").classList.add("hidden");
+}
+/* conferencia pre-demonstracao no Suporte, sem logar: aparelho
+   visto ou nao, programa do fabricante segurando, permissao no
+   Linux, e o que fazer em cada caso */
+async function conferirAparelho(){
+  const box=document.getElementById("conferencia");
+  box.innerHTML='<p class="mut">Conferindo o aparelho conectado…</p>';
+  try{
+    const d=await api("/api/conferencia");
+    const cor={ok:"#86efac",aguardando:"#fcd34d",aviso:"#fcd34d",erro:"#fda4af"};
+    box.innerHTML=(d.itens||[]).map(i=>
+      '<div style="border-top:1px solid var(--line);padding:10px 0">'+
+      '<strong style="color:'+(cor[i.estado]||"#e2e8f0")+'">'+esc(i.titulo)+"</strong>"+
+      '<div class="mut">'+esc(i.detalhe)+"</div>"+
+      (i.acao?'<div class="mut"><strong>O que fazer:</strong> '+esc(i.acao)+"</div>":"")+
+      "</div>").join("");
+  }catch(e){
+    box.innerHTML='<p class="err">Não consegui conferir agora: '+esc(e.message)+"</p>";
+  }
 }
 function msg(id,text,ok){
   const el=document.getElementById(id);

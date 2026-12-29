@@ -18,6 +18,15 @@ PARA APRESENTAR (3 passos)
 
 COM APARELHO DE VERDADE
 -----------------------
+Para apresentar com aparelho real ligado no simulador de
+paciente SKX-2000C, siga o roteiro "APRESENTACAO.txt" que veio
+neste pacote (tambem baixavel no botao Suporte, com a
+conferencia "Conferir aparelho agora" antes de logar).
+Resumo: feche o programa do fabricante, conecte o aparelho e o
+simulador na forma 1, visor "1 060" (ECG normal, 60 bpm), abra
+o programa, logue como cliente e espere "Aparelho pronto para
+o exame" antes de cadastrar e gravar.
+
 Conecte o aparelho no USB deste computador (Dynamis, WinCardio v5,
 WinCardio v6 ou WinCardio Rev 2), feche o programa do fabricante se
 estiver aberto e de dois cliques no ECGPiloto.exe. Ele detecta o

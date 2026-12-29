@@ -257,6 +257,11 @@ func (s *pilotoServer) handler() http.Handler {
 		s.handleSuporteDownload("Drivers-ECG-Windows.zip", suportePacoteWindows()))
 	mux.HandleFunc("/suporte/drivers-linux.zip",
 		s.handleSuporteDownload("Drivers-ECG-Linux.zip", suportePacoteLinux()))
+	// demonstracao com aparelho real + simulador SKX-2000C:
+	// roteiro baixavel e conferencia pre-demonstracao, sem login
+	// (so presenca/estado do aparelho, sem dado de paciente)
+	mux.HandleFunc("/suporte/apresentacao.txt", s.handleApresentacao)
+	mux.HandleFunc("/api/conferencia", s.handleConferencia)
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/logout", s.requireRole("", s.handleLogout))
 	mux.HandleFunc("/api/eu", s.requireRole("", s.handleMe))

@@ -74,7 +74,6 @@ func dynSignatureValid(resp []byte) bool {
 		resp[7] == 0x0F && resp[8] == 0x20 && resp[12] == 0x21 && resp[17] == 0x22
 }
 
-
 // aparelho presente mas sem permissao de acesso (Linux sem a regra
 // udev instalada): nao e "nenhum aparelho" e nao pode cair no
 // simulador de apresentacao; a pagina mostra a instrucao
@@ -301,9 +300,13 @@ func autoStartSession(gen int64) {
 	}
 
 	cands, err := listFTDIPortsFunc()
-	if err != nil || (len(cands) == 0 && len(v6PresentPaths()) == 0 && len(rev2PresentPaths()) == 0) {
-		// sem deteccao pelo registro (fora do Windows) e sem v6 no
-		// USB: sonda as portas salvas dos aparelhos FTDI
+	if err != nil {
+		// enumeracao indisponivel (fora de Windows/Linux): sonda as
+		// portas salvas dos aparelhos FTDI. Enumeracao funcionando
+		// e vazia significa nenhum aparelho conectado de verdade:
+		// porta salva antiga nao pode fingir aparelho presente
+		// (senao o piloto nunca entra no simulador de apresentacao
+		// nem diz "nenhum aparelho" na conferencia).
 		cands = nil
 		seenPort := map[string]bool{}
 		for _, port := range []string{dynSavedPort(), wcSavedPort()} {
