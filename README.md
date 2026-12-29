@@ -1,5 +1,34 @@
 # ECG Desktop — WinCardio / Dynamis
 
+Programa de computador que captura ECG direto de quatro
+aparelhos (Dynamis, WinCardio v5, Micromed v6 e Rev 2), sem o
+programa do fabricante: tela ao vivo das 12 derivações, gravar
+registro de 10 s, salvar em `.ecgpack`, imprimir em PDF e
+enviar para uma API configurada. Também inclui um serviço
+local que liga um site ao aparelho.
+
+## Comece por aqui
+
+Guia de leitura para quem está chegando, em capítulos curtos:
+**[docs/README.md](docs/README.md)**
+
+1. [Começando](docs/01-comecando.md) — compilar e testar
+2. [Arquitetura](docs/02-arquitetura.md) — onde fica cada parte
+3. [Aparelhos e protocolos](docs/03-aparelhos-e-protocolos.md)
+4. [Fluxo do exame, API e piloto](docs/04-fluxo-exame-api-piloto.md)
+5. [Segurança e validação](docs/05-seguranca-e-validacao.md)
+
+```bash
+go test ./...   # suíte completa
+go vet ./...
+GOOS=windows GOARCH=amd64 go build -mod=vendor -ldflags "-H=windowsgui" -o ECGDesktop.exe .
+```
+
+Abaixo fica o histórico detalhado de cada versão, do mais
+recente para o mais antigo.
+
+---
+
 Protótipo v0.9.7 do programa de computador de captura de ECG (24–28/12/2026).
 
 ## Ajuste da v0.9.7: recuperação do Dynamis sem fechar a porta

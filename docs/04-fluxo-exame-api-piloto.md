@@ -1,0 +1,41 @@
+# 4. Fluxo do exame, API e piloto
+
+## Fluxo no programa
+
+1. Abrir: detecta o aparelho sozinho, calibra e assenta com
+   aviso central e contagem regressiva.
+2. **Novo Exame**: cadastra o paciente (nome, CPF opcional,
+   nascimento, sexo, nota). Se a leitura estiver parada, ele
+   também inicia a leitura.
+3. **Gravar registro (10 s)**: pode gravar vários registros.
+4. **Salvar exame**: folha estilo WinCardio (grade rosa 3×4,
+   25 mm/s, 10 mm/mV); salva **só o registro escolhido** no
+   seletor, como `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`.
+5. Imprimir gera PDF de uma folha A4 paisagem.
+
+## Formato `.ecgpack`
+
+ZIP com extensão própria: `manifest.json` (metadados),
+sinal bruto original intacto e traçado decodificado das
+12 derivações. Não é só metadados.
+
+## API do site (`api_envio.go`)
+
+Dentro de **Configuração → API do site**: endereço, chave,
+testar conexão e enviar automaticamente ao salvar. Sem
+endereço configurado, nada é enviado — nenhum endereço é
+inventado no código. Falha de rede: exame fica guardado e
+reenvia sozinho. A chave nunca aparece inteira nem vai para
+log.
+
+## Piloto web / serviço local (`piloto*.go`)
+
+Serviço sempre ligado em segundo plano (ícone perto do
+relógio, só "Abrir o site" e "Reiniciar conexão", sem função
+desligar). O cliente loga no site e a página conversa com o
+serviço local em `127.0.0.1` (ponte em `piloto_ponte.go`),
+que detecta, calibra e captura do aparelho. Sem aparelho, o
+exame fica travado — sem traçado sintético.
+
+Contrato completo da integração: `INTEGRACAO-PLATAFORMA.txt`.
+Roteiro de demonstração: `APRESENTACAO.txt`.

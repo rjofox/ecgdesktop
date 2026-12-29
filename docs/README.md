@@ -1,0 +1,18 @@
+# Guia de leitura do projeto
+
+Este guia é para quem está chegando agora. Leia na ordem; cada
+capítulo é curto e aponta para os arquivos certos do código.
+
+1. [Começando](01-comecando.md) — o que o programa faz, como
+   compilar e como rodar os testes.
+2. [Arquitetura](02-arquitetura.md) — as peças do sistema e onde
+   fica cada parte no código.
+3. [Aparelhos e protocolos](03-aparelhos-e-protocolos.md) — os
+   quatro aparelhos suportados e como conversamos com cada um.
+4. [Fluxo do exame, API e piloto](04-fluxo-exame-api-piloto.md) —
+   do cadastro do paciente ao envio, e o serviço local do site.
+5. [Segurança e validação](05-seguranca-e-validacao.md) — o que
+   nunca fazer e o que falta validar antes de uso real.
+
+O histórico detalhado de cada versão continua no
+[README principal](../README.md), depois do guia rápido.
