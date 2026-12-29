@@ -10,7 +10,9 @@
 3. **Gravar registro (10 s)**: pode gravar vários registros.
 4. **Salvar exame**: folha estilo WinCardio (grade rosa 3×4,
    25 mm/s, 10 mm/mV); salva **só o registro escolhido** no
-   seletor, como `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`.
+   seletor, como `NomeDoPaciente_N_AAAA-MM-DD` no formato
+   escolhido em **Configuração → Formato do exame**:
+   `.ecgpack` (padrão), `.WXML` ou os dois (mesmo numeral).
 5. Imprimir gera PDF de uma folha A4 paisagem.
 
 ## Diagnóstico (`diagnostico.go`)
@@ -23,6 +25,15 @@ Downloads com resumo, estado no início/fim e linhas de 1 em 1 s +
 eventos (etapas da recuperação do Dynamis, flags, saturação,
 plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
 senha, chave/token ou serial.
+
+## Formato `.WXML` (`wxml.go`)
+
+Estrutura do exportado WinCardio 1.4: 600 Hz, 200 contagens/mV,
+ganho 10, 25 mm/s, 12 canais DI–V6. Converte taxa/escala de
+cada aparelho sem truncar os 10 s; Dynamis sem calibração em
+mV vai em contagens, com aviso em `Observacoes`. O atributo
+`Security` do original não é gerado (algoritmo desconhecido):
+abertura no WinCardio original ainda a testar.
 
 ## Formato `.ecgpack`
 

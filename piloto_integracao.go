@@ -7,7 +7,7 @@ package main
 // Sem endereco inventado: o envio automatico so acontece se quem
 // instala configurar ECG_PILOTO_ENVIO_URL (e, se precisar,
 // ECG_PILOTO_ENVIO_TOKEN). Contrato em INTEGRACAO-PLATAFORMA.txt.
-// Sem configuracao, o exame fica guardado, baixavel em .ecgpack,
+// Sem configuracao, o exame fica guardado, baixavel no formato escolhido,
 // com status "aguardando laudo na plataforma".
 
 import (
@@ -37,13 +37,13 @@ func pilotoEnvioConfig() (url, token string) {
 func (s *pilotoServer) enviarExamePlataforma(examID string) {
 	s.mu.Lock()
 	exam := s.exams[examID]
-	if exam == nil || exam.Ecgpack == "" {
+	if exam == nil || (exam.Ecgpack == "" && exam.Wxml == "") {
 		s.mu.Unlock()
 		return
 	}
 	if s.envioURL == "" {
 		exam.EnvioStatus = pilotoEnvioAguardandoIntegracao
-		exam.EnvioDetalhe = "Envio automatico ainda nao configurado: exame guardado e baixavel em .ecgpack."
+		exam.EnvioDetalhe = "Envio automatico ainda nao configurado: exame guardado e baixavel no formato escolhido."
 		s.saveExamsLocked()
 		s.mu.Unlock()
 		return
@@ -76,13 +76,17 @@ func (s *pilotoServer) enviarExamePlataforma(examID string) {
 }
 
 func (s *pilotoServer) postExamePlataforma(exam *pilotoExam) error {
-	data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(exam.Ecgpack)))
+	arquivo, formato := exam.Ecgpack, "ecgpack"
+	if arquivo == "" {
+		arquivo, formato = exam.Wxml, "wxml"
+	}
+	data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(arquivo)))
 	if err != nil {
 		return fmt.Errorf("arquivo do exame nao encontrado")
 	}
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
-	parte, err := mw.CreateFormFile("arquivo", filepath.Base(exam.Ecgpack))
+	parte, err := mw.CreateFormFile("arquivo", filepath.Base(arquivo))
 	if err != nil {
 		return err
 	}
@@ -99,6 +103,7 @@ func (s *pilotoServer) postExamePlataforma(exam *pilotoExam) error {
 		"nota":                exam.Patient.Note,
 		"criado_em":           exam.CreatedAt,
 		"simulado":            strconv.FormatBool(exam.Simulated),
+		"formato":             formato,
 	}
 	for nome, valor := range campos {
 		if err := mw.WriteField(nome, valor); err != nil {

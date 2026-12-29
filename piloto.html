@@ -381,8 +381,7 @@ sudo udevadm control --reload-rules</code>
       <table><thead><tr><th>Paciente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
       <tbody id="client-exams"></tbody></table>
       <p class="mut">A fila e a conclusão do laudo ficam na plataforma da
-         empresa. Aqui o exame fica aguardando laudo na plataforma, com o
-         arquivo .ecgpack para baixar.</p>
+         empresa. Aqui o exame fica aguardando laudo na plataforma, com o arquivo do exame para baixar, no formato escolhido em Configuração → Formato do exame.</p>
     </div>
     <div class="card hidden" id="exam-detail">
       <h2 style="margin-top:0" id="exam-patient"></h2>
@@ -401,6 +400,7 @@ sudo udevadm control --reload-rules</code>
        As seções ficam nas abas abaixo, fora da tela principal.</p>
     <div class="config-tabs" role="tablist" aria-label="Seções da configuração">
       <button class="config-tab active" id="tab-aparelho" role="tab" onclick="showConfigTab('aparelho')">Aparelho</button>
+      <button class="config-tab" id="tab-formato" role="tab" onclick="showConfigTab('formato')">Formato do exame</button>
       <button class="config-tab" id="tab-api" role="tab" onclick="showConfigTab('api')">API do site</button>
       <button class="config-tab" id="tab-avancadas" role="tab" onclick="showConfigTab('avancadas')">Opções avançadas</button>
       <button class="config-tab" id="tab-diagnostico" role="tab" onclick="showConfigTab('diagnostico')"><span id="diagOpen">Diagnóstico</span></button>
@@ -417,11 +417,24 @@ sudo udevadm control --reload-rules</code>
       <div id="conferencia-config" style="margin-top:8px"></div>
     </div>
 
+    <div class="config-pane hidden" id="pane-formato">
+      <h3 style="margin-top:0">Formato do exame salvo</h3>
+      <label>Salvar o exame em
+        <select id="cfg_exam_format" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px;margin-top:4px">
+          <option value="ecgpack">Só .ecgpack (formato do ECG Desktop, padrão)</option>
+          <option value="wxml">Só .WXML (padrão WinCardio)</option>
+          <option value="ambos">Os dois: .ecgpack + .WXML</option>
+        </select>
+      </label>
+      <p class="mut">Clique em <strong>Salvar configurações</strong> no rodapé para a escolha ficar salva no programa local. Vale para os próximos exames gravados; o exame gravado aparece na lista com o download no formato escolhido.</p>
+      <p class="mut">O <strong>.WXML</strong> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada e isso fica avisado dentro do arquivo. A assinatura (Security) do WXML original ainda não sabemos gerar: abrir no WinCardio original ainda precisa ser testado.</p>
+    </div>
+
     <div class="config-pane hidden" id="pane-api">
       <h3 style="margin-top:0">API do site — enviar exame automaticamente</h3>
       <p class="mut" id="api-envio-status">Conferindo a integração com o site da empresa…</p>
       <p class="mut">Ao gravar, o exame fica <strong>aguardando laudo na
-         plataforma</strong> da empresa, com o arquivo .ecgpack para baixar na
+         plataforma</strong> da empresa, com o arquivo do exame para baixar na
          lista de exames enviados. O envio automático só acontece quando quem
          instala configura o endereço da API no programa local
          (INTEGRACAO-PLATAFORMA.txt, dentro do pacote) — nenhum endereço é
@@ -614,7 +627,8 @@ function renderClientExams(){
     (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
     (gravado
       ? '<button class="sec" onclick="openExam(\''+e.id+'\')">Ver exame</button> '+
-        '<a href="/api/cliente/exames/'+e.id+'/exame.ecgpack">Baixar exame (.ecgpack)</a>'+
+        (e.has_ecgpack!==false?'<a href="/api/cliente/exames/'+e.id+'/exame.ecgpack">Baixar exame (.ecgpack)</a> ':"")+
+        (e.has_wxml?'<a href="/api/cliente/exames/'+e.id+'/exame.wxml">Baixar exame (.WXML)</a>':"")+
         (e.envio_status==="falha_envio"
           ? ' <button class="sec" onclick="reenviarExame(\''+e.id+'\')">Reenviar para a plataforma</button>'
           : "")
@@ -690,7 +704,7 @@ async function salvarFiltros(){
 let diagTimer=null, configTab="aparelho";
 function showConfigTab(name){
   configTab=name;
-  for(const t of ["aparelho","api","avancadas","diagnostico"]){
+  for(const t of ["aparelho","formato","api","avancadas","diagnostico"]){
     document.getElementById("pane-"+t).classList.toggle("hidden",t!==name);
     document.getElementById("tab-"+t).classList.toggle("active",t===name);
     document.getElementById("tab-"+t).setAttribute("aria-selected",t===name?"true":"false");
@@ -707,6 +721,8 @@ function openConfig(tab){
     document.getElementById("filter_60hz").checked;
   document.getElementById("cfg_filter_muscular").checked=
     document.getElementById("filter_muscular").checked;
+  try{const f=localStorage.getItem("ecg-formato-exame");if(f)document.getElementById("cfg_exam_format").value=f;}catch(e){}
+  api("/api/cliente/formato").then(d=>{if(d&&d.exam_format)document.getElementById("cfg_exam_format").value=d.exam_format;}).catch(()=>{});
   if(!tab){try{tab=localStorage.getItem("ecg-config-aba")||configTab;}catch(e){tab=configTab;}}
   showConfigTab(tab);
 }
@@ -720,7 +736,12 @@ async function salvarConfiguracoes(){
   const st=document.getElementById("configSaveStatus");
   st.textContent="Salvando…";
   try{ localStorage.setItem("ecg-config-aba",configTab); }catch(e){}
-  const ok=await salvarFiltros();
+  const formato=document.getElementById("cfg_exam_format").value;
+  try{ localStorage.setItem("ecg-formato-exame",formato); }catch(e){}
+  let formatoOk=true;
+  try{ await api("/api/cliente/formato",{method:"POST",body:{exam_format:formato}}); }
+  catch(e){ formatoOk=false; }
+  const ok=(await salvarFiltros())&&formatoOk;
   st.textContent=ok?"✔ Configurações salvas."
     :"Configurações salvas neste navegador; o programa local não respondeu agora.";
 }

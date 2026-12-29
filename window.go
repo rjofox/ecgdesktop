@@ -93,7 +93,7 @@ var (
 // nome simples de .ecgpack dentro da pasta de exames, ou ""
 func savedExamPath(name string) string {
 	name = filepath.Base(strings.TrimSpace(name))
-	if name == "" || name == "." || !strings.HasSuffix(strings.ToLower(name), ".ecgpack") {
+	if name == "" || name == "." || !(strings.HasSuffix(strings.ToLower(name), ".ecgpack") || strings.HasSuffix(strings.ToLower(name), ".wxml")) {
 		return ""
 	}
 	return filepath.Join(cfg.OutputFolder, name)

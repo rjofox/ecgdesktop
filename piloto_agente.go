@@ -243,6 +243,9 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 		if cmd.Type == "filtros" {
 			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)
 		}
+		if cmd.Type == "formato" {
+			applyExamFormat(cmd.ExamFormat)
+		}
 	}
 }
 
@@ -327,18 +330,34 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		fail("nao consegui montar o arquivo do exame: " + err.Error())
 		return
 	}
-	pkgPath, _ := resp["package_path"].(string)
-	data, err := os.ReadFile(pkgPath)
-	if err != nil {
-		fail("nao consegui ler o arquivo do exame gerado.")
-		return
-	}
-	// copia local fica na pasta de exames; o servidor recebe o mesmo arquivo
+	// copia local fica na pasta de exames; o servidor recebe os
+	// arquivos do formato escolhido (.ecgpack e/ou .WXML)
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	_ = mw.WriteField("exam_id", cmd.ExamID)
-	fw, _ := mw.CreateFormFile("file", filepath.Base(pkgPath))
-	_, _ = fw.Write(data)
+	_ = mw.WriteField("exam_format", normalizeExamFormat(cfg.ExamFormat))
+	totalBytes := 0
+	files, _ := resp["files"].([]map[string]any)
+	if len(files) == 0 {
+		if pkgPath, _ := resp["package_path"].(string); pkgPath != "" {
+			files = []map[string]any{{"format": examFormatEcgpack, "path": pkgPath}}
+		}
+	}
+	for _, f := range files {
+		path, _ := f["path"].(string)
+		data, err := os.ReadFile(path)
+		if err != nil {
+			fail("nao consegui ler o arquivo do exame gerado.")
+			return
+		}
+		field := "file"
+		if f["format"] == examFormatWXML {
+			field = "wxml"
+		}
+		fw, _ := mw.CreateFormFile(field, filepath.Base(path))
+		_, _ = fw.Write(data)
+		totalBytes += len(data)
+	}
 	_ = mw.Close()
 	req, err := http.NewRequest(http.MethodPost, a.opts.ServerURL+"/api/agente/exame", &body)
 	if err != nil {
@@ -362,7 +381,7 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		fail("servidor recusou o exame: " + e.Error)
 		return
 	}
-	a.logf("Agente: exame gravado e enviado (%d KB).", len(data)/1024)
+	a.logf("Agente: exame gravado e enviado (%d KB, formato %s).", totalBytes/1024, normalizeExamFormat(cfg.ExamFormat))
 }
 
 // ---------- simulador interno de teste ----------

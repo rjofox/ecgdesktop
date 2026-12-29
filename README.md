@@ -3,7 +3,7 @@
 Programa de computador que captura ECG direto de quatro
 aparelhos (Dynamis, WinCardio v5, Micromed v6 e Rev 2), sem o
 programa do fabricante: tela ao vivo das 12 derivações, gravar
-registro de 10 s, salvar em `.ecgpack`, imprimir em PDF e
+registro de 10 s, salvar em `.ecgpack`, `.WXML` ou os dois, imprimir em PDF e
 enviar para uma API configurada. Também inclui um serviço
 local que liga um site ao aparelho.
 
@@ -29,7 +29,28 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.2 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.3 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Novidade da v0.10.3: salvar em `.WXML` (padrão WinCardio)
+
+**Configuração → Formato do exame** (executável e web): só
+`.ecgpack` (padrão), só `.WXML` ou os dois, persistido com
+**Salvar configurações** (`exam_format` na configuração local;
+na web, comando ao agente). Mesmo nome/numeral, só muda a
+extensão. O gerador (`wxml.go`) segue a estrutura do WXML
+exportado versão 1.4 conferida contra arquivo real: 600 Hz,
+`Sensibilidade="200/1mV"`, ganho 10, 25 mm/s, 12 canais
+DI–V6, amostras separadas por `;`. Taxa e escala são
+convertidas por aparelho (v5 300 Hz, v6 600 Hz, Rev 2
+384→200 contagens/mV, Dynamis 1200 Hz) sem truncar os 10 s.
+Dynamis sem calibração em mV: contagens do aparelho, com aviso
+em `Observacoes`. Limite honesto: o atributo `Security`
+(assinatura conferida pelo WinCardio) não é gerado — algoritmo
+desconhecido; abre no nosso leitor, abertura no WinCardio
+original ainda a testar. Web: download nos formatos gravados,
+folha a partir do `.WXML` quando não há `.ecgpack`; envio
+automático usa o `.ecgpack` se existir, senão o `.WXML`
+(campo `formato`).
 
 ## Ajuste da v0.10.2: versão web igual ao executável + Configuração
 
@@ -229,7 +250,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.2, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.3, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

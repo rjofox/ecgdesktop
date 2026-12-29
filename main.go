@@ -57,6 +57,9 @@ type Config struct {
 	// Salvar configuracoes da Configuracao em abas
 	LiveGain float64 `json:"live_gain,omitempty"`
 	OutputFolder      string `json:"output_folder"`
+	// formato do exame salvo: "ecgpack" (padrao), "wxml" ou
+	// "ambos"; escolha em Configuracao -> Formato do exame
+	ExamFormat string `json:"exam_format,omitempty"`
 	APIURL            string `json:"api_url,omitempty"`
 	APITokenProtected string `json:"api_token_protected,omitempty"`
 	APIAutoSend       bool   `json:"api_auto_send,omitempty"`
@@ -145,6 +148,7 @@ func loadConfig() {
 	if cfg.OutputFolder == "" {
 		cfg.OutputFolder = defaultOutput()
 	}
+	cfg.ExamFormat = normalizeExamFormat(cfg.ExamFormat)
 }
 
 func saveConfig() error {
@@ -389,6 +393,10 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 	if next.Device == "" {
 		next.Device = cfg.Device
 	}
+	if strings.TrimSpace(next.ExamFormat) == "" {
+		next.ExamFormat = cfg.ExamFormat
+	}
+	next.ExamFormat = normalizeExamFormat(next.ExamFormat)
 	next.APIURL = strings.TrimSpace(next.APIURL)
 	if next.APIURL != "" {
 		if err := validateAPIURL(next.APIURL); err != nil {
@@ -424,7 +432,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": "nao consegui salvar a configuracao: " + err.Error()})
 		return
 	}
-	diagEvent("configuracao salva (API automatica=%v, endereco configurado=%v, chave configurada=%v)", cfg.APIAutoSend, cfg.APIURL != "", cfg.APITokenProtected != "")
+	diagEvent("configuracao salva (formato do exame=%s, API automatica=%v, endereco configurado=%v, chave configurada=%v)", cfg.ExamFormat, cfg.APIAutoSend, cfg.APIURL != "", cfg.APITokenProtected != "")
 	writeJSON(w, 200, publicConfig())
 }
 
@@ -610,7 +618,8 @@ func handlePackages(w http.ResponseWriter, r *http.Request) {
 	}
 	pkgs := []pkg{}
 	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".ecgpack") {
+		if e.IsDir() || !(strings.HasSuffix(strings.ToLower(e.Name()), ".ecgpack") ||
+			strings.HasSuffix(strings.ToLower(e.Name()), ".wxml")) {
 			continue
 		}
 		info, _ := e.Info()
@@ -1000,10 +1009,17 @@ func tagValue(xml, tag string) string {
 
 func parseWXML(data []byte) (Patient, []Record, []string) {
 	xml := decodeText(data)
+	// Nome/DataNascimento/Sexo sao do Paciente (a Clinica tambem
+	// tem Nome, antes no arquivo)
+	patientXML := xml
+	if m := regexp.MustCompile(`(?s)<Paciente>(.*?)</Paciente>`).FindStringSubmatch(xml); m != nil {
+		patientXML = m[1]
+	}
 	patient := Patient{
-		Name:      tagValue(xml, "Nome"),
-		BirthDate: tagValue(xml, "DataNascimento"),
-		Sex:       tagValue(xml, "Sexo"),
+		Name:      tagValue(patientXML, "Nome"),
+		CPF:       tagValue(patientXML, "CPF"),
+		BirthDate: tagValue(patientXML, "DataNascimento"),
+		Sex:       tagValue(patientXML, "Sexo"),
 	}
 	rate := 600
 	if m := regexp.MustCompile(`TaxaAmostragem="(\d+)`).FindStringSubmatch(xml); m != nil {

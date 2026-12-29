@@ -1,11 +1,33 @@
-ECG Desktop v0.10.2 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.3 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
 Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
-mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+mostra as 12 derivacoes ao vivo e grava o exame no formato
+escolhido em Configuracao: .ecgpack (padrao), .WXML ou os dois.
+
+NOVIDADE DA v0.10.3: SALVAR EM .WXML (PADRAO WINCARDIO)
+Em Configuracao -> Formato do exame, escolha salvar so
+.ecgpack (padrao), so .WXML ou os dois, e clique em Salvar
+configuracoes: a escolha fica salva neste computador, no
+executavel e na web. O nome continua
+NomeDoPaciente_N_AAAA-MM-DD, so muda a extensao; com os dois,
+os arquivos saem com o mesmo numeral.
+O .WXML segue a estrutura exportada pelo WinCardio (versao 1.4,
+600 Hz, Sensibilidade 200/1mV, ganho 10, 25 mm/s, 12 canais
+DI..V6): a taxa e a escala de cada aparelho sao convertidas
+(v5 300 Hz, v6 600 Hz, Rev 2 384 contagens/mV, Dynamis
+1200 Hz) sem truncar os 10 s. No Dynamis a escala em mV ainda
+nao esta calibrada: valores em contagens do aparelho, com aviso
+dentro do arquivo (Observacoes).
+Limite honesto: o WXML original tem uma assinatura (Security)
+que o WinCardio confere e que ainda nao sabemos gerar. O
+arquivo abre no nosso leitor; abrir no WinCardio original ainda
+precisa ser testado. Na web, o exame gravado baixa no formato
+escolhido; no envio automatico (API/plataforma), vai o .ecgpack
+quando ele existe, senao o .WXML, com o campo formato.
 
 AJUSTE DA v0.10.2: VERSAO WEB IGUAL AO EXECUTAVEL + CONFIGURACAO
 A versao web/piloto ganhou: tracado rolando preenchendo a tela

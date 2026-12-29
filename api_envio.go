@@ -187,6 +187,12 @@ func postExamToAPI(apiURL, token, name string, data []byte) error {
 		return err
 	}
 	m := readManifestFromEcgpack(data)
+	formato := "ecgpack"
+	if strings.HasSuffix(strings.ToLower(name), ".wxml") {
+		formato = "wxml"
+		patient, _, _ := parseWXML(data)
+		m.Patient = patient
+	}
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 	part, err := mw.CreateFormFile("arquivo", filepath.Base(name))
@@ -199,7 +205,7 @@ func postExamToAPI(apiURL, token, name string, data []byte) error {
 	fields := map[string]string{
 		"exame_id":            filepath.Base(name),
 		"arquivo_nome":        filepath.Base(name),
-		"formato":             "ecgpack",
+		"formato":             formato,
 		"paciente_nome":       m.Patient.Name,
 		"paciente_cpf":        m.Patient.CPF,
 		"paciente_nascimento": m.Patient.BirthDate,

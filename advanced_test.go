@@ -46,7 +46,7 @@ func TestOpcoesAvancadasEscondeSecoesDaTelaPrincipal(t *testing.T) {
 	for _, secao := range []string{
 		"<h2>Exames recentes nas pastas configuradas</h2>",
 		"<h2>Resultado</h2>",
-		"<h2>Exames salvos (.ecgpack)</h2>",
+		"<h2>Exames salvos (.ecgpack e .WXML)</h2>",
 		`id="recent"`, `id="status"`, `id="preview"`, `id="packages"`,
 		`onclick="uploadManual()"`, // importar manual continua la dentro
 	} {

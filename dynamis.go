@@ -2342,7 +2342,7 @@ func handleDynamisRecord(w http.ResponseWriter, r *http.Request) {
 // arquivo simples .ecgpack dentro da pasta de exames (sem caminho).
 func handleDynamisRecordDownload(w http.ResponseWriter, r *http.Request) {
 	name := filepath.Base(r.URL.Query().Get("name"))
-	if name == "" || name == "." || !strings.HasSuffix(strings.ToLower(name), ".ecgpack") {
+	if name == "" || name == "." || !(strings.HasSuffix(strings.ToLower(name), ".ecgpack") || strings.HasSuffix(strings.ToLower(name), ".wxml")) {
 		writeJSON(w, 400, map[string]string{"error": "nome de arquivo invalido"})
 		return
 	}

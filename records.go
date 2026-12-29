@@ -607,10 +607,38 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 	if err := zw.Close(); err != nil {
 		return nil, fmt.Errorf("nao consegui montar o arquivo do exame: %s", err.Error())
 	}
-	pkgName, pkgPath, err := writeExamPackageFile(cfg.OutputFolder, patient.Name, now, buf.Bytes())
+	// formato escolhido em Configuracao -> Formato do exame
+	// (v0.10.3): .ecgpack padrao, .WXML ou os dois, mesmo numeral
+	format := normalizeExamFormat(cfg.ExamFormat)
+	filesToWrite := []examFileToWrite{}
+	if examFormatIncludesEcgpack(format) {
+		filesToWrite = append(filesToWrite, examFileToWrite{
+			Format: examFormatEcgpack, Ext: ".ecgpack", Data: buf.Bytes()})
+	}
+	if examFormatIncludesWXML(format) {
+		wxmlData, err := buildWXMLExam(patient, recs, now)
+		if err != nil {
+			return nil, fmt.Errorf("nao consegui montar o arquivo .WXML do exame: %s", err.Error())
+		}
+		filesToWrite = append(filesToWrite, examFileToWrite{
+			Format: examFormatWXML, Ext: ".WXML", Data: wxmlData})
+	}
+	written, err := writeExamFiles(cfg.OutputFolder, patient.Name, now, filesToWrite)
 	if err != nil {
 		return nil, fmt.Errorf("nao consegui salvar o exame na pasta %s: %s", cfg.OutputFolder, err.Error())
 	}
+	for i := range written {
+		written[i]["download_url"] = "/api/dynamis/record/download?name=" +
+			url.QueryEscape(written[i]["name"].(string))
+	}
+	// arquivo principal: .ecgpack quando existe, senao o .WXML
+	primary := written[0]
+	totalBytes := 0
+	for _, w := range written {
+		totalBytes += w["bytes"].(int)
+	}
+	pkgName := primary["name"].(string)
+	pkgPath := primary["path"].(string)
 
 	preview := []map[string]any{}
 	for i, p := range recs {
@@ -629,12 +657,21 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 	resp := map[string]any{
 		"package_path":  pkgPath,
 		"package_name":  pkgName,
-		"download_url":  "/api/dynamis/record/download?name=" + url.QueryEscape(pkgName),
+		"download_url":  primary["download_url"],
+		"exam_format":   format,
+		"files":         written,
 		"seconds":       totalSecs,
 		"records_saved": len(recs),
 		"manifest":      manifest,
 		"preview":       preview,
-		"package_bytes": buf.Len(),
+		"package_bytes": totalBytes,
+	}
+	for _, w := range written {
+		if w["format"] == examFormatWXML {
+			resp["wxml_name"] = w["name"]
+			resp["wxml_path"] = w["path"]
+			resp["wxml_download_url"] = w["download_url"]
+		}
 	}
 	if cfg.APIAutoSend && cfg.APIURL != "" {
 		entry := enqueueAPIExam(pkgName)
@@ -648,7 +685,7 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 }
 
 // POST /api/dynamis/records/save {"patient":{...},"record_id":N}
-// Salva UM .ecgpack so com o registro escolhido no seletor da
+// Salva o exame (formato da Configuracao) so com o registro escolhido no seletor da
 // janela de Salvar exame (v0.5.6). Apos salvar com sucesso, limpa
 // a lista inteira (os outros registros sao descartados); se
 // falhar, mantem tudo. selected_ids antigo so vale com 1 id.
@@ -725,7 +762,7 @@ func handleSaveExam(w http.ResponseWriter, r *http.Request) {
 	clearPending()
 	diagEvent("exame salvo com o registro %d escolhido, %d outro(s) descartado(s), %d KB na pasta de exames",
 		chosen.number, discarded, resp["package_bytes"].(int)/1024)
-	okMsg := fmt.Sprintf("Exame salvo com sucesso: Registro %d.", chosen.number)
+	okMsg := fmt.Sprintf("Exame salvo com sucesso: Registro %d em %s.", chosen.number, examFormatLabel(normalizeExamFormat(cfg.ExamFormat)))
 	if discarded > 0 {
 		okMsg += fmt.Sprintf(" Os outros %d registro(s) foram descartados.", discarded)
 	}

@@ -78,6 +78,8 @@ type pilotoExam struct {
 	AgentName  string  `json:"agent_name,omitempty"`
 	Simulated  bool    `json:"simulated,omitempty"`
 	Ecgpack    string  `json:"ecgpack_file,omitempty"`
+	Wxml       string  `json:"wxml_file,omitempty"`
+	Format     string  `json:"exam_format,omitempty"`
 	// envio para a plataforma da empresa (piloto_integracao.go)
 	EnvioStatus  string `json:"envio_status,omitempty"`
 	EnvioDetalhe string `json:"envio_detalhe,omitempty"`
@@ -99,6 +101,7 @@ type pilotoCommand struct {
 	Patient        Patient `json:"patient"`
 	Filter60Hz     *bool   `json:"filter_60hz,omitempty"`
 	FilterMuscular *bool   `json:"filter_muscular,omitempty"`
+	ExamFormat     string  `json:"exam_format,omitempty"`
 }
 
 type pilotoAgent struct {
@@ -316,6 +319,7 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/cliente/exames/", s.requireRole(pilotoRoleClient, s.handleClientExamAction))
 	mux.HandleFunc("/api/ao-vivo", s.requireRole(pilotoRoleClient, s.handleLive))
 	mux.HandleFunc("/api/cliente/filtros", s.requireRole(pilotoRoleClient, s.handleClientFilters))
+	mux.HandleFunc("/api/cliente/formato", s.requireRole(pilotoRoleClient, s.handleClientFormat))
 	// Diagnostico dentro de Configuracao na web: mesma captura do
 	// executavel, so para cliente logado; relatorio sanitizado
 	mux.HandleFunc("/api/cliente/diagnostico/status", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
@@ -364,6 +368,9 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/ponte/reiniciar-conexao", s.ponte(s.handlePilotoReiniciarConexao, true))
 	mux.HandleFunc("/api/ponte/filtros", s.ponte(func(w http.ResponseWriter, r *http.Request) {
 		s.handleClientFilters(w, r, s.ponteSessaoCliente())
+	}, true))
+	mux.HandleFunc("/api/ponte/formato", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		s.handleClientFormat(w, r, s.ponteSessaoCliente())
 	}, true))
 	return mux
 }
@@ -568,6 +575,8 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"envio_status": e.EnvioStatus, "envio_detalhe": e.EnvioDetalhe,
 		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
+		"exam_format": normalizeExamFormat(e.Format),
+		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "",
 	}
 }
 
@@ -711,17 +720,34 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		w.Header().Set("Content-Disposition", `attachment; filename="exame-ecg-`+exam.ID+`.ecgpack"`)
 		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 		_, _ = w.Write(data)
+	case "exame.wxml":
+		s.mu.Lock()
+		file := exam.Wxml
+		s.mu.Unlock()
+		if file == "" {
+			writeJSON(w, 409, map[string]string{"error": "este exame nao foi gravado em .WXML. Escolha o formato em Configuracao, Formato do exame, e grave de novo."})
+			return
+		}
+		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado."})
+			return
+		}
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="exame-ecg-`+exam.ID+`.WXML"`)
+		w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+		_, _ = w.Write(data)
 	case "reenviar":
 		if r.Method != http.MethodPost {
 			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
 			return
 		}
-		if exam.Ecgpack == "" {
+		if exam.Ecgpack == "" && exam.Wxml == "" {
 			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
 			return
 		}
 		if s.envioURL == "" {
-			writeJSON(w, 409, map[string]string{"error": "envio automatico ainda nao configurado (ver INTEGRACAO-PLATAFORMA.txt). O exame esta guardado e baixavel em .ecgpack."})
+			writeJSON(w, 409, map[string]string{"error": "envio automatico ainda nao configurado (ver INTEGRACAO-PLATAFORMA.txt). O exame esta guardado e baixavel no formato escolhido."})
 			return
 		}
 		go s.enviarExamePlataforma(exam.ID)
@@ -775,6 +801,43 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular})
 }
 
+// formato do exame salvo (web): mesma escolha do executavel,
+// persistida na configuracao local e mandada ao agente separado.
+func applyExamFormat(format string) string {
+	cfg.ExamFormat = normalizeExamFormat(format)
+	if configPath != "" {
+		_ = saveConfig()
+	}
+	return cfg.ExamFormat
+}
+
+func (s *pilotoServer) handleClientFormat(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	if r.Method == http.MethodGet {
+		writeJSON(w, 200, map[string]any{"ok": true,
+			"exam_format": normalizeExamFormat(cfg.ExamFormat)})
+		return
+	}
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+		return
+	}
+	var req struct {
+		ExamFormat string `json:"exam_format"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "formato invalido"})
+		return
+	}
+	format := applyExamFormat(req.ExamFormat)
+	s.mu.Lock()
+	if agent := s.agentOnlineLocked(); agent != nil {
+		agent.Commands = append(agent.Commands, pilotoCommand{
+			Type: "formato", ExamFormat: format})
+	}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"ok": true, "exam_format": format})
+}
+
 func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 	s.mu.Lock()
 	agent := s.agentOnlineLocked()
@@ -801,7 +864,22 @@ func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *
 func (s *pilotoServer) writeExamView(w http.ResponseWriter, exam *pilotoExam) {
 	s.mu.Lock()
 	file := exam.Ecgpack
+	wxmlFile := exam.Wxml
 	s.mu.Unlock()
+	if file == "" && wxmlFile != "" {
+		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(wxmlFile)))
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "arquivo do exame nao encontrado no servidor do piloto."})
+			return
+		}
+		view, err := viewFromWXML(data, exam.Patient)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "nao consegui abrir o tracado deste exame."})
+			return
+		}
+		writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam), "view": view})
+		return
+	}
 	if file == "" {
 		writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam), "view": nil})
 		return
@@ -916,20 +994,35 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	examID := r.FormValue("exam_id")
-	file, _, err := r.FormFile("file")
-	if err != nil {
+	readPart := func(field string) []byte {
+		file, _, err := r.FormFile(field)
+		if err != nil {
+			return nil
+		}
+		defer file.Close()
+		data, err := io.ReadAll(file)
+		if err != nil || len(data) == 0 {
+			return nil
+		}
+		return data
+	}
+	data := readPart("file")
+	wxmlData := readPart("wxml")
+	if data == nil && wxmlData == nil {
 		writeJSON(w, 400, map[string]string{"error": "arquivo do exame nao veio no envio"})
 		return
 	}
-	defer file.Close()
-	data, err := io.ReadAll(file)
-	if err != nil || len(data) == 0 {
-		writeJSON(w, 400, map[string]string{"error": "arquivo do exame vazio ou ilegivel"})
-		return
+	if data != nil {
+		if _, err := parseEcgpackForView(data); err != nil {
+			writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .ecgpack valido."})
+			return
+		}
 	}
-	if _, err := parseEcgpackForView(data); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .ecgpack valido."})
-		return
+	if wxmlData != nil {
+		if _, records, _ := parseWXML(wxmlData); len(records) == 0 {
+			writeJSON(w, 400, map[string]string{"error": "o arquivo enviado nao e um .WXML valido."})
+			return
+		}
 	}
 	s.mu.Lock()
 	exam := s.exams[examID]
@@ -938,18 +1031,40 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 		writeJSON(w, 409, map[string]string{"error": "este exame nao esta aguardando gravacao deste agente."})
 		return
 	}
-	name := exam.ID + ".ecgpack"
-	if err := os.WriteFile(filepath.Join(s.dir, "exames", name), data, 0600); err != nil {
-		s.mu.Unlock()
-		writeJSON(w, 500, map[string]string{"error": "nao consegui guardar o exame no servidor."})
-		return
+	totalBytes := 0
+	if data != nil {
+		name := exam.ID + ".ecgpack"
+		if err := os.WriteFile(filepath.Join(s.dir, "exames", name), data, 0600); err != nil {
+			s.mu.Unlock()
+			writeJSON(w, 500, map[string]string{"error": "nao consegui guardar o exame no servidor."})
+			return
+		}
+		exam.Ecgpack = name
+		totalBytes += len(data)
 	}
-	exam.Ecgpack = name
+	if wxmlData != nil {
+		name := exam.ID + ".WXML"
+		if err := os.WriteFile(filepath.Join(s.dir, "exames", name), wxmlData, 0600); err != nil {
+			s.mu.Unlock()
+			writeJSON(w, 500, map[string]string{"error": "nao consegui guardar o exame no servidor."})
+			return
+		}
+		exam.Wxml = name
+		totalBytes += len(wxmlData)
+	}
+	exam.Format = normalizeExamFormat(r.FormValue("exam_format"))
+	if exam.Ecgpack != "" && exam.Wxml != "" {
+		exam.Format = examFormatBoth
+	} else if exam.Wxml != "" {
+		exam.Format = examFormatWXML
+	} else {
+		exam.Format = examFormatEcgpack
+	}
 	exam.Status = pilotoStatusQueue // aguardando laudo na plataforma
 	exam.LastError = ""
 	s.saveExamsLocked()
 	s.mu.Unlock()
-	pilotoLog("exame %s recebido do agente (%d KB), aguardando laudo na plataforma", exam.ID, len(data)/1024)
+	pilotoLog("exame %s recebido do agente (%d KB, formato %s), aguardando laudo na plataforma", exam.ID, totalBytes/1024, exam.Format)
 	go s.enviarExamePlataforma(exam.ID)
 	writeJSON(w, 200, map[string]any{"ok": true, "status": pilotoStatusQueue})
 }
