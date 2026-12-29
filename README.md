@@ -19,6 +19,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 5. [Segurança e validação](docs/05-seguranca-e-validacao.md)
 6. [Calibração, comparação e PC limpo](docs/06-calibracao-comparacao-pc-limpo.md)
 7. [Assinatura, backup, qualidade, manual e vídeo](docs/07-assinatura-backup-qualidade.md)
+8. [Unidade, quiosque, painel e perfis](docs/08-unidade-quiosque-painel-perfis.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -31,7 +32,23 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.12.0 do programa de computador de captura de ECG (24–28/12/2026).
+## v0.13.0: unidade, quiosque, painel e perfis
+
+- Snapshot da v0.12.0 antes: `ECG-Snapshot-v0.12.0-antes-melhorias.zip`
+  e branch `snapshot-v0.12.0-antes-melhorias` no GitHub público.
+- Impressora configurada por unidade e modo quiosque com PIN
+  do suporte, em Configuração → Pastas.
+- PDF assinado preparado: hash SHA-256 registrado; assinatura
+  com certificado do operador (`ECG_PDF_SIGN_CMD`,
+  `Assinar-PDF-ECG.bat`), nenhum certificado inventado.
+- Web: painel da diretoria (exames por unidade/dia, sem
+  paciente), alerta de aparelho offline com webhook do
+  operador, atualização do serviço em massa preparada com
+  manifesto e hash, acesso por perfil
+  enfermeiro/médico/suporte/diretoria.
+- Sem dois monitores. Exame novo só em `.ecgpack`.
+
+Protótipo v0.13.0 do programa de computador de captura de ECG (24–28/12/2026).
 
 ## v0.12.0: snapshot da v0.11.1 + melhorias sugeridas
 

@@ -65,6 +65,7 @@ const (
 type pilotoUser struct {
 	Username string `json:"username"`
 	Role     string `json:"role"`
+	Unidade  string `json:"unidade,omitempty"`
 	Salt     string `json:"salt"`
 	Hash     string `json:"hash"`
 }
@@ -88,6 +89,7 @@ type pilotoExam struct {
 	EnviadoAt    string `json:"enviado_at,omitempty"`
 	LastError    string `json:"last_error,omitempty"`
 	// auditoria: quem criou/gravou e quando (v0.11.0)
+	Unidade    string `json:"unidade,omitempty"`
 	CreatedBy  string `json:"created_by,omitempty"`
 	RecordedBy string `json:"recorded_by,omitempty"`
 	RecordedAt string `json:"recorded_at,omitempty"`
@@ -112,6 +114,9 @@ type pilotoCommand struct {
 	FilterMuscular *bool   `json:"filter_muscular,omitempty"`
 	ExamFormat     string  `json:"exam_format,omitempty"`
 	BackupEnabled  *bool   `json:"backup_enabled,omitempty"`
+	UpdateVersion  string  `json:"update_version,omitempty"`
+	UpdateURL      string  `json:"update_url,omitempty"`
+	UpdateSHA256   string  `json:"update_sha256,omitempty"`
 }
 
 type pilotoAgent struct {
@@ -180,6 +185,10 @@ func pilotoHashToken(token string) string {
 var pilotoSeedUsers = []struct{ user, role, password string }{
 	{"cliente", pilotoRoleClient, "cliente123"},
 	{"cliente2", pilotoRoleClient, "cliente123"},
+	{"enfermeiro", pilotoRoleEnfermeiro, "enfermeiro123"},
+	{"medico", pilotoRoleMedico, "medico123"},
+	{"suporte", pilotoRoleSuporte, "suporte123"},
+	{"diretoria", pilotoRoleDiretoria, "diretoria123"},
 }
 
 func newPilotoServer(dir string) (*pilotoServer, error) {
@@ -205,8 +214,10 @@ func newPilotoServer(dir string) (*pilotoServer, error) {
 			return nil, fmt.Errorf("usuarios.json danificado: %v", err)
 		}
 		for _, u := range list {
-			if u.Role != pilotoRoleClient {
-				continue // versao so cliente: medico antigo sai
+			switch u.Role {
+			case pilotoRoleClient, pilotoRoleEnfermeiro, pilotoRoleMedico, pilotoRoleSuporte, pilotoRoleDiretoria:
+			default:
+				continue
 			}
 			s.users[u.Username] = u
 		}
@@ -223,6 +234,14 @@ func newPilotoServer(dir string) (*pilotoServer, error) {
 		data, _ := json.MarshalIndent(list, "", "  ")
 		if err := os.WriteFile(usersPath, data, 0600); err != nil {
 			return nil, err
+		}
+	}
+	// perfis novos em instalacao antiga: cria os que faltam
+	for _, seed := range pilotoSeedUsers {
+		if s.users[seed.user] == nil {
+			salt := pilotoRandomHex(16)
+			s.users[seed.user] = &pilotoUser{Username: seed.user, Role: seed.role, Salt: salt,
+				Hash: pilotoHashPassword(salt, seed.password)}
 		}
 	}
 	if err := s.applyRealUser(); err != nil {
@@ -328,23 +347,23 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/logout", s.requireRole("", s.handleLogout))
 	mux.HandleFunc("/api/eu", s.requireRole("", s.handleMe))
-	mux.HandleFunc("/api/cliente/exames", s.requireRole(pilotoRoleClient, s.handleClientExams))
-	mux.HandleFunc("/api/cliente/exames/", s.requireRole(pilotoRoleClient, s.handleClientExamAction))
-	mux.HandleFunc("/api/ao-vivo", s.requireRole(pilotoRoleClient, s.handleLive))
-	mux.HandleFunc("/api/cliente/filtros", s.requireRole(pilotoRoleClient, s.handleClientFilters))
-	mux.HandleFunc("/api/cliente/formato", s.requireRole(pilotoRoleClient, s.handleClientFormat))
+	mux.HandleFunc("/api/cliente/exames", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientExams))
+	mux.HandleFunc("/api/cliente/exames/", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientExamAction))
+	mux.HandleFunc("/api/ao-vivo", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleLive))
+	mux.HandleFunc("/api/cliente/filtros", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientFilters))
+	mux.HandleFunc("/api/cliente/formato", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientFormat))
 	// Diagnostico dentro de Configuracao na web: mesma captura do
 	// executavel, so para cliente logado; relatorio sanitizado
-	mux.HandleFunc("/api/cliente/diagnostico/status", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/cliente/diagnostico/status", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleDiagnosticoStatus(w, r)
 	}))
-	mux.HandleFunc("/api/cliente/diagnostico/iniciar", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/cliente/diagnostico/iniciar", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleDiagnosticoIniciar(w, r)
 	}))
-	mux.HandleFunc("/api/cliente/diagnostico/finalizar", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/cliente/diagnostico/finalizar", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleDiagnosticoFinalizar(w, r)
 	}))
-	mux.HandleFunc("/api/cliente/diagnostico/ultimo.txt", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/cliente/diagnostico/ultimo.txt", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleDiagnosticoUltimo(w, r)
 	}))
 	mux.HandleFunc("/api/agente/parear", s.handleAgentPair)
@@ -354,12 +373,15 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
 	mux.HandleFunc("/manual", handleManual)
 	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
-	mux.HandleFunc("/api/cliente/qualidade", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/cliente/qualidade", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleSignalQuality(w, r)
 	}))
-	mux.HandleFunc("/api/atualizacao", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	mux.HandleFunc("/api/atualizacao", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		writeJSON(w, 200, checkUpdate(nil, updateCheckURL()))
 	}))
+	mux.HandleFunc("/api/painel/resumo", s.requireRoles([]string{pilotoRoleDiretoria, pilotoRoleSuporte, pilotoRoleMedico}, s.handlePainel))
+	mux.HandleFunc("/api/suporte/alertas", s.requireRoles([]string{pilotoRoleSuporte, pilotoRoleDiretoria}, s.handleAlertas))
+	mux.HandleFunc("/api/suporte/atualizacao-massa", s.requireRoles([]string{pilotoRoleSuporte}, s.handleAtualizacaoMassa))
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
 	mux.HandleFunc("/api/piloto-substituir", s.handlePilotoSubstituir)
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
@@ -679,6 +701,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 		Patient:    patientFromRequest(req.Patient),
 		Status:     pilotoStatusDraft,
 		CreatedAt:  time.Now().Format(time.RFC3339),
+		Unidade:    unidadeAtual(),
 		CreatedBy:  sess.Username,
 	}
 	s.mu.Lock()

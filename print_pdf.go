@@ -127,7 +127,10 @@ func handlePrintPDF(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 500, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "path": path, "name": name})
+		imprimiu, aviso := printToConfiguredPrinter(path)
+		writeJSON(w, 200, map[string]any{"ok": true, "path": path, "name": name,
+			"impressora_unidade": imprimiu, "aviso_impressora": aviso,
+			"unidade": unidadeAtual(), "assinatura": pdfSignatureStatus(pdf)})
 		return
 	}
 	w.Header().Set("Content-Type", "application/pdf")

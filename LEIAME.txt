@@ -1,3 +1,5 @@
+v0.13.0: impressora por unidade, modo quiosque com PIN, PDF assinado preparado (certificado do operador), painel da diretoria, alerta offline, atualizacao em massa preparada e perfis enfermeiro/medico/suporte/diretoria. Sem dois monitores. So .ecgpack.
+
 NOVIDADES v0.11.1
 -----------------
 - Web: HTTPS isolado de verificacao sem dominio:

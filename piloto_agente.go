@@ -247,6 +247,9 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 		if cmd.Type == "formato" {
 			applyExamFormat(cmd.ExamFormat)
 		}
+		if cmd.Type == "atualizar_servico" {
+			aplicarComandoAtualizacao(cmd)
+		}
 	}
 }
 

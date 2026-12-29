@@ -71,6 +71,12 @@ type Config struct {
 	// nil = ligado; pasta vazia = Documents/ECGDesktop/backup
 	BackupEnabled *bool  `json:"backup_enabled,omitempty"`
 	BackupFolder  string `json:"backup_folder,omitempty"`
+	// v0.13.0: unidade, impressora da unidade e modo quiosque
+	UnitName     string `json:"unit_name,omitempty"`
+	PrinterName  string `json:"printer_name,omitempty"`
+	KioskEnabled *bool  `json:"kiosk_enabled,omitempty"`
+	KioskPINHash string `json:"kiosk_pin_hash,omitempty"`
+	KioskPIN     string `json:"kiosk_pin,omitempty"` // so entrada da tela, nunca gravado
 }
 
 type Patient struct {
@@ -262,6 +268,8 @@ func main() {
 	mux.HandleFunc("/api/update/check", handleUpdateCheck)
 	mux.HandleFunc("/api/qualidade", handleSignalQuality)
 	mux.HandleFunc("/api/backup/status", handleBackupStatus)
+	mux.HandleFunc("/api/quiosque/status", handleKioskStatus)
+	mux.HandleFunc("/api/quiosque/sair", handleKioskExit)
 	mux.HandleFunc("/manual", handleManual)
 	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
 	mux.HandleFunc("/api/calibracao/dynamis/analisar", handleDynamisCalibrationAnalyze)
@@ -380,6 +388,8 @@ func publicConfig() Config {
 	out.APITokenProtected = ""
 	out.APIClearToken = false
 	out.APITokenSet = cfg.APITokenProtected != ""
+	out.KioskPIN = ""
+	out.KioskPINHash = ""
 	return out
 }
 
@@ -433,6 +443,12 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 	if next.LiveGain != 0.5 && next.LiveGain != 1 && next.LiveGain != 2 {
 		next.LiveGain = cfg.LiveGain // valor fora da lista: mantem o salvo
 	}
+	if strings.TrimSpace(next.KioskPIN) != "" {
+		next.KioskPINHash = kioskPINHash(strings.TrimSpace(next.KioskPIN))
+	} else if next.KioskPINHash == "" {
+		next.KioskPINHash = cfg.KioskPINHash
+	}
+	next.KioskPIN = ""
 	cfg = next
 	if cfg.OutputFolder == "" {
 		cfg.OutputFolder = defaultOutput()

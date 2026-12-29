@@ -74,12 +74,15 @@ func TestPilotoFluxoCompleto(t *testing.T) {
 		map[string]string{"username": "cliente", "password": "errada"}); code != 401 {
 		t.Errorf("senha errada: %d, quer 401", code)
 	}
-	// so cliente: nao ha login de medico nesta versao
+	// perfis v0.13.0: medico loga e ve painel, nao faz exame
 	cliente := pilotoLogin(t, ts.URL, "cliente", "cliente123")
 	cliente2 := pilotoLogin(t, ts.URL, "cliente2", "cliente123")
-	if code, _ := pilotoDo(t, anon, "POST", ts.URL+"/api/login",
-		map[string]string{"username": "medico", "password": "medico123"}); code != 401 {
-		t.Errorf("login de medico: %d, quer 401 (sem medico nesta versao)", code)
+	medico := pilotoLogin(t, ts.URL, "medico", "medico123")
+	if code, _ := pilotoDo(t, medico, "GET", ts.URL+"/api/painel/resumo", nil); code != 200 {
+		t.Errorf("painel do medico: %d, quer 200", code)
+	}
+	if code, _ := pilotoDo(t, medico, "GET", ts.URL+"/api/cliente/exames", nil); code != 403 {
+		t.Errorf("medico fazendo exame: %d, quer 403", code)
 	}
 	if code, _ := pilotoDo(t, cliente, "GET", ts.URL+"/api/medico/exames", nil); code != 404 {
 		t.Errorf("rota do medico: %d, quer 404", code)

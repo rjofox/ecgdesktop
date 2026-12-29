@@ -332,6 +332,16 @@ sudo udevadm control --reload-rules</code>
   </section>
 
   <!-- CLIENTE -->
+  <section id="view-painel" class="card hidden" style="max-width:860px;margin:40px auto">
+    <h2>Painel da diretoria / suporte</h2>
+    <p class="mut">Exames por unidade e dia, sem dado de paciente. Alerta de aparelho offline e atualização do serviço em massa preparada.</p>
+    <div id="painelResumo" class="mut">Carregando…</div>
+    <div id="alertasOffline" class="mut" style="margin-top:12px"></div>
+    <div style="margin-top:12px"><button class="sec" onclick="carregarPainel()">Atualizar painel</button>
+    <button class="sec" onclick="enviarAlertas()">Enviar alerta offline</button>
+    <button class="sec" onclick="atualizacaoMassa()">Atualização em massa preparada</button></div>
+    <p id="painelMsg" class="mut"></p>
+  </section>
   <section id="view-client" class="hidden">
     <div class="card hidden" id="sim-banner" style="border-color:var(--warn)">
       <strong>SIMULADOR INTERNO DE DESENVOLVIMENTO</strong>
@@ -516,7 +526,7 @@ async function api(path,opts){
   return data;
 }
 function show(id){
-  for(const v of ["view-login","view-support","view-client"])
+  for(const v of ["view-login","view-support","view-client","view-painel"])
     document.getElementById(v).classList.toggle("hidden",v!==id);
   document.getElementById("userbox").classList.toggle("hidden",
     id==="view-login"||id==="view-support");
@@ -577,6 +587,18 @@ function msg(id,text,ok){
   const el=document.getElementById(id);
   el.className=ok?"ok":"err"; el.textContent=text||"";
 }
+async function carregarPainel(){try{const j=await api("/api/painel/resumo");
+  document.getElementById("painelResumo").innerHTML="<strong>Total: "+j.total+"</strong><br>"+
+   (j.por_unidade_dia||[]).map(x=>esc(x.unidade)+" · "+esc(x.dia)+": <strong>"+x.exames+"</strong>").join("<br>");
+  const a=await api("/api/suporte/alertas").catch(()=>({alertas:[]}));
+  document.getElementById("alertasOffline").innerHTML=(a.alertas&&a.alertas.length)?
+   "<strong>Aparelho offline:</strong><br>"+a.alertas.map(x=>esc(x.agente)+" ("+esc(x.unidade)+") sem sinal há "+Math.round(x.segundos_sem_sinal/60)+" min").join("<br>")
+   :"Nenhum aparelho offline agora.";
+ }catch(e){document.getElementById("painelMsg").textContent=e.message;}}
+async function enviarAlertas(){try{await api("/api/suporte/alertas",{method:"POST",body:{}});document.getElementById("painelMsg").textContent="Alerta conferido/enviado (webhook do operador, se configurado).";carregarPainel();}catch(e){document.getElementById("painelMsg").textContent=e.message;}}
+async function atualizacaoMassa(){try{const j=await api("/api/suporte/atualizacao-massa",{method:"POST",body:{}});
+  document.getElementById("painelMsg").textContent="Atualização preparada avisada a "+(j.servicos_avisados||0)+" serviço(s), versão "+j.versao+".";
+ }catch(e){document.getElementById("painelMsg").textContent=e.message;}}
 async function login(){
   try{
     me=await api("/api/login",{method:"POST",body:{
@@ -591,6 +613,7 @@ async function logout(){
 }
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
+  if(["diretoria","suporte","medico"].includes(me.role)){show("view-painel");carregarPainel();return;}
   show("view-client"); loadClient(); checkUpdate();
   /* PC fraco/tela pequena: atualiza o ao vivo mais devagar e
      pausa com a aba escondida, sem travar a maquina */

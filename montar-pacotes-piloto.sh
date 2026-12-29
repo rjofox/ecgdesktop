@@ -41,11 +41,11 @@ rm -rf "$TMP/win" "$TMP/lin" "$TMP/win-simples" "$TMP/lin-simples"
 mkdir -p "$TMP/win/Drivers-Windows" "$TMP/lin/ECG-Piloto-Linux-com-Drivers/Drivers-Linux" \
   "$TMP/win-simples" "$TMP/lin-simples/ECG-Piloto-Linux"
 
-cp ECGPiloto.exe Assinar-ECG-Desktop.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
+cp ECGPiloto.exe Assinar-ECG-Desktop.bat Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win/"
 cp Abrir-site-ECG.url "$TMP/win/Abrir site ECG.url"
 cp Coletar-Drivers-ECG.bat Instalar-Drivers-ECG.bat LEIAME-DRIVERS.txt \
   "$TMP/win/Drivers-Windows/"
-cp "$TMP/ECGPiloto.exe" Assinar-ECG-Desktop.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
+cp "$TMP/ECGPiloto.exe" Assinar-ECG-Desktop.bat Assinar-PDF-ECG.bat manual-enfermeiro.html Iniciar-HTTPS-Verificacao.bat Instalar-ECG-Desktop.bat Desinstalar-ECG-Desktop.bat Atualizar-Servico-ECG.bat LEIAME-PILOTO.txt APRESENTACAO.txt INTEGRACAO-PLATAFORMA.txt "$TMP/win-simples/"
 cp Abrir-site-ECG.url "$TMP/win-simples/Abrir site ECG.url"
 
 cp ECGPiloto-linux "$TMP/lin/ECG-Piloto-Linux-com-Drivers/ECGPiloto"

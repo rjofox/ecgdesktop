@@ -429,6 +429,15 @@
     <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
     <label>Pasta onde o Dynamis salva/exporta os exames</label>
     <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
+    <label>Nome da unidade</label>
+    <input type="text" id="unit_name" placeholder="Ex.: Unidade Centro">
+    <label>Impressora da unidade (nome exato; vazio = abrir no visualizador)</label>
+    <input type="text" id="printer_name" placeholder="Ex.: HP LaserJet da recepção">
+    <label>Modo quiosque (enfermeiro não sai do programa)</label>
+    <label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" id="kiosk_enabled" onchange="saveConfig()"> Travar em tela cheia; sair só com PIN</label>
+    <label>PIN para sair do quiosque (deixe vazio para manter)</label>
+    <input type="password" id="kiosk_pin" autocomplete="off" placeholder="PIN do suporte">
+    <p class="muted">PDF exportado leva hash SHA-256; assinatura digital preparada com certificado do operador (ECG_PDF_SIGN_CMD), sem certificado inventado.</p>
     <label>Backup automático do exame salvo (.ecgpack)</label>
     <label style="display:flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--text)">
       <input type="checkbox" id="backup_enabled" checked onchange="saveConfig()">
@@ -480,7 +489,7 @@ const $=id=>document.getElementById(id);
 // janela propria do programa (v0.9.0): downloads e PDF sem aba de
 // navegador; no navegador o comportamento continua o de antes
 const APP_WINDOW=!!window.__ecgDesktopApp;
-const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder','dynamis_port','wincardio_port','output_folder','backup_folder'];
+const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder','dynamis_port','wincardio_port','output_folder','backup_folder','unit_name','printer_name'];
 let currentDevice='dynamis';
 function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v6'?'WinCardio v6':d==='wincardio-rev2'?'WinCardio Rev 2 (versão 11)':d==='auto'?'Automático':'Dynamis';}
 function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
@@ -716,6 +725,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('filter_60hz').checked=c.filter_60hz!==false;
   $('filter_muscular').checked=c.filter_muscular!==false;
   $('backup_enabled').checked=c.backup_enabled!==false;
+  $('kiosk_enabled').checked=!!c.kiosk_enabled; aplicarQuiosque(!!c.kiosk_enabled);
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
   if(c.live_gain)$('liveGain').value=String(c.live_gain);
@@ -728,6 +738,8 @@ async function saveConfig(voltar){
   body.filter_60hz=$('filter_60hz').checked;
   body.filter_muscular=$('filter_muscular').checked;
   body.backup_enabled=$('backup_enabled').checked;
+  body.kiosk_enabled=$('kiosk_enabled').checked;
+  if($('kiosk_pin').value.trim())body.kiosk_pin=$('kiosk_pin').value.trim();
   body.device=$('device_select').value;
   body.api_url=$('api_url').value.trim();
   body.api_auto_send=$('api_auto_send').checked;
@@ -1861,6 +1873,16 @@ function togglePresentation(){
   else updatePatientSummary();
 }
 function openManual(){window.open('/manual','_blank');}
+let quiosque=false;
+function aplicarQuiosque(on){quiosque=!!on;document.body.classList.toggle('quiosque',quiosque);
+  if(quiosque&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});
+  let b=$('kioskExit'); if(quiosque&&!b){b=document.createElement('button');b.id='kioskExit';b.className='secondary';b.textContent='Sair do quiosque (PIN)';b.style.cssText='position:fixed;right:10px;bottom:10px;z-index:99';b.onclick=sairQuiosque;document.body.appendChild(b);}
+  if(!quiosque&&b)b.remove();}
+async function sairQuiosque(){const pin=prompt('PIN do suporte para sair do modo quiosque:');if(pin===null)return;
+  try{await api('/api/quiosque/sair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});
+  aplicarQuiosque(false); if(document.exitFullscreen)document.exitFullscreen().catch(()=>{}); setStatus('Modo quiosque desligado nesta tela. Para desligar de vez, desmarque em Configuração.','ok');}
+  catch(e){setStatus(e.message,'warn');}}
+document.addEventListener('keydown',ev=>{if(quiosque&&['F11','F12'].includes(ev.key))ev.preventDefault();});
 function openTraining(){$('trainingOverlay').classList.remove('hidden');const v=$('trainingVideo');if(v)v.play().catch(()=>{});}
 function closeTraining(){$('trainingOverlay').classList.add('hidden');const v=$('trainingVideo');if(v)v.pause();}
 async function refreshSignalQuality(){
