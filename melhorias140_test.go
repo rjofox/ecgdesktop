@@ -7,7 +7,7 @@ import (
 )
 
 func TestAssinaturaPreparada140(t *testing.T) {
-	if appVersion != "0.14.0" {
+	if appVersion != "0.15.0" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	for _, f := range []string{
@@ -35,22 +35,25 @@ func TestAssinaturaPreparada140(t *testing.T) {
 	}
 }
 
-func TestTreinamentoUnidades140(t *testing.T) {
-	if len(treinamentoMP4) < 100000 || string(treinamentoMP4[4:8]) != "ftyp" {
-		t.Fatalf("video embutido invalido: %d bytes", len(treinamentoMP4))
-	}
-	b, err := os.ReadFile("Treinamento-Unidades-ECG.mp4")
-	if err != nil || len(b) != len(treinamentoMP4) {
-		t.Fatalf("arquivo separado difere do embutido: %v", err)
-	}
-	r, err := os.ReadFile("ROTEIRO-TREINAMENTO-UNIDADES.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []string{"Eletrodos", "Qualidade", "Gravar", "Salvar", "sem dado de paciente"} {
-		if !strings.Contains(string(r), want) {
-			t.Errorf("roteiro sem %q", want)
+func TestSemVideoTreinamento150(t *testing.T) {
+	for _, f := range []string{"ui.html", "piloto.html", "main.go", "piloto.go", "melhorias120.go", "montar-pacotes-piloto.sh"} {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
 		}
+		for _, bad := range []string{"trainingVideo", "trainingOverlay", "openTraining", "/treinamento.mp4", "Treinamento-Unidades-ECG.mp4"} {
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s ainda contem %q", f, bad)
+			}
+		}
+	}
+	for _, f := range []string{"treinamento.mp4", "treinamento.mp4.b64", "Treinamento-Unidades-ECG.mp4", "ROTEIRO-TREINAMENTO-UNIDADES.txt"} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Errorf("%s deveria ter sido removido", f)
+		}
+	}
+	if len(manualEnfermeiroHTML) == 0 {
+		t.Error("manual removido junto com o video")
 	}
 }
 

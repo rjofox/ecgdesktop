@@ -13,8 +13,8 @@ import (
 // Diagnostico dentro de Configuracao, fora da tela principal
 // (executavel e web).
 func TestPilotoWebIgualExecutavel102(t *testing.T) {
-	if appVersion != "0.14.0" {
-		t.Errorf("appVersion = %q, quer 0.14.0", appVersion)
+	if appVersion != "0.15.0" {
+		t.Errorf("appVersion = %q, quer 0.15.0", appVersion)
 	}
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {
@@ -32,8 +32,8 @@ func TestPilotoWebIgualExecutavel102(t *testing.T) {
 		"/api/cliente/filtros",
 		"25 mm/s", "10 mm/mV", "grade 1/5 mm",
 		"LIVE_ORDER", "traceLead", "i/LIVE_RATE*25*pxPerMm", // rolando preenchendo
-		`ctx.fillStyle="#000"`, `ctx.strokeStyle="#fff"`, // fundo preto, tracado branco
-		`ctx.fillStyle=saturated?"#aa0000":"#0057d9"`, // rotulo solido / solto desbotado
+		`ctx.fillStyle="#073763"`, `ctx.strokeStyle="#fff"`, // fundo azul, tracado branco
+		`ctx.fillStyle=saturated?"#aa0000":"#073763"`, // rotulo na grade / solto vermelho
 		"ctx.globalAlpha=saturated?0.65:1",
 		"openLeadZoom", "drawLeadZoom", "leadZoomCanvas", // derivacao ampliada com leitura
 		"dynamisLooseRecovery", // cabo solto sem aviso grande

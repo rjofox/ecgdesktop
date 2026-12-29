@@ -271,7 +271,6 @@ func main() {
 	mux.HandleFunc("/api/quiosque/status", handleKioskStatus)
 	mux.HandleFunc("/api/quiosque/sair", handleKioskExit)
 	mux.HandleFunc("/manual", handleManual)
-	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
 	mux.HandleFunc("/api/calibracao/dynamis/analisar", handleDynamisCalibrationAnalyze)
 	mux.HandleFunc("/api/ping", handlePing)
 	mux.HandleFunc("/api/show-window", handleShowWindow)

@@ -1,7 +1,7 @@
 package main
 
 // v0.12.0: backup automatico, qualidade do sinal antes de
-// gravar, manual do enfermeiro e video de treinamento dentro
+// gravar e manual do enfermeiro dentro
 // do programa, assinatura digital preparada (script + docs).
 // Atalhos de teclado e modo apresentacao ficam na tela
 // (ui.html/piloto.html). Exame novo continua so .ecgpack.
@@ -9,8 +9,6 @@ package main
 import (
 	_ "embed"
 	"fmt"
-	"bytes"
-	"encoding/base64"
 	"io"
 	"math"
 	"net/http"
@@ -22,21 +20,6 @@ import (
 
 //go:embed manual-enfermeiro.html
 var manualEnfermeiroHTML []byte
-
-// Video guardado em base64 no repositorio (push so aceita
-// texto); decodificado uma vez ao abrir.
-//
-//go:embed treinamento.mp4.b64
-var treinamentoMP4B64 string
-
-var treinamentoMP4 = func() []byte {
-	data, err := base64.StdEncoding.DecodeString(
-		strings.ReplaceAll(treinamentoMP4B64, "\n", ""))
-	if err != nil {
-		return nil
-	}
-	return data
-}()
 
 // ---------- backup automatico ----------
 
@@ -256,16 +239,9 @@ func handleSignalQuality(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, signalQuality())
 }
 
-// ---------- manual e video de treinamento ----------
+// ---------- manual do enfermeiro ----------
 
 func handleManual(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write(manualEnfermeiroHTML)
-}
-
-func handleTreinamento(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "video/mp4")
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	http.ServeContent(w, r, "treinamento.mp4", time.Time{},
-		bytes.NewReader(treinamentoMP4))
 }

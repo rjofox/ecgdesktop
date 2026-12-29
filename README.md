@@ -21,6 +21,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 7. [Assinatura, backup, qualidade, manual e vídeo](docs/07-assinatura-backup-qualidade.md)
 8. [Unidade, quiosque, painel e perfis](docs/08-unidade-quiosque-painel-perfis.md)
 9. [Assinatura completa e treinamento](docs/09-assinatura-e-treinamento.md)
+10. [Layout da imagem e remoção do vídeo](docs/10-layout-sem-video.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -32,6 +33,12 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.15.0: layout da imagem e sem vídeo de treinamento
+
+- Snapshot da v0.14.0 antes: `ECG-Snapshot-v0.14.0-antes-layout.zip` e branch `snapshot-v0.14.0-antes-layout`.
+- Desktop igual à imagem de referência: azul-marinho, botões grandes, paciente/status, grade 4×3 azul com traçado branco, D2 de ritmo, painel lateral de qualidade/parâmetros e rodapé. Web no mesmo visual.
+- Vídeo de treinamento removido do programa e dos pacotes; manual mantido. Só `.ecgpack`.
 
 ## v0.14.0: assinatura completa preparada e treinamento
 

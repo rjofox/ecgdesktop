@@ -48,7 +48,7 @@ func TestPilotoLivePretoBrancoLeve(t *testing.T) {
 	}
 	html := string(data)
 	live := html[strings.Index(html, "// tela ao vivo igual ao executavel"):strings.Index(html, "/* folha do exame enviado")]
-	for _, want := range []string{`fillStyle="#000"`, `strokeStyle="#fff"`,
+	for _, want := range []string{`fillStyle="#073763"`, `strokeStyle="#fff"`,
 		"ctx.clip()", "stride", "lineWidth=1.4"} {
 		if !strings.Contains(live, want) {
 			t.Errorf("tela ao vivo sem %q", want)

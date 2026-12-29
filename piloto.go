@@ -96,7 +96,7 @@ type pilotoExam struct {
 	// fila de envio offline: tentativas e proxima hora
 	EnvioTentativas       int    `json:"envio_tentativas,omitempty"`
 	ProximaTentativaEnvio string `json:"proxima_tentativa_envio,omitempty"`
-	Seq          int64  `json:"seq,omitempty"` // ordem de criacao (desempate)
+	Seq                   int64  `json:"seq,omitempty"` // ordem de criacao (desempate)
 }
 
 type pilotoSession struct {
@@ -388,7 +388,6 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
 	mux.HandleFunc("/manual", handleManual)
-	mux.HandleFunc("/treinamento.mp4", handleTreinamento)
 	mux.HandleFunc("/api/cliente/qualidade", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleSignalQuality(w, r)
 	}))
@@ -635,11 +634,11 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
 		"created_by": e.CreatedBy, "recorded_by": e.RecordedBy,
-		"recorded_at": e.RecordedAt,
-		"envio_tentativas": e.EnvioTentativas,
+		"recorded_at":             e.RecordedAt,
+		"envio_tentativas":        e.EnvioTentativas,
 		"proxima_tentativa_envio": e.ProximaTentativaEnvio,
-		"exam_format": storedExamFormat(e),
-		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "", "has_fwc": e.Fwc != "",
+		"exam_format":             storedExamFormat(e),
+		"has_ecgpack":             e.Ecgpack != "", "has_wxml": e.Wxml != "", "has_fwc": e.Fwc != "",
 	}
 }
 

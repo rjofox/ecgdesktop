@@ -36,7 +36,7 @@ func TestTelaEnquadrandoJanelaToda091(t *testing.T) {
 		"const cv=$('leadZoomCanvas');fitCanvasToDisplay(cv);",
 		// faixa de ritmo proporcional, mesma geometria no clique
 		"function liveRhythmHeight(cv)",
-		"const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;",
+		"const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=4,rows=3;",
 		"const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;",
 		// maximizar/restaurar redesenha na hora
 		"window.addEventListener('resize',()=>{drawLive();drawLeadZoom();});",

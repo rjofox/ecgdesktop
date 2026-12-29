@@ -23,3 +23,4 @@ O histórico detalhado de cada versão continua no
 8. [Unidade, quiosque, painel e perfis](08-unidade-quiosque-painel-perfis.md)
 
 9. [Assinatura completa e treinamento](09-assinatura-e-treinamento.md)
+10. [Layout da imagem e remoção do vídeo](10-layout-sem-video.md)

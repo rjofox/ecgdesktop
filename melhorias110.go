@@ -22,10 +22,10 @@ import (
 // eletrodos que formam cada derivacao (nomes usados na tela do
 // WinCardio: BD/BE/PE/PD + precordiais V1-V6).
 var leadElectrodes = map[string][]string{
-	"DI": {"BD (braço direito)", "BE (braço esquerdo)"},
-	"D1": {"BD (braço direito)", "BE (braço esquerdo)"},
-	"DII": {"BD (braço direito)", "PE (perna esquerda)"},
-	"D2":  {"BD (braço direito)", "PE (perna esquerda)"},
+	"DI":   {"BD (braço direito)", "BE (braço esquerdo)"},
+	"D1":   {"BD (braço direito)", "BE (braço esquerdo)"},
+	"DII":  {"BD (braço direito)", "PE (perna esquerda)"},
+	"D2":   {"BD (braço direito)", "PE (perna esquerda)"},
 	"DIII": {"BE (braço esquerdo)", "PE (perna esquerda)"},
 	"D3":   {"BE (braço esquerdo)", "PE (perna esquerda)"},
 	"aVR":  {"BD (braço direito)"},
@@ -34,7 +34,7 @@ var leadElectrodes = map[string][]string{
 	"AVL":  {"BE (braço esquerdo)"},
 	"aVF":  {"PE (perna esquerda)"},
 	"AVF":  {"PE (perna esquerda)"},
-	"V1": {"V1"}, "V2": {"V2"}, "V3": {"V3"},
+	"V1":   {"V1"}, "V2": {"V2"}, "V3": {"V3"},
 	"V4": {"V4"}, "V5": {"V5"}, "V6": {"V6"},
 }
 

@@ -9,8 +9,8 @@ import (
 )
 
 func TestMelhorias120Version(t *testing.T) {
-	if appVersion != "0.14.0" {
-		t.Errorf("appVersion = %q, quer 0.14.0", appVersion)
+	if appVersion != "0.15.0" {
+		t.Errorf("appVersion = %q, quer 0.15.0", appVersion)
 	}
 }
 
@@ -64,23 +64,15 @@ func TestQualidadeSemSinal(t *testing.T) {
 	}
 }
 
-func TestManualEVídeoEmbutidos(t *testing.T) {
+func TestManualEmbutidoSemVideo(t *testing.T) {
 	if !strings.Contains(string(manualEnfermeiroHTML), "Manual") &&
 		!strings.Contains(string(manualEnfermeiroHTML), "manual") {
 		t.Error("manual sem texto")
-	}
-	if len(treinamentoMP4) < 10000 || string(treinamentoMP4[4:8]) != "ftyp" {
-		t.Errorf("treinamento.mp4 invalido: %d bytes", len(treinamentoMP4))
 	}
 	rec := httptest.NewRecorder()
 	handleManual(rec, httptest.NewRequest("GET", "/manual", nil))
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "eletrodo") {
 		t.Errorf("GET /manual = %d", rec.Code)
-	}
-	rec = httptest.NewRecorder()
-	handleTreinamento(rec, httptest.NewRequest("GET", "/treinamento.mp4", nil))
-	if rec.Code != 200 || rec.Header().Get("Content-Type") != "video/mp4" {
-		t.Errorf("GET /treinamento.mp4 = %d %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 }
 
@@ -92,7 +84,6 @@ func TestTelas120(t *testing.T) {
 		}
 		for _, want := range []string{
 			"Qualidade do sinal", "signalQuality", "Modo apresentação",
-			"Vídeo de treinamento", "trainingVideo", "/treinamento.mp4",
 			"/manual", "togglePresentation", "Ctrl+G",
 		} {
 			if !strings.Contains(string(b), want) {

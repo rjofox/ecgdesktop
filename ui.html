@@ -165,9 +165,46 @@
   #leadZoomInfo.warn{color:#f0a49c}
   #leadZoomClose{margin-left:auto}
   #leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto;display:block;background:#000;border:1px solid #333;border-radius:8px}
-  #trainingOverlay{position:fixed;inset:0;background:rgba(8,30,55,.72);display:flex;align-items:center;justify-content:center;z-index:60}
   body.presentation #patientSummary,body.presentation .exam-patient{visibility:hidden}
   .q-bom{color:#137547;font-weight:bold}.q-atencao{color:#9a6200;font-weight:bold}.q-solto{color:#b3261e;font-weight:bold}.q-sem_sinal{color:#486581;font-weight:bold}
+
+  /* v0.15.0 layout da imagem de referencia: azul-marinho,
+     botoes grandes no topo, paciente/status, grade 4x3 azul,
+     painel lateral de qualidade e rodape. */
+  :root{--bg:#041e3d;--card:#07294f;--text:#f4f8ff;--muted:#b9cee6;--line:#164a7d;--accent:#0b5fae;--ok:#35d07f;--warn:#ffb020}
+  body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225);color:var(--text)}
+  main{padding:6px;gap:6px}
+  .card{background:linear-gradient(180deg,#0a3563,#062544);border:1px solid #17548f;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--text);padding:8px}
+  main>.card:first-child{display:grid;grid-template-columns:minmax(0,1fr) 292px;grid-template-rows:auto auto auto auto auto minmax(0,1fr) auto;column-gap:8px;row-gap:5px}
+  main>.card:first-child>h2{grid-column:1/-1;grid-row:1;font-size:15px;margin:0;padding:2px 4px}
+  #deviceStatus{grid-column:1/-1;grid-row:2;margin:0;padding:5px 8px;background:rgba(3,24,49,.55);border:1px solid var(--line);border-radius:6px;color:#dceaff}
+  .livebar{grid-column:1/-1;grid-row:3;display:flex;gap:7px;align-items:stretch;flex-wrap:wrap;margin:0}
+  .livebar button{min-width:104px;min-height:62px;padding:7px 10px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(180deg,#145a96,#0a3d6e);border:1px solid #2b74b5;border-radius:7px;color:#fff;font-size:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .livebar button.secondary{background:linear-gradient(180deg,#124f84,#09345f);color:#fff}
+  .livebar button::before{font-size:23px;line-height:1}
+  #liveStart::before{content:"▣＋"} #liveStop::before{content:"■"} #liveCapture::before{content:"●";color:#ff3b30}
+  #liveSave::before{content:"▤"} #openExam::before{content:"▦"} .livebar button[onclick="openConfig()"]::before{content:"⚙"}
+  #btnManual::before{content:"▥"} #btnPresentation::before{content:"▭"}
+  .livebar label{background:rgba(3,24,49,.55);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--muted)!important}
+  #heartRateBox{margin-left:auto;align-self:stretch;min-width:150px;justify-content:center;background:rgba(3,24,49,.65);border:1px solid var(--line);border-radius:7px;color:#fff}
+  #heartRateValue{color:#fff;font-size:34px}.heart-rate-label{color:#ff5964}.heart-rate-unit{color:var(--muted)}
+  #patientSummary{grid-column:1;grid-row:4;margin:0;padding:7px 9px;background:rgba(3,24,49,.55);border:1px solid var(--line);border-radius:6px;color:#fff;font-size:15px}
+  #recordsCounter{grid-column:2;grid-row:4;margin:0;padding:7px 9px;background:rgba(3,24,49,.55);border:1px solid var(--line);border-radius:6px;color:#dceaff;text-align:center}
+  #recordStatus{grid-column:1/-1;grid-row:5;margin:0;min-height:18px;color:#dceaff}
+  #liveCanvas{grid-column:1;grid-row:6;width:100%;height:100%;min-height:0;background:#073763;border:1px solid #17548f;border-radius:4px}
+  #signalQuality{grid-column:2;grid-row:6;margin:0!important;padding:12px;background:linear-gradient(180deg,#0a3563,#052444);border:1px solid #17548f;border-radius:7px;color:#dceaff;line-height:1.9;overflow:auto}
+  #signalQuality::before{content:"Qualidade do Sinal\A";white-space:pre-line;font-size:16px;font-weight:700;color:#fff}
+  #signalQuality::after{content:"\A\AParâmetros\A25 mm/s · 10 mm/mV\AFormato 4×3 + D2 Ritmo";white-space:pre-line;color:#b9cee6}
+  #liveStatus{grid-column:1;grid-row:7;margin:0;padding:6px 8px;background:rgba(3,24,49,.65);border:1px solid var(--line);border-radius:6px;color:#dceaff}
+  main>.card:first-child>p.muted:last-child{grid-column:2;grid-row:7;margin:0!important;padding:6px 8px;background:rgba(3,24,49,.65);border:1px solid var(--line);border-radius:6px;color:#b9cee6}
+  .muted{color:var(--muted)} input[type=text],input[type=date],input[type=number],input[type=password],select,textarea{background:#041e3d;color:#fff;border:1px solid var(--line)}
+  #configPanel,#patientPanel,#savePanel{background:linear-gradient(180deg,#0a3563,#062544);color:#fff;border:1px solid #2b74b5}
+  .config-tab{background:#0a3563;color:#dceaff;border-color:var(--line)} .config-tab.active{background:#0b5fae;color:#fff}
+  td,th{border-bottom-color:var(--line)} .tag{background:#0a3563;color:#dceaff}
+  #leadZoomPanel{background:linear-gradient(180deg,#0a3563,#031831)} #leadZoomCanvas{background:#073763;border-color:#17548f}
+  .q-bom{color:#35d07f}.q-atencao{color:#ffb020}.q-solto{color:#ff5964}.q-sem_sinal{color:#9fb8d4}
+  @media(max-width:1150px){main>.card:first-child{grid-template-columns:minmax(0,1fr) 225px}.livebar button{min-width:86px;min-height:54px;font-size:12px}}
+  @media(max-height:760px){.livebar button{min-height:48px}.livebar button::before{font-size:18px}#heartRateValue{font-size:26px}}
 </style>
 </head>
 <body>
@@ -201,7 +238,6 @@
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
       <button class="secondary" id="btnManual" onclick="openManual()">Manual</button>
-      <button class="secondary" id="btnVideo" onclick="openTraining()">Vídeo de treinamento</button>
       <button class="secondary" id="btnPresentation" onclick="togglePresentation()">Modo apresentação</button>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_60hz" checked onchange="saveConfig()">Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_muscular" checked onchange="saveConfig()">Filtro Muscular</label>
@@ -466,14 +502,6 @@
   </div>
 
 <div id="presentationBanner" class="hidden" role="status" style="background:#102a43;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px">Modo apresentação: dados do paciente ocultos. <button class="secondary" onclick="togglePresentation()">Sair do modo apresentação</button></div>
-<div id="trainingOverlay" class="hidden" role="dialog" aria-modal="true" aria-label="Vídeo de treinamento">
-  <section style="background:#fff;border-radius:14px;padding:16px;max-width:900px;width:94vw">
-    <div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">Vídeo de treinamento</h2>
-    <button class="secondary" onclick="closeTraining()">Voltar</button></div>
-    <video id="trainingVideo" controls preload="metadata" style="width:100%;margin-top:12px;background:#000" src="/treinamento.mp4"></video>
-    <p class="muted">Treinamento curto dentro do programa: preparar, eletrodos, qualidade do sinal, gravar e salvar. Sem dado de paciente.</p>
-  </section>
-</div>
 </main>
 <div id="confirmOverlay" class="hidden">
   <section id="confirmPanel">
@@ -1000,7 +1028,7 @@ function drawRecordedExam(){
   const cv=$('examViewCanvas'),ctx=cv.getContext('2d');
   const gain=parseFloat($('liveGain').value)||1;
   const fullScale=(rec.calibrated?3*(rec.counts_per_mv||200):600)/gain;
-  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#073763';ctx.fillRect(0,0,cv.width,cv.height);
   const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
   const cw=cv.width/cols,ch=gridH/rows;
   function median(vals){const s=vals.slice().sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0;}
@@ -1012,7 +1040,7 @@ function drawRecordedExam(){
     if(vals.length<2)return;
     const base=median(vals);
     const stride=Math.max(1,Math.floor(vals.length/w));
-    ctx.strokeStyle='#00e600';ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();
     let first=true;
     for(let i=0;i<vals.length;i+=stride){
       const x=ox+4+(w-8)*i/(vals.length-1);
@@ -1030,7 +1058,7 @@ function drawRecordedExam(){
 // Um ciclo de cada vez (sem polls concorrentes acumulando atraso), status
 // embutido na resposta de amostras, e a tela sempre no trecho mais recente:
 // se atrasar, descarta o atraso em vez de desenhar dados velhos.
-const liveOrder=['D1','V1','D2','V2','D3','V3','AVR','V4','AVL','V5','AVF','V6'];
+const liveOrder=['D1','D2','D3','AVR','AVL','AVF','V1','V2','V3','V4','V5','V6'];
 const liveRate=300;               // amostras/s que chegam da API (1200/4)
 const liveCellSecs=5, liveRhythmSecs=10, liveBufferSecs=30;
 let liveData={}, liveBase={}, liveSince=0, livePolling=false, liveState='conectando';
@@ -1596,7 +1624,7 @@ function drawLeadZoom(){
   const pxPerMm=h/60;
   const secsVisible=w/(25*pxPerMm); // janela que preenche a largura toda
   const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
-  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#073763';ctx.fillRect(0,0,w,h);
   // grade 1 mm fina / 5 mm forte, igual a folha (escura no preto)
   ctx.lineWidth=1;
   for(let x=0,i=0;x<=w;x+=pxPerMm,i++){
@@ -1631,7 +1659,7 @@ function drawLeadZoom(){
   }
   ctx.stroke();ctx.restore();
 }
-// qual derivacao esta sob o clique na tela ao vivo: grade 2x6 de
+// qual derivacao esta sob o clique na tela ao vivo: grade 4x3 de
 // celulas de 5 s + faixa de ritmo DII de 10 s embaixo (mesma
 // geometria do drawLive), convertendo o clique para as coordenadas
 // internas do canvas
@@ -1643,9 +1671,9 @@ function liveLeadAt(clientX,clientY){
   if(x<0||x>=cv.width||y<0||y>=cv.height)return null;
   const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;
   if(y>=gridH)return {name:'D2',secs:liveRhythmSecs};
-  const col=x<cv.width/2?0:1;
-  const row=Math.min(5,Math.floor(y/(gridH/6)));
-  return {name:liveOrder[row*2+col],secs:liveCellSecs};
+  const col=Math.min(3,Math.floor(x/(cv.width/4)));
+  const row=Math.min(2,Math.floor(y/(gridH/3)));
+  return {name:liveOrder[row*4+col],secs:liveCellSecs};
 }
 $('liveCanvas').addEventListener('click',ev=>{
   const hit=liveLeadAt(ev.clientX,ev.clientY);
@@ -1758,8 +1786,8 @@ function drawLive(){
   const cv=$('liveCanvas');fitCanvasToDisplay(cv);
   const ctx=cv.getContext('2d');
   const gain=parseFloat($('liveGain').value)||1;
-  ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
-  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
+  ctx.fillStyle='#073763';ctx.fillRect(0,0,cv.width,cv.height);
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=4,rows=3;
   const cw=cv.width/cols,ch=gridH/rows;
   const dpr=Math.min(2,window.devicePixelRatio||1);
   // px/mm fisico aproximado (96 dpi), limitado para a celula caber
@@ -1770,14 +1798,14 @@ function drawLive(){
     const secsVisible=w/(25*livePxPerMm);
     const vals=liveData[name].slice(-Math.ceil(secsVisible*liveRate));
     const saturated=liveSaturated.has(name);
-    ctx.strokeStyle=saturated?'#aa0000':'#333';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
+    ctx.strokeStyle=saturated?'#aa0000':'#14508c';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
     const labelH=Math.max(20,Math.min(34,ch*0.24));
     // rotulo por ultimo, depois da grade e do tracado: captando normal
     // fica azul solido e firme; solto continua vermelho desbotado.
     function drawLabel(){
       ctx.save();
       ctx.globalAlpha=saturated?0.65:1;
-      ctx.fillStyle=saturated?'#aa0000':'#0057d9';
+      ctx.fillStyle=saturated?'#aa0000':'#073763';
       ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
       ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';
       ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
@@ -1787,8 +1815,8 @@ function drawLive(){
     const pxPerMm=livePxPerMm;
     const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
     ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
-    for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
-    for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
+    for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#14508c':'#06294f';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
+    for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#14508c':'#06294f';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
     ctx.restore();
     if(vals.length<2){drawLabel();return;}
     const base=liveBase[name];
@@ -1862,7 +1890,7 @@ async function analyzeDynamisCalibration(){
 }
 checkUpdate(false); setInterval(()=>checkUpdate(false),6*60*60*1000);
 
-// v0.12.0: qualidade do sinal, manual, video, apresentacao, atalhos
+// v0.12.0: qualidade do sinal, manual, apresentacao, atalhos
 let presentationMode=false;
 function togglePresentation(){
   presentationMode=!presentationMode;
@@ -1883,8 +1911,6 @@ async function sairQuiosque(){const pin=prompt('PIN do suporte para sair do modo
   aplicarQuiosque(false); if(document.exitFullscreen)document.exitFullscreen().catch(()=>{}); setStatus('Modo quiosque desligado nesta tela. Para desligar de vez, desmarque em Configuração.','ok');}
   catch(e){setStatus(e.message,'warn');}}
 document.addEventListener('keydown',ev=>{if(quiosque&&['F11','F12'].includes(ev.key))ev.preventDefault();});
-function openTraining(){$('trainingOverlay').classList.remove('hidden');const v=$('trainingVideo');if(v)v.play().catch(()=>{});}
-function closeTraining(){$('trainingOverlay').classList.add('hidden');const v=$('trainingVideo');if(v)v.pause();}
 async function refreshSignalQuality(){
   try{
     const j=await api('/api/qualidade');

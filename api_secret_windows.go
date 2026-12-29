@@ -16,11 +16,11 @@ type dataBlob struct {
 }
 
 var (
-	crypt32                  = syscall.NewLazyDLL("crypt32.dll")
-	apiKernel32              = syscall.NewLazyDLL("kernel32.dll")
-	procCryptProtectData     = crypt32.NewProc("CryptProtectData")
-	procCryptUnprotectData   = crypt32.NewProc("CryptUnprotectData")
-	procLocalFree            = apiKernel32.NewProc("LocalFree")
+	crypt32                = syscall.NewLazyDLL("crypt32.dll")
+	apiKernel32            = syscall.NewLazyDLL("kernel32.dll")
+	procCryptProtectData   = crypt32.NewProc("CryptProtectData")
+	procCryptUnprotectData = crypt32.NewProc("CryptUnprotectData")
+	procLocalFree          = apiKernel32.NewProc("LocalFree")
 )
 
 func protectAPIToken(token string) (string, error) {

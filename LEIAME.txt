@@ -1,3 +1,4 @@
+v0.15.0: layout azul-marinho igual a imagem de referencia (botoes grandes, grade 4x3 azul, tracado branco, D2 ritmo, painel lateral e rodape), web no mesmo visual. Video de treinamento removido do programa e dos pacotes; manual mantido. Snapshot v0.14.0 antes. So .ecgpack.
 v0.14.0: assinatura completa preparada (guia de compra/instalacao, Assinar-Tudo, verificar, PDF, certificado local de TESTE marcado) e treinamento gravado para unidades (96 s dentro do programa e Treinamento-Unidades-ECG.mp4 separado com roteiro). Snapshot v0.13.0 antes. So .ecgpack.
 v0.13.0: impressora por unidade, modo quiosque com PIN, PDF assinado preparado (certificado do operador), painel da diretoria, alerta offline, atualizacao em massa preparada e perfis enfermeiro/medico/suporte/diretoria. Sem dois monitores. So .ecgpack.
 

@@ -121,7 +121,7 @@ func pdfSignatureStatus(pdf []byte) map[string]any {
 func handleKioskStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{
 		"quiosque": kioskEnabled(), "unidade": unidadeAtual(),
-		"impressora": strings.TrimSpace(cfg.PrinterName),
+		"impressora":   strings.TrimSpace(cfg.PrinterName),
 		"pin_definido": cfg.KioskPINHash != "",
 	})
 }
@@ -131,7 +131,9 @@ func handleKioskExit(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
 		return
 	}
-	var req struct{ PIN string `json:"pin"` }
+	var req struct {
+		PIN string `json:"pin"`
+	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	if cfg.KioskPINHash == "" || kioskPINHash(strings.TrimSpace(req.PIN)) != cfg.KioskPINHash {
 		writeJSON(w, 403, map[string]string{"error": "PIN do modo quiosque incorreto."})
@@ -187,10 +189,10 @@ func (s *pilotoServer) handlePainel(w http.ResponseWriter, r *http.Request, sess
 // ---------- alerta de aparelho offline ----------
 
 type alertaOffline struct {
-	Agente string `json:"agente"`
-	Unidade string `json:"unidade"`
-	UltimoSinal string `json:"ultimo_sinal"`
-	SegundosSemSinal int64 `json:"segundos_sem_sinal"`
+	Agente           string `json:"agente"`
+	Unidade          string `json:"unidade"`
+	UltimoSinal      string `json:"ultimo_sinal"`
+	SegundosSemSinal int64  `json:"segundos_sem_sinal"`
 }
 
 func (s *pilotoServer) alertasOffline(now time.Time) []alertaOffline {
@@ -207,7 +209,7 @@ func (s *pilotoServer) alertasOffline(now time.Time) []alertaOffline {
 	for _, a := range s.agents {
 		if now.Sub(a.LastSeen) > limite {
 			out = append(out, alertaOffline{Agente: a.Name, Unidade: unidadeAtual(),
-				UltimoSinal: a.LastSeen.Format(time.RFC3339),
+				UltimoSinal:      a.LastSeen.Format(time.RFC3339),
 				SegundosSemSinal: int64(now.Sub(a.LastSeen).Seconds())})
 		}
 	}
@@ -263,8 +265,8 @@ func atualizacaoMassaManifesto() map[string]any {
 	hash := strings.TrimSpace(os.Getenv("ECG_ATUALIZACAO_SHA256"))
 	return map[string]any{"versao": versao, "url": url, "sha256": hash,
 		"preparada": versao != "" && url != "" && hash != "",
-		"atual": appVersion,
-		"nota": "Atualizacao em massa preparada: o suporte define versao, URL e SHA-256 do pacote; cada servico confere o hash antes de trocar e nunca atualiza gravando exame."}
+		"atual":     appVersion,
+		"nota":      "Atualizacao em massa preparada: o suporte define versao, URL e SHA-256 do pacote; cada servico confere o hash antes de trocar e nunca atualiza gravando exame."}
 }
 
 func (s *pilotoServer) handleAtualizacaoMassa(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
