@@ -47,14 +47,14 @@ func TestPilotoLivePretoBrancoLeve(t *testing.T) {
 		t.Fatal(err)
 	}
 	html := string(data)
-	live := html[strings.Index(html, "function grid"):strings.Index(html, "/* folha do exame enviado")]
+	live := html[strings.Index(html, "// tela ao vivo igual ao executavel"):strings.Index(html, "/* folha do exame enviado")]
 	for _, want := range []string{`fillStyle="#000"`, `strokeStyle="#fff"`,
-		"ctx.clip()", "maxPts", "lineWidth=1.5"} {
+		"ctx.clip()", "stride", "lineWidth=1.4"} {
 		if !strings.Contains(live, want) {
 			t.Errorf("tela ao vivo sem %q", want)
 		}
 	}
-	for _, bad := range []string{"#f6c9d4", "#ee8fa8", `fillStyle="#fff"`} {
+	for _, bad := range []string{"#f6c9d4", "#ee8fa8"} { // rosa so na folha; branco e tracado/rotulo
 		if strings.Contains(live, bad) {
 			t.Errorf("tela ao vivo ainda tem %q (folha rosa e so no exame)", bad)
 		}

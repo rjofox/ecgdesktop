@@ -53,6 +53,9 @@ type Config struct {
 	// filtros da tela ao vivo: nil = ligado (padrao, igual WinCardio)
 	Filter60Hz        *bool  `json:"filter_60hz,omitempty"`
 	FilterMuscular    *bool  `json:"filter_muscular,omitempty"`
+	// ganho da tela ao vivo (0,5/1/2), salvo pelo botao
+	// Salvar configuracoes da Configuracao em abas
+	LiveGain float64 `json:"live_gain,omitempty"`
 	OutputFolder      string `json:"output_folder"`
 	APIURL            string `json:"api_url,omitempty"`
 	APITokenProtected string `json:"api_token_protected,omitempty"`
@@ -409,6 +412,9 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		next.APITokenProtected = cfg.APITokenProtected
 	}
 	next.APIClearToken = false
+	if next.LiveGain != 0.5 && next.LiveGain != 1 && next.LiveGain != 2 {
+		next.LiveGain = cfg.LiveGain // valor fora da lista: mantem o salvo
+	}
 	cfg = next
 	if cfg.OutputFolder == "" {
 		cfg.OutputFolder = defaultOutput()

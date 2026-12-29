@@ -15,9 +15,10 @@
 
 ## Diagnóstico (`diagnostico.go`)
 
-Botão discreto **Diagnóstico** na tela ao vivo: **Iniciar captura
-de diagnóstico** → reproduzir o problema (fechar o painel não para
-a captura) → **Finalizar gravação e gerar relatório**. Gera txt em
+Aba **Diagnóstico** dentro de **Configuração** (executável e web;
+fora da tela principal): **Iniciar captura de diagnóstico** →
+reproduzir o problema (fechar a Configuração não para a captura) →
+**Finalizar gravação e gerar relatório**. Gera txt em
 Downloads com resumo, estado no início/fim e linhas de 1 em 1 s +
 eventos (etapas da recuperação do Dynamis, flags, saturação,
 plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
@@ -37,6 +38,13 @@ endereço configurado, nada é enviado — nenhum endereço é
 inventado no código. Falha de rede: exame fica guardado e
 reenvia sozinho. A chave nunca aparece inteira nem vai para
 log.
+
+## Configuração em abas
+
+No executável e na web, **Configuração** organiza as seções em
+abas: **Aparelho**, **API do site**, **Opções avançadas**,
+**Diagnóstico** (e, no executável, **Pastas e modo assistido**).
+Opções avançadas e Diagnóstico não ficam mais na tela principal.
 
 ## Piloto web / serviço local (`piloto*.go`)
 

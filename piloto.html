@@ -5,41 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECG — Plataforma de Laudos (Piloto)</title>
 <style>
-  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;
-        --acc:#e11d48;--ok:#16a34a;--warn:#d97706}
+  :root{--bg:#0d5aa6;--card:#eaf4ff;--line:#bcd7f2;--txt:#102a43;--mut:#486581;
+        --acc:#0b4f8a;--ok:#137547;--warn:#9a6200}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--txt)}
-  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;color:#fff}
   .logo{width:40px;height:40px;background:#000;border-radius:9px;display:flex;align-items:center;justify-content:center}
   .logo svg{width:30px;height:30px}
   h1{font-size:19px;margin:0}
-  .sub{color:var(--mut);font-size:13px}
+  .sub{color:#cfe3ee;font-size:13px}
   .piloto{background:var(--warn);color:#fff;font-weight:700;border-radius:6px;padding:2px 9px;font-size:12px}
   main{max-width:1180px;margin:0 auto;padding:20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
   label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
   input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);
-    background:#0b1220;color:var(--txt);font-size:15px}
+    background:#fff;color:var(--txt);font-size:15px}
   textarea{min-height:130px}
   button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 20px;
     font-size:15px;font-weight:600;cursor:pointer}
-  button.sec{background:#334155}
+  button.sec{background:#e7eef3;color:var(--txt)}
   button:disabled{opacity:.5;cursor:default}
   .row{display:flex;gap:14px;flex-wrap:wrap}
   .row>div{flex:1;min-width:180px}
-  .err{color:#fda4af;margin-top:10px;white-space:pre-wrap}
-  .ok{color:#86efac;margin-top:10px;white-space:pre-wrap}
+  .err{color:#b3261e;margin-top:10px;white-space:pre-wrap}
+  .ok{color:var(--ok);margin-top:10px;white-space:pre-wrap}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
   th{color:var(--mut);font-weight:600}
-  .badge{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#334155}
-  .badge.queue{background:#7c2d12}.badge.done{background:#14532d}.badge.rec{background:#7f1d1d}
-  canvas{width:100%;background:#fff;border-radius:10px}
+  .badge{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#e7eef3}
+  .badge.queue{background:#fde68a}.badge.done{background:#bbf7d0}.badge.rec{background:#fecaca}
+  canvas{width:100%;background:#000;border-radius:10px}
   .hidden{display:none}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .fc{font-size:30px;font-weight:800;color:#f43f5e}
   .mut{color:var(--mut);font-size:13px}
-  a{color:#fda4af}
+  a{color:var(--acc)}
 
   /* aviso destacado de calibracao, igual ao executavel: cartao
      central sobre a tela enquanto detecta/calibra/prepara.
@@ -75,12 +75,56 @@
   .support-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   @media (max-width:720px){.support-grid{grid-template-columns:1fr}}
   .support-box{border:1px solid var(--line);border-radius:12px;padding:18px;
-    background:#0b1220}
+    background:#fff}
   .support-box h3{margin-top:0}
   .support-box code{display:block;background:#000;color:#e2e8f0;border-radius:8px;
     padding:10px 12px;margin:10px 0;font-size:13px;white-space:pre-wrap}
   a.download{display:inline-block;background:var(--acc);color:#fff;border-radius:8px;
     padding:11px 18px;font-weight:600;text-decoration:none;margin-top:8px}
+  /* rodape da tela ao vivo: FC destacada e aviso ao lado dela
+     (cabo solto no Dynamis avisa so aqui, sem cartao central) */
+  .live-footer{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  #heartRateBox{display:inline-flex;align-items:baseline;gap:6px;flex:0 0 auto;white-space:nowrap;
+    border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:#fff5f5}
+  #heartRateBox .heart-rate-label{font-size:14px;font-weight:bold;color:#b3261e}
+  #fc{font-size:30px;font-weight:bold;line-height:1.1;color:#b3261e;min-width:2ch;text-align:center}
+  #heartRateBox .heart-rate-unit{font-size:14px;color:var(--mut)}
+  #heartRateBox.empty{background:#f8fafc}
+  #heartRateBox.empty .heart-rate-label,#heartRateBox.empty #fc{color:var(--mut)}
+  .live-footer label{display:inline-flex;gap:4px;align-items:center;font-size:13px;
+    color:var(--mut);margin:0;cursor:pointer}
+  #live-note{flex:1 1 260px}
+  #live-note.warn{color:#b3261e;font-weight:600}
+  #live{height:68dvh;display:block;cursor:zoom-in}
+  /* derivacao ampliada ao clicar, igual ao executavel */
+  #leadZoomOverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:60;
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  #leadZoomOverlay.hidden{display:none}
+  #leadZoomPanel{background:var(--bg);height:calc(100dvh - 36px);border-radius:14px;
+    width:100%;padding:14px 16px 16px;color:#fff;max-height:calc(100dvh - 36px);
+    display:flex;flex-direction:column}
+  #leadZoomBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  #leadZoomTitle{margin:0;font-size:20px}
+  #leadZoomInfo{color:#cfe3ee;font-size:14px}
+  #leadZoomInfo.warn{color:#f0a49c}
+  #leadZoomClose{margin-left:auto}
+  #leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto;display:block;
+    background:#000;border:1px solid #333;border-radius:8px}
+  /* Configuracao: Opcoes avancadas e Diagnostico ficam aqui
+     dentro, fora da tela principal */
+  #configOverlay{position:fixed;inset:0;background:rgba(10,25,35,.55);z-index:55;
+    display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+  #configOverlay.hidden{display:none}
+  #configPanel{background:var(--card);border-radius:14px;max-width:760px;width:100%;
+    padding:18px;max-height:calc(100dvh - 48px);overflow:auto;color:var(--txt)}
+  #configPanel .support-box{margin-bottom:14px}
+  #diagOpen.capturing{outline:2px solid #b3261e;color:#b3261e;font-weight:bold}
+  /* abas dentro de Configuracao, organizando as secoes */
+  .config-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:12px 0 14px}
+  .config-tab{background:#dbeafe;color:var(--txt);border:1px solid var(--line);border-bottom:0;
+    border-radius:10px 10px 0 0;padding:9px 14px;font-size:14px;cursor:pointer;font-weight:400}
+  .config-tab.active{background:var(--acc);color:#fff;font-weight:bold}
+  .config-pane.hidden{display:none}
 </style>
 </head>
 <body>
@@ -102,6 +146,16 @@
   <p id="deviceNoticeDetail"></p>
   <div id="deviceNoticeBarWrap" class="hidden"><div id="deviceNoticeBar"></div></div>
   <button id="btn-restart-conn" class="hidden" onclick="reiniciarConexao()">Reiniciar conexão</button>
+</div>
+<div id="leadZoomOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="leadZoomTitle">
+  <section id="leadZoomPanel">
+    <div id="leadZoomBar">
+      <h2 id="leadZoomTitle">Derivação</h2>
+      <span id="leadZoomInfo"></span>
+      <button id="leadZoomClose" class="sec" onclick="closeLeadZoom()">Voltar</button>
+    </div>
+    <canvas id="leadZoomCanvas" width="1200" height="560"></canvas>
+  </section>
 </div>
 <main>
   <section id="close-warning" class="card hidden" style="border-color:var(--warn)">
@@ -276,8 +330,15 @@ sudo udevadm control --reload-rules</code>
       de verdade: feche o programa, conecte ele no USB, feche o programa do
       fabricante e abra o programa sem a flag.</div>
     </div>
-    <div class="card">
-      <h2 style="margin-top:0">Novo exame</h2>
+    <div class="card" id="cadastro-card">
+      <div class="topbar">
+        <h2 style="margin:0">Exame Eletrocardiograma — <span id="examState">Parado</span></h2>
+        <span><button id="btn-new-exam" onclick="novoExame()">Novo Exame</button>
+        <button class="sec" onclick="openConfig()">Configuração</button></span>
+      </div>
+      <p class="mut">Clique em <strong>Novo Exame</strong> para cadastrar o paciente.
+         Se a leitura estiver parada, ele inicia a leitura também; já lendo,
+         só abre o cadastro, sem reiniciar.</p>
       <div class="row">
         <div style="flex:2"><label>Nome do paciente *</label><input id="p-name"></div>
         <div><label>CPF (opcional)</label><input id="p-cpf" placeholder="000.000.000-00"></div>
@@ -293,10 +354,16 @@ sudo udevadm control --reload-rules</code>
     <div class="card">
       <div class="topbar">
         <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
-        <div>FC <span class="fc" id="fc">--</span> bpm</div>
+        <div class="mut">25 mm/s · 10 mm/mV · clique numa derivação para ver maior</div>
       </div>
-      <canvas id="live" width="1280" height="680" style="margin-top:14px"></canvas>
-      <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
+      <canvas id="live" width="1280" height="680" style="margin-top:14px"
+              title="Clique numa derivação para ver maior"></canvas>
+      <div class="live-footer">
+        <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="fc">--</span><span class="heart-rate-unit">bpm</span></div>
+        <label><input type="checkbox" id="filter_60hz" checked onchange="salvarFiltros()">Filtro 60Hz</label>
+        <label><input type="checkbox" id="filter_muscular" checked onchange="salvarFiltros()">Filtro Muscular</label>
+        <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
+      </div>
     </div>
 
     <div class="card">
@@ -324,11 +391,86 @@ sudo udevadm control --reload-rules</code>
     </div>
   </section>
 
+  <div id="configOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="configTitle">
+  <section id="configPanel">
+    <div class="topbar">
+      <h2 id="configTitle" style="margin:0">Configuração</h2>
+      <button class="sec" onclick="closeConfig()">Fechar</button>
+    </div>
+    <p class="mut">A leitura ao vivo continua rodando com este painel aberto.
+       As seções ficam nas abas abaixo, fora da tela principal.</p>
+    <div class="config-tabs" role="tablist" aria-label="Seções da configuração">
+      <button class="config-tab active" id="tab-aparelho" role="tab" onclick="showConfigTab('aparelho')">Aparelho</button>
+      <button class="config-tab" id="tab-api" role="tab" onclick="showConfigTab('api')">API do site</button>
+      <button class="config-tab" id="tab-avancadas" role="tab" onclick="showConfigTab('avancadas')">Opções avançadas</button>
+      <button class="config-tab" id="tab-diagnostico" role="tab" onclick="showConfigTab('diagnostico')"><span id="diagOpen">Diagnóstico</span></button>
+    </div>
+
+    <div class="config-pane" id="pane-aparelho">
+      <p class="mut"><strong>Aparelho:</strong> <span id="config-agent-status">procurando o aparelho conectado…</span></p>
+      <p class="mut">Reiniciar só a conexão com o aparelho em caso de erro
+         (não desliga o sistema) ou conferir o aparelho conectado neste computador.</p>
+      <div class="row">
+        <button class="sec" onclick="reiniciarConexao()">Reiniciar conexão</button>
+        <button class="sec" onclick="conferirAparelho()">Conferir aparelho agora</button>
+      </div>
+      <div id="conferencia-config" style="margin-top:8px"></div>
+    </div>
+
+    <div class="config-pane hidden" id="pane-api">
+      <h3 style="margin-top:0">API do site — enviar exame automaticamente</h3>
+      <p class="mut" id="api-envio-status">Conferindo a integração com o site da empresa…</p>
+      <p class="mut">Ao gravar, o exame fica <strong>aguardando laudo na
+         plataforma</strong> da empresa, com o arquivo .ecgpack para baixar na
+         lista de exames enviados. O envio automático só acontece quando quem
+         instala configura o endereço da API no programa local
+         (INTEGRACAO-PLATAFORMA.txt, dentro do pacote) — nenhum endereço é
+         inventado aqui, e endereço/chave não aparecem nesta tela.</p>
+    </div>
+
+    <div class="config-pane hidden" id="pane-avancadas">
+      <h3 style="margin-top:0">Opções avançadas</h3>
+      <p class="mut">Suporte com programa, drivers e roteiro da demonstração,
+         e os filtros da tela ao vivo (também ficam no rodapé, ao lado da FC).</p>
+      <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 14px 12px 0;cursor:pointer"><input type="checkbox" id="cfg_filter_60hz" checked>Filtro 60Hz</label>
+      <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px;cursor:pointer"><input type="checkbox" id="cfg_filter_muscular" checked>Filtro Muscular</label>
+      <div class="row">
+        <button class="sec" onclick="closeConfig();show('view-support')">Suporte</button>
+        <a class="download" href="/suporte/apresentacao.txt" download>Baixar roteiro da demonstração</a>
+      </div>
+    </div>
+
+    <div class="config-pane hidden" id="pane-diagnostico">
+      <h3 style="margin-top:0">Diagnóstico</h3>
+      <p class="mut">Para investigar problema no aparelho (ex.: derivação solta
+         que não volta). Grava de segundo em segundo aparelho, porta, flags,
+         derivação saturada/solta, etapas da recuperação, tempos e erros —
+         <strong>sem dado de paciente, CPF, senha, chave ou serial</strong>.</p>
+      <p class="mut"><strong>1.</strong> Clique em <strong>Iniciar captura de diagnóstico</strong>.<br>
+      <strong>2.</strong> Feche este painel e reproduza o problema na tela ao vivo
+      (ex.: solte uma derivação, espere, reconecte). A captura continua.<br>
+      <strong>3.</strong> Volte em Configuração → Diagnóstico e clique em
+      <strong>Finalizar gravação e gerar relatório</strong>.</p>
+      <div class="row">
+        <button id="diagStart" onclick="startDiagCapture()">Iniciar captura de diagnóstico</button>
+        <button id="diagFinish" class="sec" onclick="finishDiagCapture()" disabled>Finalizar gravação e gerar relatório</button>
+      </div>
+      <p class="mut" id="diagStatus">Nenhuma captura de diagnóstico rodando.</p>
+      <p class="mut hidden" id="diagDownload"><a href="/api/cliente/diagnostico/ultimo.txt" download>Baixar relatório de diagnóstico (.txt)</a></p>
+    </div>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:12px;align-items:center">
+      <button onclick="salvarConfiguracoes()">Salvar configurações</button>
+      <button class="sec" onclick="closeConfig()">Voltar</button>
+      <span class="mut" id="configSaveStatus" role="status"></span>
+    </div>
+  </section>
+  </div>
 </main>
 
 <script>
 let me=null, currentExam=null, liveTimer=null, listTimer=null;
 let clientExams=[];
+let liveState="parado", liveLeads=null, liveCountsPerMV=0, liveLoose=new Set();
 let examReady=false, examLockReason="Detectando o aparelho conectado…", recordingNow=false;
 const LEADS=["D1","D2","D3","AVR","AVL","AVF","V1","V2","V3","V4","V5","V6"];
 const LABELS={D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF",
@@ -372,7 +514,9 @@ async function carregarAutostart(){
    visto ou nao, programa do fabricante segurando, permissao no
    Linux, e o que fazer em cada caso */
 async function conferirAparelho(){
-  const box=document.getElementById("conferencia");
+  const box=document.getElementById(
+    document.getElementById("configOverlay").classList.contains("hidden")
+      ?"conferencia":"conferencia-config");
   box.innerHTML='<p class="mut">Conferindo o aparelho conectado…</p>';
   try{
     const d=await api("/api/conferencia");
@@ -421,7 +565,7 @@ async function logout(){
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
   show("view-client"); loadClient();
-  liveTimer=setInterval(loadLive,600); loadLive();
+  liveTimer=setInterval(loadLive,250); loadLive(); carregarFiltros();
   listTimer=setInterval(loadClient,4000);
 }
 function statusBadge(s){
@@ -505,6 +649,133 @@ async function loadClient(){
     renderClientExams();
   }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
 }
+/* Novo Exame, igual ao executavel: leitura parada -> inicia a
+   leitura (conecta no aparelho) e abre o cadastro; ja lendo ou
+   conectando -> so abre o cadastro, sem reiniciar. */
+async function novoExame(){
+  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note"])
+    document.getElementById(id).value="";
+  msg("client-msg","",true);
+  if(liveState!=="rodando"&&liveState!=="conectando"){
+    liveState="conectando"; updateExamState();
+    try{ await api("/api/suporte/reiniciar-conexao",{method:"POST",body:{}}); }
+    catch(e){ /* modo servidor separado: agente ja detecta sozinho */ }
+    loadLive();
+  }
+  document.getElementById("cadastro-card").scrollIntoView({behavior:"smooth"});
+  document.getElementById("p-name").focus();
+}
+function updateExamState(){
+  document.getElementById("examState").textContent=
+    (liveState==="rodando"||liveState==="conectando")?"Em Execução":"Parado";
+}
+/* filtros 60 Hz/muscular ligaveis, ligados por padrao e
+   persistidos neste navegador + no programa local */
+function carregarFiltros(){
+  try{
+    const f=JSON.parse(localStorage.getItem("ecg-filtros")||"{}");
+    if(f.filter_60hz!==undefined) document.getElementById("filter_60hz").checked=!!f.filter_60hz;
+    if(f.filter_muscular!==undefined) document.getElementById("filter_muscular").checked=!!f.filter_muscular;
+  }catch(e){}
+}
+async function salvarFiltros(){
+  const body={filter_60hz:document.getElementById("filter_60hz").checked,
+              filter_muscular:document.getElementById("filter_muscular").checked};
+  try{ localStorage.setItem("ecg-filtros",JSON.stringify(body)); }catch(e){}
+  try{ await api("/api/cliente/filtros",{method:"POST",body}); return true; }
+  catch(e){ return false; }
+}
+/* Configuracao (web): Opcoes avancadas e Diagnostico dentro,
+   fora da tela principal, igual ao executavel */
+let diagTimer=null, configTab="aparelho";
+function showConfigTab(name){
+  configTab=name;
+  for(const t of ["aparelho","api","avancadas","diagnostico"]){
+    document.getElementById("pane-"+t).classList.toggle("hidden",t!==name);
+    document.getElementById("tab-"+t).classList.toggle("active",t===name);
+    document.getElementById("tab-"+t).setAttribute("aria-selected",t===name?"true":"false");
+  }
+  if(name==="diagnostico"){
+    refreshDiagStatus();
+    if(diagTimer)clearInterval(diagTimer);
+    diagTimer=setInterval(refreshDiagStatus,1000);
+  }else if(diagTimer){clearInterval(diagTimer);diagTimer=null;}
+}
+function openConfig(tab){
+  document.getElementById("configOverlay").classList.remove("hidden");
+  document.getElementById("cfg_filter_60hz").checked=
+    document.getElementById("filter_60hz").checked;
+  document.getElementById("cfg_filter_muscular").checked=
+    document.getElementById("filter_muscular").checked;
+  if(!tab){try{tab=localStorage.getItem("ecg-config-aba")||configTab;}catch(e){tab=configTab;}}
+  showConfigTab(tab);
+}
+/* Salvar configuracoes (web): persiste filtros neste navegador
+   e no programa local (comando ao agente) e a aba escolhida */
+async function salvarConfiguracoes(){
+  document.getElementById("filter_60hz").checked=
+    document.getElementById("cfg_filter_60hz").checked;
+  document.getElementById("filter_muscular").checked=
+    document.getElementById("cfg_filter_muscular").checked;
+  const st=document.getElementById("configSaveStatus");
+  st.textContent="Salvando…";
+  try{ localStorage.setItem("ecg-config-aba",configTab); }catch(e){}
+  const ok=await salvarFiltros();
+  st.textContent=ok?"✔ Configurações salvas."
+    :"Configurações salvas neste navegador; o programa local não respondeu agora.";
+}
+function closeConfig(){
+  document.getElementById("configOverlay").classList.add("hidden");
+  if(diagTimer){clearInterval(diagTimer);diagTimer=null;}
+}
+function diagSetCapturing(active){
+  document.getElementById("diagStart").disabled=!!active;
+  document.getElementById("diagFinish").disabled=!active;
+  const b=document.getElementById("diagOpen");
+  b.classList.toggle("capturing",!!active);
+  b.textContent=active?"Diagnóstico ●":"Diagnóstico";
+}
+async function refreshDiagStatus(){
+  try{
+    const j=await api("/api/cliente/diagnostico/status");
+    diagSetCapturing(j.active);
+    const el=document.getElementById("diagStatus");
+    if(j.active){
+      el.className="mut";
+      el.textContent="● Capturando diagnóstico há "+(j.elapsed_seconds||0)+
+        " s ("+(j.lines||0)+" linhas). Reproduza o problema e finalize para gerar o relatório.";
+    }else if(!el.dataset.done){
+      el.textContent="Nenhuma captura de diagnóstico rodando.";
+    }
+    return j;
+  }catch(e){return null;}
+}
+async function startDiagCapture(){
+  try{
+    const j=await api("/api/cliente/diagnostico/iniciar",{method:"POST",body:{}});
+    delete document.getElementById("diagStatus").dataset.done;
+    document.getElementById("diagDownload").classList.add("hidden");
+    diagSetCapturing(true);
+    document.getElementById("diagStatus").textContent="● "+(j.ok||"Captura iniciada.");
+  }catch(e){
+    document.getElementById("diagStatus").textContent=e.message;
+    refreshDiagStatus();
+  }
+}
+async function finishDiagCapture(){
+  document.getElementById("diagFinish").disabled=true;
+  try{
+    const j=await api("/api/cliente/diagnostico/finalizar",{method:"POST",body:{}});
+    diagSetCapturing(false);
+    const el=document.getElementById("diagStatus");
+    el.dataset.done="1";
+    el.textContent="✔ "+(j.ok||"Relatório gerado.");
+    document.getElementById("diagDownload").classList.remove("hidden");
+  }catch(e){
+    document.getElementById("diagStatus").textContent=e.message;
+    refreshDiagStatus();
+  }
+}
 async function createAndRecord(){
   if(!examReady){ msg("client-msg",examLockReason); return; }
   const btn=document.getElementById("btn-record");
@@ -530,12 +801,24 @@ async function createAndRecord(){
 // progresso; vermelho em erro/sem aparelho; "pronto" por alguns
 // segundos ao liberar. Cadastrar/gravar so depois de pronto.
 let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
+/* cabo solto no Dynamis: sem aviso grande central (nem na
+   contagem do reset curto, nem no fallback fechar/reabrir);
+   aviso so no rodape, ao lado da FC. Recuperacao curta sem
+   fechar a porta continua igual no programa local. */
+function dynamisLooseRecovery(st){
+  return st.device==="dynamis"&&(st.loose||
+    (st.loose_leads&&st.loose_leads.length>0)||
+    st.dynamis_recovery_stage>0||st.dynamis_short_resetting||
+    st.dynamis_short_reset_evaluating);
+}
 function deviceNoticeFor(d){
   if(d.simulated) return null; // simulador so com flag de desenvolvimento: banner proprio
   if(!d.online)
     return {kind:"busy",title:"Detectando aparelho…",
       detail:"Procurando o Dynamis, o WinCardio v5, o WinCardio v6 ou o WinCardio Rev 2 conectado neste computador. O exame libera somente após a detecção, a calibração e a preparação."};
   const s=d.status||{}, msg=s.message||"";
+  if(dynamisLooseRecovery(s)&&(s.state==="rodando"||s.state==="conectando"))
+    return null; // cabo solto no Dynamis: aviso so no rodape, ao lado da FC
   const name=s.device_name||"Aparelho";
   const port=s.port?" · "+s.port:"";
   const dwell=msg.match(/descarregar \((\d+) s de (\d+) s\)/);
@@ -587,6 +870,13 @@ function deviceNoticeFor(d){
 function updateDeviceNotice(d){
   const box=document.getElementById("deviceNotice");
   if(!me){ box.classList.add("hidden"); return; }
+  const st0=d.status||{};
+  if(dynamisLooseRecovery(st0)&&(st0.state==="rodando"||st0.state==="conectando")){
+    // sem cartao central e sem "pronto" ao recuperar do cabo solto
+    noticeWasBusy=false; noticeReadyUntil=0; noticeSettleTotal=0;
+    box.classList.add("hidden");
+    return;
+  }
   const n=deviceNoticeFor(d);
   if(n){
     noticeWasBusy=true; noticeReadyUntil=0;
@@ -647,89 +937,216 @@ async function loadLive(){
     examLockReason=d.lock_reason||"Aguardando o aparelho ficar pronto…";
     updateExamLock(); updateDeviceNotice(d);
     if(!d.online){
+      liveState="parado"; updateExamState();
       st.textContent="procurando o aparelho conectado…";
       document.getElementById("fc").textContent="--";
-      drawLive(null,200);
+      document.getElementById("heartRateBox").classList.add("empty");
+      liveLeads=null; liveLoose=new Set();
+      drawLive(); drawLeadZoom();
       return;
     }
     const s=d.status||{};
+    liveState=s.state||"parado"; updateExamState();
+    liveLeads=d.leads||null;
+    liveCountsPerMV=s.counts_per_mv||0;
+    liveLoose=new Set(s.loose_leads||s.saturated_leads||[]);
     st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
       (d.simulated?" · SIMULADOR DE DESENVOLVIMENTO":"");
+    document.getElementById("config-agent-status").textContent=st.textContent;
+    document.getElementById("api-envio-status").textContent=d.envio_configurado
+      ?"Envio automático para o site da empresa configurado neste programa local."
+      :"Envio automático ainda não configurado: o exame fica guardado aqui, aguardando integração com a plataforma.";
     const fcOk=d.ready&&s.heart_rate>=20&&s.heart_rate<=220&&
-      !(s.loose_leads||[]).includes("DII");
-    document.getElementById("fc").textContent=
-      fcOk?Math.round(s.heart_rate):"--";
-    document.getElementById("live-note").textContent=
-      (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 10 mm/mV."
-        :"Escala em contagens, sem calibração em mV (Dynamis).")+
-      (s.loose?" Derivação solta: "+(s.loose_leads||[]).join(", "):"");
-    drawLive(d.leads,s.counts_per_mv||200);
+      !(s.loose_leads||[]).includes("DII")&&!liveLoose.has("D2");
+    document.getElementById("fc").textContent=fcOk?Math.round(s.heart_rate):"--";
+    document.getElementById("heartRateBox").classList.toggle("empty",!fcOk);
+    /* rodape ao lado da FC: escala + cabo solto/recuperacao */
+    const note=document.getElementById("live-note");
+    const loose=!!s.loose||liveLoose.size>0;
+    note.className="mut"+(loose?" warn":"");
+    note.textContent=
+      (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 25 mm/s · 10 mm/mV."
+        :"25 mm/s · escala em contagens, sem calibração em mV (Dynamis).")+
+      (liveLoose.size?" ATENÇÃO: "+[...liveLoose].join(", ")+" solto."
+        :(loose?" ATENÇÃO: eletrodo solto/saturado (flags do aparelho).":""))+
+      (loose&&s.device==="dynamis"&&(s.dynamis_short_resetting||s.dynamis_short_reset_evaluating)
+        ?" Tentando recuperar sem fechar a porta"+(s.dynamis_recovery_stage?" (tentativa "+s.dynamis_recovery_stage+")":"")+".":"")+
+      (loose&&s.loose_confirmed===false?" Voltando a ler, conferindo o sinal…":"")+
+      (loose&&s.auto_reconnect_enabled&&s.auto_reconnect_in_seconds>=0
+        ?" Reconectando automaticamente em "+s.auto_reconnect_in_seconds+" s.":"");
+    drawLive(); drawLeadZoom();
   }catch(e){ /* proximo ciclo tenta de novo */ }
 }
-// tela ao vivo leve: fundo preto, grade discreta escura e tracado
-// em linha branca fina, sem preenchimento. A folha rosa fica so na
-// folha do exame enviado. Pontos limitados por quadro
-// (decimacao) e recorte na borda de cada derivacao: sinal saturado
-// ou fora de escala encosta na borda, nunca vira bloco cheio.
-function grid(ctx,W,H){
-  ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H);
-  ctx.lineWidth=1;
-  for(const [step,color] of [[30,"#1c1c1c"],[150,"#2e2e2e"]]){
-    ctx.strokeStyle=color; ctx.beginPath();
-    for(let x=step;x<W;x+=step){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
-    for(let y=step;y<H;y+=step){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
-    ctx.stroke();
-  }
+// tela ao vivo igual ao executavel: fundo preto, tracado branco
+// rolando da esquerda para a direita preenchendo a largura, grade
+// 1 mm fina / 5 mm forte, 25 mm/s e 10 mm/mV com o mesmo px/mm
+// nos dois eixos (sem esticar). Grade 2x6 + D2 de ritmo embaixo.
+// Rotulo solido e firme captando; solto vermelho desbotado.
+// Filtro e so da tela; gravacao/.ecgpack continua com sinal bruto.
+const LIVE_ORDER=["D1","V1","D2","V2","D3","V3","AVR","V4","AVL","V5","AVF","V6"];
+const LIVE_RATE=300; // amostras/s que chegam do agente (decimadas)
+function fitCanvasToDisplay(cv){
+  const w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const tw=Math.round(w*dpr),th=Math.round(h*dpr);
+  if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}
 }
-function drawLive(leads,countsPerMV){
-  const cv=document.getElementById("live"),ctx=cv.getContext("2d");
-  const W=cv.width,H=cv.height; grid(ctx,W,H);
-  const cellW=W/3,cellH=H/4,pxPerCount=60/countsPerMV;
-  ctx.font="bold 20px system-ui";
-  ctx.lineWidth=1.5; ctx.lineJoin="round";
-  for(let row=0;row<4;row++)for(let col=0;col<3;col++){
-    const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
-    ctx.fillStyle="#d4d4d4"; ctx.fillText(LABELS[lead],x0+10,y0+26);
-    const vals=leads?leads[lead]:null;
-    if(!vals||!vals.length) continue;
-    // no maximo ~1 ponto por pixel de largura da celula
-    const maxPts=Math.floor(cellW-16);
-    const step=Math.max(1,Math.ceil(vals.length/maxPts));
+function liveRhythmHeight(cv){return Math.round(cv.height/7);}
+function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
+  const secsVisible=w/(25*pxPerMm); // janela que preenche a largura
+  const all=(liveLeads&&liveLeads[name])||[];
+  const vals=all.slice(-Math.ceil(secsVisible*LIVE_RATE));
+  const saturated=liveLoose.has(name);
+  ctx.strokeStyle=saturated?"#aa0000":"#333";
+  ctx.lineWidth=saturated?2:1;
+  ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
+  const labelH=Math.max(20,Math.min(34,h*0.24));
+  function drawLabel(){
+    // rotulo por ultimo, depois da grade e do tracado
     ctx.save();
-    ctx.beginPath(); ctx.rect(x0+2,y0+2,cellW-4,cellH-4); ctx.clip();
-    ctx.strokeStyle="#fff"; ctx.beginPath();
-    let first=true;
-    for(let i=0;i<vals.length;i+=step){
-      const x=x0+8+i*(cellW-16)/Math.max(1,vals.length-1);
-      let y=mid-vals[i]*pxPerCount;
-      y=Math.max(y0+3,Math.min(y0+cellH-3,y));
-      first?ctx.moveTo(x,y):ctx.lineTo(x,y); first=false;
-    }
-    ctx.stroke(); ctx.restore();
+    ctx.globalAlpha=saturated?0.65:1;
+    ctx.fillStyle=saturated?"#aa0000":"#0057d9";
+    ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
+    ctx.fillStyle="#fff";
+    ctx.font="bold "+Math.round(labelH*0.7)+"px system-ui";
+    ctx.fillText(saturated?name+" solto":name,ox+6,oy+labelH*0.75);
+    ctx.restore();
   }
+  const pxPerCount=pxPerMm*10/(liveCountsPerMV||200);
+  ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
+  for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){
+    ctx.strokeStyle=i%5===0?"#333":"#1a1a1a";
+    ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();
+  }
+  for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){
+    ctx.strokeStyle=i%5===0?"#333":"#1a1a1a";
+    ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();
+    if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}
+  }
+  ctx.restore();
+  if(vals.length<2){drawLabel();return;}
+  const stride=Math.max(1,Math.floor(vals.length/w)); // ~1 ponto/pixel
+  ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
+  ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.lineJoin="round";ctx.beginPath();
+  let first=true;
+  for(let i=0;i<vals.length;i+=stride){
+    let sum=0,cnt=0;
+    for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
+    const x=ox+i/LIVE_RATE*25*pxPerMm; // esquerda p/ direita, rolando
+    let y=oy+h/2-(sum/cnt)*pxPerCount;
+    y=Math.max(oy+2,Math.min(oy+h-2,y)); // recorte: sem bloco cheio
+    first?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    first=false;
+  }
+  ctx.stroke();ctx.restore();drawLabel();
 }
-/* folha do exame enviado (cliente) */
+function drawLive(){
+  const cv=document.getElementById("live");
+  if(!cv||document.getElementById("view-client").classList.contains("hidden"))return;
+  fitCanvasToDisplay(cv);
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
+  const cw=cv.width/cols,ch=gridH/rows;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const pxPerMm=Math.min(96/25.4*dpr,ch/30);
+  LIVE_ORDER.forEach((name,i)=>
+    traceLead(ctx,name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch,pxPerMm));
+  traceLead(ctx,"D2",0,gridH,cv.width,rhythmH,pxPerMm); // D2 de ritmo
+}
+/* derivacao ampliada: clicar numa celula abre grande, ao vivo */
+let leadZoomName=null;
+function openLeadZoom(name){
+  if(LIVE_ORDER.indexOf(name)<0)return;
+  leadZoomName=name;
+  document.getElementById("leadZoomTitle").textContent="Derivação "+name;
+  document.getElementById("leadZoomOverlay").classList.remove("hidden");
+  drawLeadZoom();requestAnimationFrame(drawLeadZoom);
+  document.getElementById("leadZoomClose").focus();
+}
+function closeLeadZoom(){
+  leadZoomName=null;
+  document.getElementById("leadZoomOverlay").classList.add("hidden");
+}
+function drawLeadZoom(){
+  if(!leadZoomName||document.getElementById("leadZoomOverlay").classList.contains("hidden"))return;
+  const name=leadZoomName,cv=document.getElementById("leadZoomCanvas");
+  fitCanvasToDisplay(cv);
+  const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+  const pxPerMm=h/60; // celula comporta +-3 mV a 10 mm/mV
+  const secsVisible=w/(25*pxPerMm);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,w,h);
+  traceLead(ctx,name,0,0,w,h,pxPerMm);
+  const saturated=liveLoose.has(name);
+  const info=document.getElementById("leadZoomInfo");
+  info.className=saturated?"warn":"";
+  info.textContent="últimos "+Math.round(secsVisible)+" s · "+
+    (liveCountsPerMV?"25 mm/s · 10 mm/mV · grade 1/5 mm"
+      :"25 mm/s · grade 1/5 mm · escala ainda sem calibração em mV")+
+    (saturated?" · ATENÇÃO: "+name+" solto":"");
+}
+function liveLeadAt(clientX,clientY){
+  const cv=document.getElementById("live"),r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return null;
+  const x=(clientX-r.left)*cv.width/r.width;
+  const y=(clientY-r.top)*cv.height/r.height;
+  if(x<0||x>=cv.width||y<0||y>=cv.height)return null;
+  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;
+  if(y>=gridH)return "D2";
+  const col=x<cv.width/2?0:1;
+  const row=Math.min(5,Math.floor(y/(gridH/6)));
+  return LIVE_ORDER[row*2+col];
+}
+document.getElementById("live").addEventListener("click",ev=>{
+  const name=liveLeadAt(ev.clientX,ev.clientY);
+  if(name)openLeadZoom(name);
+});
+document.getElementById("leadZoomOverlay").addEventListener("click",ev=>{
+  if(ev.target===document.getElementById("leadZoomOverlay"))closeLeadZoom();
+});
+document.addEventListener("keydown",ev=>{
+  if(ev.key==="Escape")closeLeadZoom();
+});
+window.addEventListener("resize",()=>{drawLive();drawLeadZoom();});
+/* folha do exame enviado: rosa 3x4, 25 mm/s, 10 mm/mV, grade 1/5 */
 function drawSheet(rec){
   const cv=document.getElementById("sheet"),ctx=cv.getContext("2d");
-  const W=cv.width,H=cv.height; grid(ctx,W,H);
-  const cellW=W/3,cellH=H/4,pxPerCount=60/(rec.counts_per_mv||200);
+  const W=cv.width,H=cv.height;
+  ctx.fillStyle="#fff7f7";ctx.fillRect(0,0,W,H);
+  const cellW=W/3,cellH=H/4;
+  const pxPerMm=Math.min(cellH/30,cellW/(25*2.5)); // 2,5 s por celula a 25 mm/s
+  const pxPerCount=pxPerMm*10/(rec.counts_per_mv||200);
   const rate=rec.view_rate_hz||300,seg=Math.floor(2.5*rate);
   ctx.font="bold 24px system-ui";
   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
     const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
-    ctx.fillStyle="#be123c"; ctx.fillText(LABELS[lead],x0+10,y0+30);
+    ctx.save();ctx.beginPath();ctx.rect(x0,y0,cellW,cellH);ctx.clip();ctx.lineWidth=1;
+    for(let x=x0,i=0;x<=x0+cellW;x+=pxPerMm,i++){
+      ctx.strokeStyle=i%5===0?"#ee8fa8":"#f6c9d4";
+      ctx.beginPath();ctx.moveTo(x+0.5,y0);ctx.lineTo(x+0.5,y0+cellH);ctx.stroke();
+    }
+    for(let y=mid,i=0;y>=y0-pxPerMm;y-=pxPerMm,i++){
+      ctx.strokeStyle=i%5===0?"#ee8fa8":"#f6c9d4";
+      ctx.beginPath();ctx.moveTo(x0,y+0.5);ctx.lineTo(x0+cellW,y+0.5);ctx.stroke();
+      if(y!==mid){ctx.beginPath();ctx.moveTo(x0,2*y0+cellH-y+0.5);ctx.lineTo(x0+cellW,2*y0+cellH-y+0.5);ctx.stroke();}
+    }
+    ctx.restore();
     const all=rec.leads[lead]||[];
     let vals=all;
-    if(all.length>=seg*3) vals=all.slice(col*seg,col*seg+seg);
-    if(!vals.length) continue;
-    ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.beginPath();
-    vals.forEach((v,i)=>{
-      const x=x0+8+i*(cellW-16)/Math.max(1,vals.length-1);
-      let y=mid-v*pxPerCount;
-      y=Math.max(y0+4,Math.min(y0+cellH-4,y));
-      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-    });
-    ctx.stroke();
+    if(all.length>=seg*3)vals=all.slice(col*seg,col*seg+seg);
+    if(vals.length){
+      ctx.save();ctx.beginPath();ctx.rect(x0,y0,cellW,cellH);ctx.clip();
+      ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();
+      vals.forEach((v,i)=>{
+        const x=x0+i/rate*25*pxPerMm;
+        let y=mid-v*pxPerCount;
+        y=Math.max(y0+4,Math.min(y0+cellH-4,y));
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      });
+      ctx.stroke();ctx.restore();
+    }
+    ctx.fillStyle="#be123c";ctx.fillText(LABELS[lead],x0+10,y0+30);
   }
 }
 /* presenca da pagina: fechar o navegador/aba encerra o programa.

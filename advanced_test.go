@@ -23,17 +23,25 @@ func TestOpcoesAvancadasEscondeSecoesDaTelaPrincipal(t *testing.T) {
 	}
 	ui := string(b)
 
-	// botao discreto perto de Configuracao, na barra da tela ao vivo
+	// v0.10.2: Opcoes avancadas e aba dentro de Configuracao,
+	// fora da tela principal
 	cfgBtn := strings.Index(ui, `onclick="openConfig()">Configuração</button>`)
-	advBtn := strings.Index(ui, `onclick="openAdvanced()">Opções avançadas</button>`)
-	if cfgBtn < 0 || advBtn < 0 || advBtn < cfgBtn || advBtn-cfgBtn > 300 {
-		t.Errorf("botao Opcoes avancadas longe de Configuracao (config=%d avancadas=%d)", cfgBtn, advBtn)
+	advBtn := strings.Index(ui, `onclick="showConfigTab('avancadas')">Opções avançadas</button>`)
+	if cfgBtn < 0 || advBtn < 0 || advBtn < cfgBtn {
+		t.Errorf("aba Opcoes avancadas fora da Configuracao (config=%d avancadas=%d)", cfgBtn, advBtn)
+	}
+	for _, aba := range []string{"Aparelho", "API do site", "Opções avançadas",
+		"Diagnóstico", "Pastas e modo assistido"} {
+		if !strings.Contains(ui, ">"+aba+"</button>") &&
+			!strings.Contains(ui, ">"+aba+"</span></button>") {
+			t.Errorf("aba %q sumiu da Configuracao", aba)
+		}
 	}
 
-	// as 3 secoes dentro da janela sobreposta, comecando escondida
-	overlay := strings.Index(ui, `<div id="advancedOverlay" class="hidden">`)
+	// as 3 secoes dentro da aba, comecando escondida
+	overlay := strings.Index(ui, `<div class="config-pane hidden" id="pane-avancadas">`)
 	if overlay < 0 {
-		t.Fatal("sem #advancedOverlay escondido")
+		t.Fatal("sem aba #pane-avancadas escondida")
 	}
 	for _, secao := range []string{
 		"<h2>Exames recentes nas pastas configuradas</h2>",

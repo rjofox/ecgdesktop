@@ -209,11 +209,17 @@ func (a *pilotoAgentClient) sendLive() {
 		"device", "device_name", "detected_auto", "heart_rate", "loose",
 		"loose_leads", "counts_per_mv", "sample_rate_hz", "buffered_seconds",
 		"phase_seconds_left", "retry_in_seconds", "replay", "want_running",
-		"auto_reconnect_in_seconds", "port"} {
+		"auto_reconnect_in_seconds", "auto_reconnect_enabled",
+		"auto_reconnect_attempt", "next_discharge_pause_seconds",
+		"saturated_leads", "loose_confirmed",
+		"dynamis_recovery_stage", "dynamis_short_resetting",
+		"dynamis_short_reset_evaluating", "port"} {
 		if v, ok := status[k]; ok {
 			lean[k] = v
 		}
 	}
+	lean["filter_60hz"] = cfg.Filter60Hz == nil || *cfg.Filter60Hz
+	lean["filter_muscular"] = cfg.FilterMuscular == nil || *cfg.FilterMuscular
 	if a.opts.Simulated {
 		lean["device_name"] = "Simulador interno do piloto (teste)"
 		lean["simulated"] = true
@@ -233,6 +239,9 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 	for _, cmd := range out.Commands {
 		if cmd.Type == "gravar" {
 			go a.executeRecord(ctx, cmd)
+		}
+		if cmd.Type == "filtros" {
+			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)
 		}
 	}
 }

@@ -102,6 +102,13 @@
   #configOverlay.hidden,#saveOverlay.hidden,#patientOverlay.hidden,#advancedOverlay.hidden,#diagOverlay.hidden{display:none}
   #configPanel,#savePanel,#patientPanel,#advancedPanel,#diagPanel{background:var(--card);border-radius:14px;max-width:760px;width:100%;padding:18px;max-height:calc(100dvh - 48px);overflow:auto}
   #diagOpen.capturing{outline:2px solid #b3261e;color:#b3261e;font-weight:bold}
+  /* abas dentro de Configuracao, organizando as secoes */
+  .config-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:12px 0 14px}
+  .config-tab{background:#dbeafe;color:var(--text);border:1px solid var(--line);border-bottom:0;
+    border-radius:10px 10px 0 0;padding:9px 14px;font-size:14px;cursor:pointer}
+  .config-tab.active{background:var(--accent);color:#fff;font-weight:bold}
+  .config-pane.hidden{display:none}
+  #configPanel{max-width:980px}
   #diagStatus{white-space:pre-wrap}
   #savePanel{max-width:1600px}
   #advancedPanel{max-width:1280px}
@@ -189,8 +196,6 @@
       <button id="openExam" class="secondary" onclick="document.getElementById('examFile').click()">Abrir exame gravado</button>
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
-      <button class="secondary" onclick="openAdvanced()">Opções avançadas</button>
-      <button id="diagOpen" class="secondary" onclick="openDiag()" title="Capturar diagnóstico para investigar problema no aparelho">Diagnóstico</button>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_60hz" checked onchange="saveConfig()">Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_muscular" checked onchange="saveConfig()">Filtro Muscular</label>
       <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="heartRateValue">--</span><span class="heart-rate-unit">bpm</span></div>
@@ -278,25 +283,6 @@
   </section>
   </div>
 
-  <div id="diagOverlay" class="hidden">
-  <section id="diagPanel">
-    <div class="row" style="align-items:center;justify-content:space-between">
-      <h2 style="margin:0">Diagnóstico</h2>
-      <button class="secondary" onclick="closeDiag()">Fechar</button>
-    </div>
-    <p class="muted">Para investigar problema no aparelho (ex.: derivação solta que não volta). A captura grava, de segundo em segundo, aparelho, porta, flags, derivação saturada/solta, plausibilidade, etapas da recuperação, tempos e erros — <b>sem dado de paciente, CPF, senha, chave ou serial</b>.</p>
-    <p class="muted"><b>1.</b> Clique em <b>Iniciar captura de diagnóstico</b>.<br>
-    <b>2.</b> Reproduza o problema na tela ao vivo (ex.: solte uma derivação, espere, reconecte e espere a recuperação). Pode fechar este painel: a captura continua rodando.<br>
-    <b>3.</b> Volte aqui e clique em <b>Finalizar gravação e gerar relatório</b>. O arquivo txt vai para Downloads, pronto para enviar.</p>
-    <div class="actions">
-      <button id="diagStart" onclick="startDiagCapture()">Iniciar captura de diagnóstico</button>
-      <button id="diagFinish" class="secondary" onclick="finishDiagCapture()" disabled>Finalizar gravação e gerar relatório</button>
-    </div>
-    <p id="diagStatus" class="muted">Nenhuma captura de diagnóstico rodando.</p>
-    <div class="actions"><button class="secondary" onclick="closeDiag()">Voltar</button></div>
-  </section>
-  </div>
-
   <div id="configOverlay" class="hidden">
   <section id="configPanel">
     <div class="row" style="align-items:center;justify-content:space-between">
@@ -304,6 +290,14 @@
       <button class="secondary" onclick="closeConfig()">Fechar</button>
     </div>
     <p class="muted">A leitura ao vivo continua rodando com este painel aberto. Trocar o aparelho aqui para a leitura atual com segurança e inicia o novo.</p>
+    <div class="config-tabs" role="tablist" aria-label="Seções da configuração">
+      <button class="config-tab active" id="tab-aparelho" role="tab" onclick="showConfigTab('aparelho')">Aparelho</button>
+      <button class="config-tab" id="tab-api" role="tab" onclick="showConfigTab('api')">API do site</button>
+      <button class="config-tab" id="tab-avancadas" role="tab" onclick="showConfigTab('avancadas')">Opções avançadas</button>
+      <button class="config-tab" id="tab-diagnostico" role="tab" onclick="showConfigTab('diagnostico')"><span id="diagOpen">Diagnóstico</span></button>
+      <button class="config-tab" id="tab-pastas" role="tab" onclick="showConfigTab('pastas')">Pastas e modo assistido</button>
+    </div>
+    <div class="config-pane" id="pane-aparelho">
     <div class="actions" style="margin:0 0 6px">
       <button id="liveReconnect" class="secondary" onclick="liveReconnect()">Reconectar aparelho</button>
     </div>
@@ -331,7 +325,9 @@
       Reconectar sozinho a cada 5 s com derivação solta
     </label>
     <p class="muted">No WinCardio v5 e no v6 não há reconexão automática: derivação solta só avisa na tela, porque recalibrar e preparar leva cerca de 45 s. Use o botão Reconectar aparelho, no início desta configuração.</p>
-    <h3 style="margin:18px 0 0">API do site — enviar exame automaticamente</h3>
+    </div>
+    <div class="config-pane hidden" id="pane-api">
+    <h3 style="margin:0">API do site — enviar exame automaticamente</h3>
     <p class="muted">Preencha só quando o site da empresa passar o endereço da API. Ao salvar o exame, o programa envia o arquivo .ecgpack para esse endereço. Se falhar ou cair a internet, o exame fica guardado e pode reenviar.</p>
     <label>Endereço da API</label>
     <input type="url" id="api_url" placeholder="https://site-da-empresa/api/exames">
@@ -348,6 +344,8 @@
     </div>
     <p id="apiStatus" class="muted"></p>
     <div id="apiQueue"></div>
+    </div>
+    <div class="config-pane hidden" id="pane-avancadas">
     <label>Ganho da tela</label>
     <select id="liveGain"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
     <label>Abrir exame com dois cliques no arquivo</label>
@@ -356,50 +354,12 @@
       <button class="secondary" onclick="associateEcgpack()">Abrir arquivos .ecgpack com este programa</button>
     </div>
     <p id="associateStatus" class="muted"></p>
-    <div class="actions">
-      <button class="secondary" onclick="downloadDiag()">Baixar log completo de diagnóstico</button>
-    </div>
     <label>Teste sem aparelho: reproduzir um arquivo .bin de captura (do aparelho escolhido acima)</label>
     <div class="row">
       <input type="file" id="replayFile" accept=".bin">
       <button class="secondary" onclick="liveReplay()">Reproduzir .bin</button>
     </div>
-    <h3 style="margin:18px 0 0">Modo assistido e pastas</h3>
-    <label>Programa WinCardio (.exe)</label>
-    <div class="row"><input type="text" id="wincardio_exe" placeholder="Ex.: C:\Program Files (x86)\Micromed\WinCardio\WinCardio.exe"><button class="secondary" onclick="pick('wincardio_exe','file')">Procurar</button></div>
-    <label>Pasta onde o WinCardio salva os exames (.FWC/.WXML)</label>
-    <div class="row"><input type="text" id="wincardio_folder" placeholder="Pasta dos exames do WinCardio"><button class="secondary" onclick="pick('wincardio_folder','folder')">Procurar</button></div>
-    <label>Programa Dynamis ECG (.exe)</label>
-    <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
-    <label>Pasta onde o Dynamis salva/exporta os exames</label>
-    <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
-    <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack)</label>
-    <div class="row"><input type="text" id="output_folder"><button class="secondary" onclick="pick('output_folder','folder')">Procurar</button></div>
-    <div class="actions">
-      <button onclick="saveConfig()">Salvar configuração</button>
-      <button onclick="openApp('wincardio')">Abrir WinCardio e capturar</button>
-      <button onclick="openApp('dynamis')">Abrir Dynamis e capturar</button>
-      <button class="secondary" onclick="openOutput()">Abrir pasta dos .ecgpack</button>
-      <button class="secondary" onclick="runScan()">Fazer varredura completa dos aparelhos</button>
-    </div>
-    <p class="muted">Varredura completa: com os aparelhos ligados e conectados, inventaria portas COM, USB, drivers, programas, DLLs e pastas de dados do WinCardio/Dynamis, sem dado de paciente. Gera um txt para enviar no chat e descobrir o caminho da conexão direta, sem programa intermediário.</p>
-    <pre id="scanReport" class="hidden" style="white-space:pre-wrap;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
-    <p class="muted">Captura e tela rodam neste computador (127.0.0.1). O exame só sai para a internet se a API acima estiver configurada e o envio automático ligado.</p>
-    <div class="actions"><button onclick="closeConfig()">Voltar</button></div>
-  </section>
-  </div>
-
-  <!-- Opcoes avancadas (v0.6.0): exames recentes, resultado e
-       exames salvos saem da tela principal para nao poluir e so
-       aparecem nesta janela; todas as funcoes seguem funcionando
-       aqui dentro. A confirmacao de exame salvo continua na tela
-       principal (#recordStatus). -->
-  <div id="advancedOverlay" class="hidden">
-  <section id="advancedPanel">
-    <div class="row" style="align-items:center;justify-content:space-between">
-      <h2 style="margin:0">Opções avançadas</h2>
-      <button class="secondary" onclick="closeAdvanced()">Voltar</button>
-    </div>
+    <h3 style="margin:18px 0 8px">Exames recentes, resultado e salvos</h3>
   <section class="card">
     <h2>Exames recentes nas pastas configuradas</h2>
     <p class="muted">Atualiza sozinho a cada 3 segundos. Capture e salve/exporte no programa original; o arquivo novo aparece aqui.</p>
@@ -424,9 +384,51 @@
     <h2>Exames salvos (.ecgpack)</h2>
     <div id="packages"><p class="muted">Carregando…</p></div>
   </section>
-    <div class="actions"><button onclick="closeAdvanced()">Voltar</button></div>
+    </div>
+    <div class="config-pane hidden" id="pane-diagnostico">
+<p class="muted">Para investigar problema no aparelho (ex.: derivação solta que não volta). A captura grava, de segundo em segundo, aparelho, porta, flags, derivação saturada/solta, plausibilidade, etapas da recuperação, tempos e erros — <b>sem dado de paciente, CPF, senha, chave ou serial</b>.</p>
+    <p class="muted"><b>1.</b> Clique em <b>Iniciar captura de diagnóstico</b>.<br>
+    <b>2.</b> Reproduza o problema na tela ao vivo (ex.: solte uma derivação, espere, reconecte e espere a recuperação). Pode fechar a Configuração: a captura continua rodando.<br>
+    <b>3.</b> Volte em Configuração → Diagnóstico e clique em <b>Finalizar gravação e gerar relatório</b>. O arquivo txt vai para Downloads, pronto para enviar.</p>
+    <div class="actions">
+      <button id="diagStart" onclick="startDiagCapture()">Iniciar captura de diagnóstico</button>
+      <button id="diagFinish" class="secondary" onclick="finishDiagCapture()" disabled>Finalizar gravação e gerar relatório</button>
+    </div>
+    <p id="diagStatus" class="muted">Nenhuma captura de diagnóstico rodando.</p>
+    <div class="actions">
+      <button class="secondary" onclick="downloadDiag()">Baixar log completo de diagnóstico</button>
+    </div>
+    </div>
+    <div class="config-pane hidden" id="pane-pastas">
+    <h3 style="margin:0">Modo assistido e pastas</h3>
+    <label>Programa WinCardio (.exe)</label>
+    <div class="row"><input type="text" id="wincardio_exe" placeholder="Ex.: C:\Program Files (x86)\Micromed\WinCardio\WinCardio.exe"><button class="secondary" onclick="pick('wincardio_exe','file')">Procurar</button></div>
+    <label>Pasta onde o WinCardio salva os exames (.FWC/.WXML)</label>
+    <div class="row"><input type="text" id="wincardio_folder" placeholder="Pasta dos exames do WinCardio"><button class="secondary" onclick="pick('wincardio_folder','folder')">Procurar</button></div>
+    <label>Programa Dynamis ECG (.exe)</label>
+    <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
+    <label>Pasta onde o Dynamis salva/exporta os exames</label>
+    <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
+    <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack)</label>
+    <div class="row"><input type="text" id="output_folder"><button class="secondary" onclick="pick('output_folder','folder')">Procurar</button></div>
+    <div class="actions">
+      <button onclick="openApp('wincardio')">Abrir WinCardio e capturar</button>
+      <button onclick="openApp('dynamis')">Abrir Dynamis e capturar</button>
+      <button class="secondary" onclick="openOutput()">Abrir pasta dos .ecgpack</button>
+      <button class="secondary" onclick="runScan()">Fazer varredura completa dos aparelhos</button>
+    </div>
+    <p class="muted">Varredura completa: com os aparelhos ligados e conectados, inventaria portas COM, USB, drivers, programas, DLLs e pastas de dados do WinCardio/Dynamis, sem dado de paciente. Gera um txt para enviar no chat e descobrir o caminho da conexão direta, sem programa intermediário.</p>
+    <pre id="scanReport" class="hidden" style="white-space:pre-wrap;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
+    <p class="muted">Captura e tela rodam neste computador (127.0.0.1). O exame só sai para a internet se a API do site estiver configurada e o envio automático ligado.</p>
+    </div>
+    <div class="actions" style="border-top:1px solid var(--line);padding-top:12px">
+      <button onclick="saveConfig()">Salvar configurações</button>
+      <span id="configSaveStatus" class="muted" role="status"></span>
+      <button class="secondary" onclick="closeConfig()">Voltar</button>
+    </div>
   </section>
   </div>
+
 </main>
 <div id="confirmOverlay" class="hidden">
   <section id="confirmPanel">
@@ -446,10 +448,26 @@ const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder',
 let currentDevice='dynamis';
 function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v6'?'WinCardio v6':d==='wincardio-rev2'?'WinCardio Rev 2 (versão 11)':d==='auto'?'Automático':'Dynamis';}
 function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
-function openConfig(){$('configOverlay').classList.remove('hidden');loadAPIStatus();}
+let configTab='aparelho';
+function showConfigTab(name){
+  configTab=name;
+  ['aparelho','api','avancadas','diagnostico','pastas'].forEach(t=>{
+    $('pane-'+t).classList.toggle('hidden',t!==name);
+    $('tab-'+t).classList.toggle('active',t===name);
+    $('tab-'+t).setAttribute('aria-selected',t===name?'true':'false');
+  });
+  if(name==='avancadas')refresh();
+  if(name==='diagnostico'){
+    delete $('diagStatus').dataset.done;
+    refreshDiagStatus();
+    if(diagTimer)clearInterval(diagTimer);
+    diagTimer=setInterval(refreshDiagStatus,1000);
+  }else if(diagTimer){clearInterval(diagTimer);diagTimer=null;refreshDiagStatus();}
+}
+function openConfig(tab){$('configOverlay').classList.remove('hidden');loadAPIStatus();showConfigTab(tab||configTab);}
 function closeConfig(){$('configOverlay').classList.add('hidden');}
-function openAdvanced(){$('advancedOverlay').classList.remove('hidden');refresh();}
-function closeAdvanced(){$('advancedOverlay').classList.add('hidden');}
+function openAdvanced(){openConfig('avancadas');}
+function closeAdvanced(){closeConfig();}
 // Diagnostico (v0.9.9): captura delimitada pelo usuario; fechar o
 // painel NAO para a captura (precisa reproduzir na tela ao vivo)
 let diagTimer=null;
@@ -473,18 +491,8 @@ async function refreshDiagStatus(){
     return j;
   }catch(e){return null;}
 }
-function openDiag(){
-  $('diagOverlay').classList.remove('hidden');
-  delete $('diagStatus').dataset.done;
-  refreshDiagStatus();
-  if(diagTimer)clearInterval(diagTimer);
-  diagTimer=setInterval(refreshDiagStatus,1000);
-}
-function closeDiag(){
-  $('diagOverlay').classList.add('hidden');
-  if(diagTimer){clearInterval(diagTimer);diagTimer=null;}
-  refreshDiagStatus();
-}
+function openDiag(){openConfig('diagnostico');}
+function closeDiag(){closeConfig();}
 async function startDiagCapture(){
   try{
     const j=await api('/api/diagnostico/iniciar',{method:'POST'});
@@ -672,6 +680,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('filter_muscular').checked=c.filter_muscular!==false;
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
+  if(c.live_gain)$('liveGain').value=String(c.live_gain);
   $('api_token').value='';
   $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
   loadAPIStatus();}
@@ -683,12 +692,13 @@ async function saveConfig(){
   body.device=$('device_select').value;
   body.api_url=$('api_url').value.trim();
   body.api_auto_send=$('api_auto_send').checked;
+  body.live_gain=parseFloat($('liveGain').value)||1;
   if($('api_token').value.trim())body.api_token=$('api_token').value.trim();
   try{const c=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   $('api_token').value='';
   $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
-  setStatus('Configuração salva.','ok');refresh();loadAPIStatus();}
-  catch(e){setStatus(e.message,'warn');}
+  setStatus('Configurações salvas.','ok');$('configSaveStatus').textContent='✔ Configurações salvas neste computador.';refresh();loadAPIStatus();}
+  catch(e){setStatus(e.message,'warn');$('configSaveStatus').textContent='✖ '+e.message;}
 }
 async function testAPI(){
   const st=$('apiStatus');st.className='muted';st.textContent='Testando conexão com a API…';

@@ -16,13 +16,13 @@ import (
 // recuperacao curta do Dynamis no aparelho real.
 
 func TestDiagnosticoUI(t *testing.T) {
-	if appVersion != "0.10.1" {
-		t.Errorf("appVersion = %q, quer 0.10.1", appVersion)
+	if appVersion != "0.10.2" {
+		t.Errorf("appVersion = %q, quer 0.10.2", appVersion)
 	}
 	html := string(uiHTML)
 	for _, trecho := range []string{
-		`id="diagOpen"`, ">Diagnóstico</button>",
-		`id="diagOverlay"`, `id="diagStart"`, "Iniciar captura de diagnóstico",
+		`id="diagOpen"`, ">Diagnóstico</span></button>", // aba na Configuracao
+		`id="pane-diagnostico"`, `id="diagStart"`, "Iniciar captura de diagnóstico",
 		`id="diagFinish"`, "Finalizar gravação e gerar relatório",
 		"/api/diagnostico/iniciar", "/api/diagnostico/finalizar", "/api/diagnostico/status",
 		"a captura continua",
@@ -173,7 +173,7 @@ func TestCapturaDiagnosticoGeraRelatorio(t *testing.T) {
 	}
 	rel := string(data)
 	for _, trecho := range []string{
-		"Relatorio de diagnostico", "versao do programa: 0.10.1",
+		"Relatorio de diagnostico", "versao do programa: 0.10.2",
 		"RESUMO", "etapa 1/2 (reset curto", "etapa 2/2",
 		"ESTADO NO INICIO DA CAPTURA", "ESTADO NO FIM DA CAPTURA",
 		"aparelho=dynamis", "porta=COM9", "flags=0x6D", "saturadas=[V1]",

@@ -198,7 +198,7 @@ func TestPilotoPaginaAvisoCalibracao(t *testing.T) {
 		!strings.Contains(html, "Reiniciar conexão") {
 		t.Error("pagina sem botao Reiniciar conexao no erro")
 	}
-	order := []string{"Novo exame", "Aparelho:</strong>", `id="btn-record"`,
+	order := []string{"Exame Eletrocardiograma", "Aparelho:</strong>", `id="btn-record"`,
 		"Exames enviados", `id="client-search"`}
 	last := -1
 	for _, want := range order {

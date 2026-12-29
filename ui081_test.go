@@ -27,12 +27,15 @@ func TestTela081SemParagrafoEComFCDestacada(t *testing.T) {
 		t.Errorf("livebar longe do deviceStatus (device=%d livebar=%d)", dev, bar)
 	}
 
-	// FC logo depois de Opcoes avancadas, dentro da livebar
-	adv := strings.Index(ui, `onclick="openAdvanced()">Opções avançadas</button>`)
+	// FC dentro da livebar; Opcoes avancadas virou aba da
+	// Configuracao (v0.10.2), fora da tela principal
 	fc := strings.Index(ui, `id="heartRateBox"`)
 	barEnd := strings.Index(ui[bar:], "</div>") + bar
-	if adv < 0 || fc < 0 || fc < adv || fc > barEnd {
-		t.Errorf("FC fora do lugar (avancadas=%d fc=%d fimLivebar=%d)", adv, fc, barEnd)
+	if fc < 0 || fc < bar || fc > barEnd {
+		t.Errorf("FC fora da livebar (fc=%d fimLivebar=%d)", fc, barEnd)
+	}
+	if strings.Contains(ui[bar:barEnd], "Opções avançadas") {
+		t.Error("Opcoes avancadas voltou para a tela principal")
 	}
 	for _, want := range []string{
 		`<span class="heart-rate-label">FC</span>`,
@@ -51,8 +54,8 @@ func TestTela081SemParagrafoEComFCDestacada(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.10.1" {
-		t.Errorf("appVersion = %q, quer 0.10.1", appVersion)
+	if appVersion != "0.10.2" {
+		t.Errorf("appVersion = %q, quer 0.10.2", appVersion)
 	}
 }
 

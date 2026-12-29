@@ -29,7 +29,32 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.1 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.2 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.10.2: versão web igual ao executável + Configuração
+
+A versão web/piloto recebeu as melhorias aprovadas do executável:
+traçado rolando preenchendo a tela (grade 2×6 + D2 de ritmo),
+fundo geral azul com traçado branco, rótulos sólidos captando e
+vermelho desbotado solto, derivação ampliada ao clicar com leitura
+ao vivo, filtros 60Hz/muscular ligáveis e persistidos, escala
+25 mm/s · 10 mm/mV com grade 1/5 mm (folha do exame enviado rosa
+igual), título "Exame Eletrocardiograma — Em Execução/Parado",
+**Novo Exame** iniciando a leitura se parada (já lendo, só abre o
+cadastro) e, no Dynamis com cabo solto, sem aviso grande central:
+aviso só no rodapé, ao lado da FC, com a recuperação curta sem
+fechar a porta (a mesma captura do executável; o status da
+recuperação agora chega à página pelo agente).
+
+**Configuração** virou abas nos dois, organizando as seções:
+**Aparelho**, **API do site**, **Opções avançadas** e
+**Diagnóstico** (no executável também **Pastas e modo
+assistido**). O botão **Salvar configurações** fica no rodapé do
+painel nos dois e persiste as escolhas (no executável: aparelho,
+portas, API, filtros, ganho e pastas; na web: filtros e aba).
+Opções avançadas e Diagnóstico saíram da tela principal; na web,
+Diagnóstico inicia/finaliza a mesma captura sanitizada do
+executável e baixa o relatório.
 
 ## Ajuste da v0.10.1: cabo solto no Dynamis sem aviso grande
 
@@ -204,7 +229,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.1, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.2, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

@@ -50,7 +50,7 @@ var pilotoHTML []byte
 const (
 	pilotoSessionTTL   = 2 * time.Hour
 	pilotoAgentOnline  = 6 * time.Second
-	pilotoLiveMaxPts   = 3000 // 10 s a 300 Hz na tela ao vivo
+	pilotoLiveMaxPts   = 9000 // 30 s a 300 Hz, igual ao buffer da tela do executavel
 	pilotoMaxUpload    = 64 << 20
 	pilotoCookieName   = "ecg_piloto_sessao"
 	pilotoStatusDraft  = "rascunho"
@@ -93,10 +93,12 @@ type pilotoSession struct {
 }
 
 type pilotoCommand struct {
-	Type    string  `json:"type"`
-	ExamID  string  `json:"exam_id"`
-	Seconds int     `json:"seconds"`
-	Patient Patient `json:"patient"`
+	Type           string  `json:"type"`
+	ExamID         string  `json:"exam_id"`
+	Seconds        int     `json:"seconds"`
+	Patient        Patient `json:"patient"`
+	Filter60Hz     *bool   `json:"filter_60hz,omitempty"`
+	FilterMuscular *bool   `json:"filter_muscular,omitempty"`
 }
 
 type pilotoAgent struct {
@@ -313,6 +315,21 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/cliente/exames", s.requireRole(pilotoRoleClient, s.handleClientExams))
 	mux.HandleFunc("/api/cliente/exames/", s.requireRole(pilotoRoleClient, s.handleClientExamAction))
 	mux.HandleFunc("/api/ao-vivo", s.requireRole(pilotoRoleClient, s.handleLive))
+	mux.HandleFunc("/api/cliente/filtros", s.requireRole(pilotoRoleClient, s.handleClientFilters))
+	// Diagnostico dentro de Configuracao na web: mesma captura do
+	// executavel, so para cliente logado; relatorio sanitizado
+	mux.HandleFunc("/api/cliente/diagnostico/status", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleDiagnosticoStatus(w, r)
+	}))
+	mux.HandleFunc("/api/cliente/diagnostico/iniciar", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleDiagnosticoIniciar(w, r)
+	}))
+	mux.HandleFunc("/api/cliente/diagnostico/finalizar", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleDiagnosticoFinalizar(w, r)
+	}))
+	mux.HandleFunc("/api/cliente/diagnostico/ultimo.txt", s.requireRole(pilotoRoleClient, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleDiagnosticoUltimo(w, r)
+	}))
 	mux.HandleFunc("/api/agente/parear", s.handleAgentPair)
 	mux.HandleFunc("/api/agente/ao-vivo", s.requireAgent(s.handleAgentLive))
 	mux.HandleFunc("/api/agente/comandos", s.requireAgent(s.handleAgentCommands))
@@ -345,6 +362,9 @@ func (s *pilotoServer) handler() http.Handler {
 		s.handleClientExamAction(w, r2, s.ponteSessaoCliente())
 	}, true))
 	mux.HandleFunc("/api/ponte/reiniciar-conexao", s.ponte(s.handlePilotoReiniciarConexao, true))
+	mux.HandleFunc("/api/ponte/filtros", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		s.handleClientFilters(w, r, s.ponteSessaoCliente())
+	}, true))
 	return mux
 }
 
@@ -711,6 +731,50 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// filtros da tela ao vivo (60 Hz/muscular, ligaveis igual ao
+// WinCardio e ao executavel): aplica na configuracao deste
+// processo (modo unificado/ponte, mesmo processo da captura) e
+// manda comando ao agente, para o modo servidor+agente separado
+// tambem trocar. So a tela muda; gravacao/.ecgpack continua bruto.
+func applyLiveFilters(f60, fmusc *bool) {
+	if f60 != nil {
+		v := *f60
+		cfg.Filter60Hz = &v
+	}
+	if fmusc != nil {
+		v := *fmusc
+		cfg.FilterMuscular = &v
+	}
+	if configPath != "" {
+		_ = saveConfig()
+	}
+}
+
+func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	if r.Method != http.MethodPost {
+		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
+		return
+	}
+	var req struct {
+		Filter60Hz     *bool `json:"filter_60hz"`
+		FilterMuscular *bool `json:"filter_muscular"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "filtros invalidos"})
+		return
+	}
+	applyLiveFilters(req.Filter60Hz, req.FilterMuscular)
+	s.mu.Lock()
+	if agent := s.agentOnlineLocked(); agent != nil {
+		agent.Commands = append(agent.Commands, pilotoCommand{
+			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular})
+	}
+	s.mu.Unlock()
+	writeJSON(w, 200, map[string]any{"ok": true,
+		"filter_60hz":     cfg.Filter60Hz == nil || *cfg.Filter60Hz,
+		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular})
+}
+
 func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 	s.mu.Lock()
 	agent := s.agentOnlineLocked()
@@ -728,7 +792,8 @@ func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *
 	ready, lockReason := pilotoAgentReady(agent)
 	out := map[string]any{"online": true, "name": agent.Name, "simulated": agent.Simulated,
 		"status": agent.Status, "leads": live, "total": agent.LiveTotal,
-		"ready": ready, "lock_reason": lockReason}
+		"ready": ready, "lock_reason": lockReason,
+		"envio_configurado": s.envioURL != ""}
 	s.mu.Unlock()
 	writeJSON(w, 200, out)
 }
