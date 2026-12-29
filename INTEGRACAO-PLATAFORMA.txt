@@ -8,9 +8,9 @@ login de medico nem tela de laudar.
 
 O QUE SAI DAQUI
 ---------------
-Cada exame gravado vira um arquivo no formato escolhido em
-Configuracao (padrao .ecgpack; opcao .WXML ou os dois)
-+ sinal bruto original do aparelho + tracado decodificado das 12
+Cada exame gravado vira um arquivo .ecgpack (desde a v0.10.9,
+.WXML e .FWC suspensos; sem escolha de formato na Configuracao)
+com sinal bruto original do aparelho + tracado decodificado das 12
 derivacoes). Na lista "Exames enviados" o cliente pode baixar
 esse arquivo. O status do exame fica "Aguardando laudo na
 plataforma".
@@ -28,8 +28,8 @@ ambiente no computador/servidor do piloto e reinicia o programa:
 
 Com a URL configurada, ao terminar de gravar o programa envia um
 POST multipart/form-data para esse endereco com:
-  arquivo          o arquivo do exame (.ecgpack se existir, senao .WXML)
-  formato          ecgpack ou wxml
+  arquivo          o arquivo do exame (.ecgpack; exame antigo pode ir no formato gravado)
+  formato          ecgpack (exame antigo: formato gravado)
   exame_id         identificador do exame neste piloto
   cliente          usuario cliente que fez o exame
   paciente_nome    nome cadastrado
@@ -43,7 +43,7 @@ plataforma". Erro de rede ou resposta diferente de 2xx = a lista
 mostra "Falha no envio" com botao "Reenviar para a plataforma";
 o exame nao se perde, fica guardado neste computador.
 Sem URL configurada, nada e enviado para fora: o exame fica
-guardado e baixavel no formato escolhido, aguardando a integracao.
+guardado e baixavel em .ecgpack, aguardando a integracao.
 
 O formato final (campos, autenticacao, retorno do status do
 laudo) e definido junto com a empresa ao integrar no website
@@ -77,7 +77,7 @@ Fluxo da pagina do site:
                                     status aguardando_laudo
   8. GET  /api/ponte/exames/{id}/ver          folha do exame
      GET  /api/ponte/exames/{id}/exame.ecgpack  arquivo .ecgpack (se gravado)
-     GET  /api/ponte/exames/{id}/exame.wxml     arquivo .WXML (se gravado)
+     GET  /api/ponte/exames/{id}/exame.wxml     arquivo .WXML de exame antigo (se gravado)
   9. POST /api/ponte/reiniciar-conexao  em erro/sem aparelho;
                                     reinicia so a conexao, sem
                                     desligar o servico

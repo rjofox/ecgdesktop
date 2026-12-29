@@ -78,51 +78,32 @@ const (
 	wxmlSpeedMMs    = 25
 )
 
-// normalizeExamFormat: vazio/desconhecido volta ao padrao .ecgpack.
+// v0.10.9: formatos .WXML e .FWC suspensos. Exame novo sai
+// sempre em .ecgpack, mesmo se uma configuracao antiga ainda
+// tiver "wxml", "ambos", "fwc" ou "ambos_fwc" gravado. As
+// constantes legadas acima ficam so para reconhecer/baixar
+// exames antigos ja gravados e importar arquivos originais.
 func normalizeExamFormat(s string) string {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case examFormatWXML:
-		return examFormatWXML
-	case examFormatBoth:
-		return examFormatBoth
-	case examFormatFWC:
-		return examFormatFWC
-	case examFormatBothFWC:
-		return examFormatBothFWC
-	default:
-		return examFormatEcgpack
-	}
+	_ = s
+	return examFormatEcgpack
 }
 
 func examFormatIncludesEcgpack(format string) bool {
-	f := normalizeExamFormat(format)
-	return f == examFormatEcgpack || f == examFormatBoth || f == examFormatBothFWC
+	return normalizeExamFormat(format) == examFormatEcgpack
 }
 
 func examFormatIncludesWXML(format string) bool {
-	f := normalizeExamFormat(format)
-	return f == examFormatWXML || f == examFormatBoth
+	return false
+}
+
+func examFormatIncludesFWC(format string) bool {
+	return false
 }
 
 // rotulo curto para tela/mensagens
-func examFormatIncludesFWC(format string) bool {
-	f := normalizeExamFormat(format)
-	return f == examFormatFWC || f == examFormatBothFWC
-}
-
 func examFormatLabel(format string) string {
-	switch normalizeExamFormat(format) {
-	case examFormatWXML:
-		return ".WXML (WinCardio)"
-	case examFormatBoth:
-		return ".ecgpack + .WXML"
-	case examFormatFWC:
-		return ".FWC (WinCardio antigo)"
-	case examFormatBothFWC:
-		return ".ecgpack + .FWC"
-	default:
-		return ".ecgpack"
-	}
+	_ = format
+	return ".ecgpack"
 }
 
 func xmlEscape(s string) string {

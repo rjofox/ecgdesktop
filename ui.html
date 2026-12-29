@@ -236,7 +236,7 @@
       <h2 style="margin:0">Novo Exame</h2>
       <button class="secondary" onclick="closePatient()">Voltar</button>
     </div>
-    <p class="muted">Cadastre os dados do paciente e clique em Salvar para voltar à tela inicial com a leitura do aparelho rodando. Os dados vão junto no exame salvo, no formato escolhido em Configuração → Formato do exame. Cancelar não altera nada.</p>
+    <p class="muted">Cadastre os dados do paciente e clique em Salvar para voltar à tela inicial com a leitura do aparelho rodando. Os dados vão junto no exame salvo em .ecgpack. Cancelar não altera nada.</p>
     <div class="patient">
       <div><label>Nome do paciente</label><input type="text" id="edit_patient_name" placeholder="Nome completo do paciente" autocomplete="off"></div>
       <div><label>CPF (opcional)</label><input type="text" id="edit_patient_cpf" placeholder="000.000.000-00" autocomplete="off" inputmode="numeric" maxlength="14" oninput="maskCPF(this)"></div>
@@ -292,7 +292,6 @@
     <p class="muted">A leitura ao vivo continua rodando com este painel aberto. Trocar o aparelho aqui para a leitura atual com segurança e inicia o novo.</p>
     <div class="config-tabs" role="tablist" aria-label="Seções da configuração">
       <button class="config-tab active" id="tab-aparelho" role="tab" onclick="showConfigTab('aparelho')">Aparelho</button>
-      <button class="config-tab" id="tab-formato" role="tab" onclick="showConfigTab('formato')">Formato do exame</button>
       <button class="config-tab" id="tab-api" role="tab" onclick="showConfigTab('api')">API do site</button>
       <button class="config-tab" id="tab-avancadas" role="tab" onclick="showConfigTab('avancadas')">Opções avançadas</button>
       <button class="config-tab" id="tab-diagnostico" role="tab" onclick="showConfigTab('diagnostico')"><span id="diagOpen">Diagnóstico</span></button>
@@ -327,23 +326,9 @@
     </label>
     <p class="muted">No WinCardio v5 e no v6 não há reconexão automática: derivação solta só avisa na tela, porque recalibrar e preparar leva cerca de 45 s. Use o botão Reconectar aparelho, no início desta configuração.</p>
     </div>
-    <div class="config-pane hidden" id="pane-formato">
-    <h3 style="margin:0">Formato do exame salvo</h3>
-    <label>Salvar o exame em</label>
-    <select id="exam_format" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px">
-      <option value="ecgpack">Só .ecgpack (formato do ECG Desktop, padrão)</option>
-      <option value="wxml">Só .WXML (padrão WinCardio)</option>
-      <option value="ambos">Os dois: .ecgpack + .WXML</option>
-      <option value="fwc">Só .FWC (WinCardio antigo, v5)</option>
-      <option value="ambos_fwc">Os dois: .ecgpack + .FWC (antigo)</option>
-    </select>
-    <p class="muted">Clique em <b>Salvar configurações</b> no rodapé para a escolha ficar salva neste computador. O nome do arquivo continua NomeDoPaciente_N_AAAA-MM-DD, só muda a extensão.</p>
-    <p class="muted">O <b>.ecgpack</b> guarda o sinal bruto do aparelho, a calibração e os dados do exame. O <b>.WXML</b> segue a estrutura exportada pelo WinCardio (600 Hz, 200 contagens/mV, ganho 10, 25 mm/s), convertendo a taxa e a escala de cada aparelho sem truncar os 10 s. No Dynamis a escala em mV ainda não está calibrada: os valores vão como contagens do aparelho e isso fica avisado dentro do arquivo.</p>
-    <p class="muted"><b>Aviso importante (confirmado em teste):</b> o <b>.WXML gerado aqui abre só no nosso leitor/programa</b>. O <b>WinCardio original recusa</b> esse arquivo (erro “Could not convert variant of type (Null) into type (String)”), porque falta a assinatura <b>Security</b> do WXML original, que não sabemos gerar — e não inventamos nem copiamos assinatura. Para abrir no WinCardio original, teste o <b>.FWC antigo</b>: ele não tem a assinatura Security, guarda 7,33 s a 300 Hz como o arquivo antigo e ainda precisa de confirmação de abertura no programa original. Para uso normal, o <b>recomendado é o .ecgpack (padrão)</b>, que guarda os 10 s inteiros. A opção .WXML continua disponível para quem usa o nosso leitor. Se o site da empresa recebe o exame pela API, o envio usa o .ecgpack quando ele existe; só com .WXML, envia o .WXML.</p>
-    </div>
     <div class="config-pane hidden" id="pane-api">
     <h3 style="margin:0">API do site — enviar exame automaticamente</h3>
-    <p class="muted">Preencha só quando o site da empresa passar o endereço da API. Ao salvar o exame, o programa envia o arquivo no formato escolhido (Configuração → Formato do exame; com os dois formatos, envia o .ecgpack) para esse endereço. Se falhar ou cair a internet, o exame fica guardado e pode reenviar.</p>
+    <p class="muted">Preencha só quando o site da empresa passar o endereço da API. Ao salvar o exame, o programa envia o arquivo .ecgpack para esse endereço. Se falhar ou cair a internet, o exame fica guardado e pode reenviar.</p>
     <label>Endereço da API</label>
     <input type="url" id="api_url" placeholder="https://site-da-empresa/api/exames">
     <label>Chave/token da API</label>
@@ -396,7 +381,7 @@
   </section>
 
   <section class="card">
-    <h2>Exames salvos (.ecgpack e .WXML)</h2>
+    <h2>Exames salvos (.ecgpack)</h2>
     <div id="packages"><p class="muted">Carregando…</p></div>
   </section>
     </div>
@@ -424,7 +409,7 @@
     <div class="row"><input type="text" id="dynamis_exe" placeholder="Ex.: C:\Program Files (x86)\Cardios\Dynamis\Dynamis.exe"><button class="secondary" onclick="pick('dynamis_exe','file')">Procurar</button></div>
     <label>Pasta onde o Dynamis salva/exporta os exames</label>
     <div class="row"><input type="text" id="dynamis_folder" placeholder="Pasta de exportação do Dynamis"><button class="secondary" onclick="pick('dynamis_folder','folder')">Procurar</button></div>
-    <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack/.WXML)</label>
+    <label>Pasta dos exames salvos pelo ECG Desktop (.ecgpack)</label>
     <div class="row"><input type="text" id="output_folder"><button class="secondary" onclick="pick('output_folder','folder')">Procurar</button></div>
     <div class="actions">
       <button onclick="openApp('wincardio')">Abrir WinCardio e capturar</button>
@@ -465,8 +450,9 @@ function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v
 function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
 let configTab='aparelho';
 function showConfigTab(name){
+  if(!['aparelho','api','avancadas','diagnostico','pastas'].includes(name))name='aparelho';
   configTab=name;
-  ['aparelho','formato','api','avancadas','diagnostico','pastas'].forEach(t=>{
+  ['aparelho','api','avancadas','diagnostico','pastas'].forEach(t=>{
     $('pane-'+t).classList.toggle('hidden',t!==name);
     $('tab-'+t).classList.toggle('active',t===name);
     $('tab-'+t).setAttribute('aria-selected',t===name?'true':'false');
@@ -696,7 +682,6 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
   if(c.live_gain)$('liveGain').value=String(c.live_gain);
-  $('exam_format').value=(c.exam_format==='wxml'||c.exam_format==='ambos')?c.exam_format:'ecgpack';
   $('api_token').value='';
   $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
   loadAPIStatus();}
@@ -709,7 +694,7 @@ async function saveConfig(voltar){
   body.api_url=$('api_url').value.trim();
   body.api_auto_send=$('api_auto_send').checked;
   body.live_gain=parseFloat($('liveGain').value)||1;
-  body.exam_format=$('exam_format').value;
+  body.exam_format='ecgpack';
   if($('api_token').value.trim())body.api_token=$('api_token').value.trim();
   try{const c=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   $('api_token').value='';

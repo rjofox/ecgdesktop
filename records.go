@@ -607,30 +607,10 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 	if err := zw.Close(); err != nil {
 		return nil, fmt.Errorf("nao consegui montar o arquivo do exame: %s", err.Error())
 	}
-	// formato escolhido em Configuracao -> Formato do exame
-	// (v0.10.4): .ecgpack padrao, .WXML ou os dois, mesmo numeral
+	// v0.10.9: .WXML e .FWC suspensos; exame novo so .ecgpack.
 	format := normalizeExamFormat(cfg.ExamFormat)
-	filesToWrite := []examFileToWrite{}
-	if examFormatIncludesEcgpack(format) {
-		filesToWrite = append(filesToWrite, examFileToWrite{
-			Format: examFormatEcgpack, Ext: ".ecgpack", Data: buf.Bytes()})
-	}
-	if examFormatIncludesFWC(format) {
-		fwcData, err := buildFWCExam(patient, recs, now)
-		if err != nil {
-			return nil, fmt.Errorf("nao consegui montar o arquivo .FWC do exame: %s", err.Error())
-		}
-		filesToWrite = append(filesToWrite, examFileToWrite{
-			Format: examFormatFWC, Ext: ".FWC", Data: fwcData})
-	}
-	if examFormatIncludesWXML(format) {
-		wxmlData, err := buildWXMLExam(patient, recs, now)
-		if err != nil {
-			return nil, fmt.Errorf("nao consegui montar o arquivo .WXML do exame: %s", err.Error())
-		}
-		filesToWrite = append(filesToWrite, examFileToWrite{
-			Format: examFormatWXML, Ext: ".WXML", Data: wxmlData})
-	}
+	filesToWrite := []examFileToWrite{{
+		Format: examFormatEcgpack, Ext: ".ecgpack", Data: buf.Bytes()}}
 	written, err := writeExamFiles(cfg.OutputFolder, patient.Name, now, filesToWrite)
 	if err != nil {
 		return nil, fmt.Errorf("nao consegui salvar o exame na pasta %s: %s", cfg.OutputFolder, err.Error())
@@ -639,7 +619,7 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		written[i]["download_url"] = "/api/dynamis/record/download?name=" +
 			url.QueryEscape(written[i]["name"].(string))
 	}
-	// arquivo principal: .ecgpack quando existe, senao o .WXML
+	// arquivo principal: .ecgpack
 	primary := written[0]
 	totalBytes := 0
 	for _, w := range written {
@@ -673,18 +653,6 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		"manifest":      manifest,
 		"preview":       preview,
 		"package_bytes": totalBytes,
-	}
-	for _, w := range written {
-		if w["format"] == examFormatWXML {
-			resp["wxml_name"] = w["name"]
-			resp["wxml_path"] = w["path"]
-			resp["wxml_download_url"] = w["download_url"]
-		}
-		if w["format"] == examFormatFWC {
-			resp["fwc_name"] = w["name"]
-			resp["fwc_path"] = w["path"]
-			resp["fwc_download_url"] = w["download_url"]
-		}
 	}
 	if cfg.APIAutoSend && cfg.APIURL != "" {
 		entry := enqueueAPIExam(pkgName)

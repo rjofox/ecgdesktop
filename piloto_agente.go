@@ -331,7 +331,7 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		return
 	}
 	// copia local fica na pasta de exames; o servidor recebe os
-	// arquivos do formato escolhido (.ecgpack e/ou .WXML)
+	// arquivo do exame novo: so .ecgpack (v0.10.9)
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	_ = mw.WriteField("exam_id", cmd.ExamID)
@@ -353,9 +353,6 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		field := "file"
 		if f["format"] == examFormatWXML {
 			field = "wxml"
-		}
-		if f["format"] == examFormatFWC {
-			field = "fwc"
 		}
 		if f["format"] == examFormatFWC {
 			field = "fwc"

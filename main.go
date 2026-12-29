@@ -57,8 +57,8 @@ type Config struct {
 	// Salvar configuracoes da Configuracao em abas
 	LiveGain     float64 `json:"live_gain,omitempty"`
 	OutputFolder string  `json:"output_folder"`
-	// formato do exame salvo: "ecgpack" (padrao), "wxml" ou
-	// "ambos"; escolha em Configuracao -> Formato do exame
+	// formato do exame salvo: sempre "ecgpack" (v0.10.9;
+	// .WXML/.FWC suspensos, valores antigos sao normalizados)
 	ExamFormat        string `json:"exam_format,omitempty"`
 	APIURL            string `json:"api_url,omitempty"`
 	APITokenProtected string `json:"api_token_protected,omitempty"`

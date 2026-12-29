@@ -125,10 +125,12 @@ func TestSaveExamFormats(t *testing.T) {
 		want   []string
 	}{
 		{examFormatEcgpack, []string{".ecgpack"}},
-		{examFormatWXML, []string{".WXML"}},
-		{examFormatBoth, []string{".ecgpack", ".WXML"}},
-		{examFormatFWC, []string{".FWC"}},
-		{examFormatBothFWC, []string{".ecgpack", ".FWC"}},
+		// v0.10.9: .WXML/.FWC suspensos; configuracao antiga
+		// ainda gravada nao gera mais esses arquivos.
+		{examFormatWXML, []string{".ecgpack"}},
+		{examFormatBoth, []string{".ecgpack"}},
+		{examFormatFWC, []string{".ecgpack"}},
+		{examFormatBothFWC, []string{".ecgpack"}},
 		{"", []string{".ecgpack"}}, // padrao
 	} {
 		cfg.ExamFormat = tc.format
@@ -165,31 +167,44 @@ func TestSaveExamFormats(t *testing.T) {
 }
 
 func TestExamFormatConfigAndUI(t *testing.T) {
-	if normalizeExamFormat("") != examFormatEcgpack ||
-		normalizeExamFormat("WXML") != examFormatWXML ||
-		normalizeExamFormat("ambos") != examFormatBoth ||
-		normalizeExamFormat("outro") != examFormatEcgpack {
-		t.Errorf("normalizeExamFormat errado")
-	}
-	ui := string(uiHTML)
-	for _, want := range []string{
-		`id="tab-formato"`, `id="pane-formato"`, `id="exam_format"`,
-		`value="wxml"`, `value="ambos"`, "body.exam_format",
-	} {
-		if !strings.Contains(ui, want) {
-			t.Errorf("ui.html sem %q", want)
+	// v0.10.9: so .ecgpack; qualquer valor antigo normaliza.
+	for _, in := range []string{"", "ecgpack", "WXML", "ambos", "FWC", "ambos_fwc", "outro"} {
+		if normalizeExamFormat(in) != examFormatEcgpack {
+			t.Errorf("normalizeExamFormat(%q) != ecgpack", in)
 		}
 	}
+	if !examFormatIncludesEcgpack(examFormatWXML) ||
+		examFormatIncludesWXML(examFormatWXML) ||
+		examFormatIncludesFWC(examFormatFWC) ||
+		examFormatLabel(examFormatFWC) != ".ecgpack" {
+		t.Errorf("formatos suspensos ainda incluidos")
+	}
+	for nome, html := range map[string]string{
+		"ui.html":     string(uiHTML),
+		"piloto.html": string(pilotoHTML),
+	} {
+		for _, nao := range []string{
+			`id="tab-formato"`, `id="pane-formato"`,
+			`value="wxml"`, `value="ambos"`,
+			`value="fwc"`, `value="ambos_fwc"`,
+			"Formato do exame",
+		} {
+			if strings.Contains(html, nao) {
+				t.Errorf("%s ainda tem opcao suspensa %q", nome, nao)
+			}
+		}
+	}
+	if !strings.Contains(string(uiHTML), "body.exam_format='ecgpack'") {
+		t.Errorf("ui.html nao fixa exam_format em ecgpack")
+	}
+	// downloads de exames antigos ja gravados continuam na web
 	web := string(pilotoHTML)
-	for _, want := range []string{
-		`id="tab-formato"`, `id="pane-formato"`, `id="cfg_exam_format"`,
-		"/api/cliente/formato", "has_wxml", "exame.wxml",
-	} {
+	for _, want := range []string{"has_wxml", "exame.wxml", "has_fwc", "exame.fwc"} {
 		if !strings.Contains(web, want) {
-			t.Errorf("piloto.html sem %q", want)
+			t.Errorf("piloto.html sem download legado %q", want)
 		}
 	}
-	if appVersion != "0.10.8" {
-		t.Errorf("appVersion = %q, quer 0.10.8", appVersion)
+	if appVersion != "0.10.9" {
+		t.Errorf("appVersion = %q, quer 0.10.9", appVersion)
 	}
 }

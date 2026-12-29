@@ -3,7 +3,7 @@
 Programa de computador que captura ECG direto de quatro
 aparelhos (Dynamis, WinCardio v5, Micromed v6 e Rev 2), sem o
 programa do fabricante: tela ao vivo das 12 derivações, gravar
-registro de 10 s, salvar em `.ecgpack`, `.WXML`, `.FWC` antigo ou combinações, imprimir em PDF e
+registro de 10 s, salvar em `.ecgpack`, imprimir em PDF e
 enviar para uma API configurada. Também inclui um serviço
 local que liga um site ao aparelho.
 
@@ -29,7 +29,21 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.8 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.9 do programa de computador de captura de ECG (24–28/12/2026).
+
+## v0.10.9: `.WXML` e `.FWC` suspensos — só `.ecgpack`
+
+A aba **Formato do exame** saiu da Configuração do executável
+e da web. Exame novo sai sempre em **`.ecgpack`** (10 s
+inteiros, sinal bruto e traçado decodificado), mesmo se uma
+configuração antiga ainda tiver `.WXML`/`.FWC` gravado — o
+valor é normalizado para `.ecgpack` ao abrir/salvar. Importar
+arquivos originais `.FWC`/`.WXML` e baixar exames antigos já
+gravados nesses formatos continua funcionando; só não se gera
+mais exame novo neles. Motivo: o `.WXML` gerado não abre no
+WinCardio original por falta da assinatura `Security` e o
+`.FWC` gerado persistiu em erro de leitura no programa
+original; não insistir por enquanto.
 
 ## Correção da v0.10.8: bloco final do `.FWC` pelo nº de registros
 
@@ -365,7 +379,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.8, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.9, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

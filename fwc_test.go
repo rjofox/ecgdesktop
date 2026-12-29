@@ -113,25 +113,26 @@ func TestFWCRecordCountOffset78(t *testing.T) {
 }
 
 func TestFWCFormatConfigAndUI(t *testing.T) {
-	if normalizeExamFormat("FWC") != examFormatFWC ||
-		normalizeExamFormat("ambos_fwc") != examFormatBothFWC ||
-		!examFormatIncludesFWC(examFormatBothFWC) ||
-		examFormatIncludesWXML(examFormatBothFWC) {
-		t.Errorf("formato FWC errado")
+	// v0.10.9: .FWC suspenso junto com .WXML; so .ecgpack.
+	if normalizeExamFormat("FWC") != examFormatEcgpack ||
+		normalizeExamFormat("ambos_fwc") != examFormatEcgpack ||
+		examFormatIncludesFWC(examFormatBothFWC) ||
+		examFormatIncludesWXML(examFormatBoth) {
+		t.Errorf("formato suspenso ainda ativo")
 	}
 	for _, ui := range []string{string(uiHTML), string(pilotoHTML)} {
-		for _, want := range []string{`value="fwc"`, `value="ambos_fwc"`, ".FWC antigo"} {
-			if !strings.Contains(ui, want) {
-				t.Errorf("tela sem %q", want)
+		for _, nao := range []string{`value="fwc"`, `value="ambos_fwc"`, `id="tab-formato"`} {
+			if strings.Contains(ui, nao) {
+				t.Errorf("tela ainda tem %q", nao)
 			}
 		}
 	}
 	if !strings.Contains(string(pilotoHTML), "has_fwc") ||
 		!strings.Contains(string(pilotoHTML), "exame.fwc") {
-		t.Errorf("web sem download FWC")
+		t.Errorf("web sem download FWC legado")
 	}
-	if appVersion != "0.10.8" {
-		t.Errorf("appVersion = %q, quer 0.10.8", appVersion)
+	if appVersion != "0.10.9" {
+		t.Errorf("appVersion = %q, quer 0.10.9", appVersion)
 	}
 }
 

@@ -576,8 +576,26 @@ func pilotoExamSummary(e *pilotoExam) map[string]any {
 		"envio_status": e.EnvioStatus, "envio_detalhe": e.EnvioDetalhe,
 		"enviado_at":  e.EnviadoAt,
 		"client_user": e.ClientUser, "seq": e.Seq,
-		"exam_format": normalizeExamFormat(e.Format),
+		"exam_format": storedExamFormat(e),
 		"has_ecgpack": e.Ecgpack != "", "has_wxml": e.Wxml != "", "has_fwc": e.Fwc != "",
+	}
+}
+
+// storedExamFormat rotula exame ja gravado, inclusive legado
+// .WXML/.FWC anterior a suspensao da v0.10.9. Exame novo e
+// sempre .ecgpack (normalizeExamFormat).
+func storedExamFormat(e *pilotoExam) string {
+	switch {
+	case e.Ecgpack != "" && e.Fwc != "":
+		return examFormatBothFWC
+	case e.Fwc != "":
+		return examFormatFWC
+	case e.Ecgpack != "" && e.Wxml != "":
+		return examFormatBoth
+	case e.Wxml != "":
+		return examFormatWXML
+	default:
+		return examFormatEcgpack
 	}
 }
 
@@ -726,7 +744,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		file := exam.Wxml
 		s.mu.Unlock()
 		if file == "" {
-			writeJSON(w, 409, map[string]string{"error": "este exame nao foi gravado em .WXML. Escolha o formato em Configuracao, Formato do exame, e grave de novo."})
+			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .WXML gravado."})
 			return
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
@@ -743,7 +761,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		file := exam.Fwc
 		s.mu.Unlock()
 		if file == "" {
-			writeJSON(w, 409, map[string]string{"error": "este exame nao foi gravado em .FWC. Escolha o formato em Configuracao, Formato do exame, e grave de novo."})
+			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .FWC gravado."})
 			return
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
@@ -765,7 +783,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 			return
 		}
 		if s.envioURL == "" {
-			writeJSON(w, 409, map[string]string{"error": "envio automatico ainda nao configurado (ver INTEGRACAO-PLATAFORMA.txt). O exame esta guardado e baixavel no formato escolhido."})
+			writeJSON(w, 409, map[string]string{"error": "envio automatico ainda nao configurado (ver INTEGRACAO-PLATAFORMA.txt). O exame esta guardado e baixavel em .ecgpack."})
 			return
 		}
 		go s.enviarExamePlataforma(exam.ID)
@@ -819,8 +837,9 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular})
 }
 
-// formato do exame salvo (web): mesma escolha do executavel,
-// persistida na configuracao local e mandada ao agente separado.
+// formato do exame salvo (web): v0.10.9 sempre .ecgpack;
+// endpoint mantido para compatibilidade e normaliza qualquer
+// valor antigo enviado por uma tela velha.
 func applyExamFormat(format string) string {
 	cfg.ExamFormat = normalizeExamFormat(format)
 	if configPath != "" {

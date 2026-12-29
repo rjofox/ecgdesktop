@@ -10,9 +10,11 @@
 3. **Gravar registro (10 s)**: pode gravar vários registros.
 4. **Salvar exame**: folha estilo WinCardio (grade rosa 3×4,
    25 mm/s, 10 mm/mV); salva **só o registro escolhido** no
-   seletor, como `NomeDoPaciente_N_AAAA-MM-DD` no formato
-   escolhido em **Configuração → Formato do exame**:
-   `.ecgpack` (padrão), `.WXML`, `.FWC` antigo ou combinações (mesmo numeral).
+   seletor, como `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`.
+   Desde a v0.10.9, `.WXML` e `.FWC` estão suspensos: sem aba
+   de formato na Configuração e exame novo só em `.ecgpack`
+   (configuração antiga é normalizada). Importar originais e
+   baixar exames antigos nesses formatos continua.
 5. Imprimir gera PDF de uma folha A4 paisagem.
 
 ## Diagnóstico (`diagnostico.go`)
@@ -26,17 +28,17 @@ eventos (etapas da recuperação do Dynamis, flags, saturação,
 plausibilidade, tempos, erros), sanitizado: sem paciente, CPF,
 senha, chave/token ou serial.
 
-## Formato antigo `.FWC` (`fwc.go`, v0.10.6, corrigido na v0.10.7 e na v0.10.8)
+## Formato antigo `.FWC` (`fwc.go`, histórico; suspenso na v0.10.9)
 
 Binário do WinCardio v5 sem texto `Security` e sem campo de
 assinatura aparente, estrutura repetida em 3 arquivos reais:
 12 derivações × 2200 amostras `int16` a 300 Hz (7,33 s), nota
-após cada registro e metadados no fim. Opções só `.FWC` e
-`.ecgpack` + `.FWC` em **Configuração → Formato do exame**
-(executável e web), identificadores neutros, sem copiar dado
-real nem inventar assinatura. Guarda 7,33 s como o original;
-`.ecgpack` continua padrão com os 10 s. Abertura no WinCardio
-original ainda precisa de confirmação em teste.
+após cada registro e metadados no fim. Houve opções só `.FWC` e `.ecgpack` + `.FWC`
+(executável e web), com identificadores neutros, sem copiar
+dado real nem inventar assinatura. Guarda 7,33 s como o
+original. **Suspenso na v0.10.9** após erro persistente de
+leitura no WinCardio original; gerador e testes ficam no
+código, sem opção na tela.
 
 **Correção da v0.10.7:** o `.FWC` da v0.10.6 deu "Stream read
 error" no WinCardio 6.0.1.1. Na comparação byte a byte com 3
@@ -59,7 +61,7 @@ seguintes. Agora o bloco sai com o número real de registros
 (1 = 107 bytes; 3 = 149), data do exame no `int32` em
 `post+39` e nota RTF no envelope genérico dos reais.
 
-## Formato `.WXML` (`wxml.go`)
+## Formato `.WXML` (`wxml.go`, histórico; suspenso na v0.10.9)
 
 Estrutura do exportado WinCardio 1.4: 600 Hz, 200 contagens/mV,
 ganho 10, 25 mm/s, 12 canais DI–V6. Converte taxa/escala de
@@ -80,10 +82,8 @@ prometer que resolve — o bloqueio continua sendo o
 `Security` ausente (nos 4 reais disponíveis: 139 caracteres, alfabeto
 base64 + `-`, sem padding, valor diferente por arquivo; sem
 evidência do algoritmo/chave). Não inventamos assinatura nem
-copiamos `Security` de arquivo real. **Recomendado:
-`.ecgpack` (padrão).** A opção `.WXML` continua disponível
-para quem usa o nosso leitor. Esse aviso está na tela
-(executável e web, **Configuração → Formato do exame**).
+copiamos `Security` de arquivo real. **Suspenso na v0.10.9 junto com o `.FWC`: exame novo só em
+`.ecgpack` e sem aba de formato na Configuração.**
 
 ## Formato `.ecgpack`
 
