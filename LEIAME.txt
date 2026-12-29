@@ -1,4 +1,4 @@
-ECG Desktop v0.10.3 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.10.4 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -7,6 +7,21 @@ no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato
 escolhido em Configuracao: .ecgpack (padrao), .WXML ou os dois.
+
+AJUSTE DA v0.10.4: SALVAR VOLTA A TELA PRINCIPAL
+Ao clicar em Salvar configuracoes, no executavel e na web, as
+escolhas sao salvas e o painel de Configuracao fecha sozinho,
+voltando para a tela principal. Se der erro ao salvar no
+executavel, o painel continua aberto para corrigir.
+Correcao do .WXML na mesma versao: abrir no WinCardio original
+dava "Falha na Leitura do Arquivo - Could not convert variant
+of type (Null) into type (String)". Comparando com WXML real
+1.4, faltava NroDeSerieEcg no Registro, as Amostras vem em
+CDATA no original e o ID da Clinica e hexadecimal de 32
+caracteres: os tres foram completados (serie vazia, sem
+inventar numero de serie). Restante: so a assinatura Security,
+que nao sabemos gerar; se continuar recusando igual, o
+bloqueio e ela.
 
 NOVIDADE DA v0.10.3: SALVAR EM .WXML (PADRAO WINCARDIO)
 Em Configuracao -> Formato do exame, escolha salvar so

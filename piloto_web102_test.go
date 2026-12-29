@@ -13,8 +13,8 @@ import (
 // Diagnostico dentro de Configuracao, fora da tela principal
 // (executavel e web).
 func TestPilotoWebIgualExecutavel102(t *testing.T) {
-	if appVersion != "0.10.3" {
-		t.Errorf("appVersion = %q, quer 0.10.3", appVersion)
+	if appVersion != "0.10.4" {
+		t.Errorf("appVersion = %q, quer 0.10.4", appVersion)
 	}
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {
@@ -89,7 +89,7 @@ func TestPilotoWebIgualExecutavel102(t *testing.T) {
 		`onclick="showConfigTab('pastas')">Pastas e modo assistido</button>`,
 		`id="pane-aparelho"`, `id="pane-api"`, `id="pane-avancadas"`,
 		`id="pane-diagnostico"`, `id="pane-pastas"`, `id="diagOpen"`,
-		`onclick="saveConfig()">Salvar configurações</button>`,
+		`onclick="saveConfig(true)">Salvar configurações</button>`,
 		`id="configSaveStatus"`, "body.live_gain"} {
 		if !strings.Contains(config, want) {
 			t.Errorf("Configuracao do executavel sem %q", want)

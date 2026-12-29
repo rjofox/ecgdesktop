@@ -744,6 +744,7 @@ async function salvarConfiguracoes(){
   const ok=(await salvarFiltros())&&formatoOk;
   st.textContent=ok?"✔ Configurações salvas."
     :"Configurações salvas neste navegador; o programa local não respondeu agora.";
+  closeConfig();
 }
 function closeConfig(){
   document.getElementById("configOverlay").classList.add("hidden");

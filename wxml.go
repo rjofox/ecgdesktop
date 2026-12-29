@@ -1,7 +1,7 @@
 package main
 
 // Salvar o exame em .WXML no padrao exportado pelo WinCardio
-// (v0.10.3): escolha em Configuracao -> Formato do exame
+// (v0.10.4): escolha em Configuracao -> Formato do exame
 // (.ecgpack padrao, .WXML ou os dois), persistida com o botao
 // Salvar configuracoes, no executavel e na web/piloto.
 //
@@ -22,12 +22,22 @@ package main
 // tela de Configuracao -- a amplitude no WinCardio nao e
 // confiavel para o Dynamis ate a calibracao.
 //
+// Correcao v0.10.4 (erro "Could not convert variant of type
+// (Null) into type (String)" ao abrir no WinCardio original):
+// comparando o WXML gerado com um real exportado 1.4, faltava o
+// elemento NroDeSerieEcg do Registro (no real vem depois de
+// FrequenciaCardiaca), as Amostras do real vem em CDATA e o ID
+// da Clinica e um hexadecimal de 32 caracteres. Os tres foram
+// completados (serie vazia, sem inventar numero de serie; ID da
+// clinica zerado no mesmo formato). Depois disso, a unica
+// diferenca estrutural restante para o arquivo real e o atributo
+// Security.
+//
 // Limite honesto: o atributo Security do WXML original (assinatura
 // que o WinCardio confere; arquivo alterado mostra "O arquivo
 // WXML foi violado") NAO e gerado, porque o algoritmo nao e
-// conhecido. O arquivo segue a estrutura do exportado e abre no
-// nosso leitor; abrir no WinCardio original ainda precisa ser
-// testado com o programa do fabricante.
+// conhecido. Se o WinCardio continuar recusando com o mesmo erro
+// Null/String, o bloqueio e a ausencia da assinatura.
 
 import (
 	"bytes"
@@ -196,7 +206,7 @@ func buildWXMLExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byt
 	var b strings.Builder
 	b.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n")
 	b.WriteString("<WinCardio Tipo=\"exame\"><Versao>1.4</Versao><Data>19/07/2010</Data>")
-	b.WriteString("<Clinica><ID>0</ID><Nome></Nome><Endereco></Endereco><Telefone></Telefone><Apelido></Apelido><Email></Email></Clinica>")
+	b.WriteString("<Clinica><ID>00000000000000000000000000000000</ID><Nome></Nome><Endereco></Endereco><Telefone></Telefone><Apelido></Apelido><Email></Email></Clinica>")
 	fmt.Fprintf(&b, "<Paciente><ID>1</ID><Nome>%s</Nome><DataNascimento>%s</DataNascimento><Sexo>%s</Sexo>"+
 		"<RegistroClinico></RegistroClinico><OS></OS><TipoSanguineo></TipoSanguineo>"+
 		"<Endereco></Endereco><Municipio></Municipio><Cep></Cep><Pais></Pais><RG></RG><CPF>%s</CPF></Paciente>",
@@ -222,7 +232,11 @@ func buildWXMLExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byt
 		}
 		hr := int(math.Round(recordHeartRateBPM(p)))
 		fmt.Fprintf(&b, "<Registro Numero=\"%d\"><Data>%s</Data><Hora>%s</Hora>"+
-			"<Velocidade>%d</Velocidade><FrequenciaCardiaca>%d</FrequenciaCardiaca>",
+			"<Velocidade>%d</Velocidade><FrequenciaCardiaca>%d</FrequenciaCardiaca>"+
+			// presente como no exportado real; vazio porque nao
+			// inventamos numero de serie (ausente vira Null e o
+			// WinCardio recusa com erro Null/String)
+			"<NroDeSerieEcg></NroDeSerieEcg>",
 			i+1, at.Format("02/01/2006"), at.Format("15:04:05"), wxmlSpeedMMs, hr)
 		// filtros da tela ligados vao marcados, como no exportado;
 		// a gravacao continua com o sinal bruto
@@ -234,16 +248,16 @@ func buildWXMLExam(patient Patient, recs []*pendingRecord, now time.Time) ([]byt
 		}
 		b.WriteString("<CanalRitmo>1</CanalRitmo><Canais>")
 		for j, lead := range leadOrder {
-			fmt.Fprintf(&b, "<Canal Nome=\"%s\"><Ganho>%d</Ganho><Amostras>", lead, wxmlLeadGain)
+			fmt.Fprintf(&b, "<Canal Nome=\"%s\"><Ganho>%d</Ganho><Amostras><![CDATA[", lead, wxmlLeadGain)
 			for _, v := range converted[i][j] {
 				b.WriteString(strconv.Itoa(v))
 				b.WriteByte(';')
 			}
-			b.WriteString("</Amostras></Canal>")
+			b.WriteString("]]></Amostras></Canal>")
 		}
 		b.WriteString("</Canais></Registro>")
 	}
-	b.WriteString("</Registros></Exame></WinCardio>")
+	b.WriteString("</Registros></Exame></WinCardio>\r\n")
 	return []byte(b.String()), nil
 }
 

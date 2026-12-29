@@ -608,7 +608,7 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		return nil, fmt.Errorf("nao consegui montar o arquivo do exame: %s", err.Error())
 	}
 	// formato escolhido em Configuracao -> Formato do exame
-	// (v0.10.3): .ecgpack padrao, .WXML ou os dois, mesmo numeral
+	// (v0.10.4): .ecgpack padrao, .WXML ou os dois, mesmo numeral
 	format := normalizeExamFormat(cfg.ExamFormat)
 	filesToWrite := []examFileToWrite{}
 	if examFormatIncludesEcgpack(format) {

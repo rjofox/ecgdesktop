@@ -1,6 +1,6 @@
 package main
 
-// v0.10.3: salvar em .WXML (padrao WinCardio) com escolha em
+// v0.10.4: salvar em .WXML (padrao WinCardio) com escolha em
 // Configuracao -> Formato do exame, no executavel e na web.
 
 import (
@@ -46,6 +46,12 @@ func TestBuildWXMLStructureAndConversion(t *testing.T) {
 		`<Velocidade>25</Velocidade>`, `<CanalRitmo>1</CanalRitmo>`,
 		`<Canal Nome="DI"><Ganho>10</Ganho>`, `<Canal Nome="aVR">`,
 		`<Canal Nome="V6">`, `<Sexo>M</Sexo>`,
+		// v0.10.4: campos que faltavam vs WXML real 1.4 (erro
+		// Null/String no WinCardio): serie presente, Amostras
+		// em CDATA e ID da clinica hexadecimal de 32 caracteres
+		`<NroDeSerieEcg></NroDeSerieEcg>`,
+		`<Amostras><![CDATA[`, `]]></Amostras>`,
+		`<Clinica><ID>00000000000000000000000000000000</ID>`,
 		`nota &amp; teste`,
 	} {
 		if !strings.Contains(s, want) {
@@ -178,7 +184,7 @@ func TestExamFormatConfigAndUI(t *testing.T) {
 			t.Errorf("piloto.html sem %q", want)
 		}
 	}
-	if appVersion != "0.10.3" {
-		t.Errorf("appVersion = %q, quer 0.10.3", appVersion)
+	if appVersion != "0.10.4" {
+		t.Errorf("appVersion = %q, quer 0.10.4", appVersion)
 	}
 }

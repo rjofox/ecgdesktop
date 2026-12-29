@@ -435,7 +435,7 @@
     <p class="muted">Captura e tela rodam neste computador (127.0.0.1). O exame só sai para a internet se a API do site estiver configurada e o envio automático ligado.</p>
     </div>
     <div class="actions" style="border-top:1px solid var(--line);padding-top:12px">
-      <button onclick="saveConfig()">Salvar configurações</button>
+      <button onclick="saveConfig(true)">Salvar configurações</button>
       <span id="configSaveStatus" class="muted" role="status"></span>
       <button class="secondary" onclick="closeConfig()">Voltar</button>
     </div>
@@ -698,7 +698,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('api_token').value='';
   $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
   loadAPIStatus();}
-async function saveConfig(){
+async function saveConfig(voltar){
   const body={};fields.forEach(f=>body[f]=$(f).value.trim());
   body.dynamis_auto_reconnect=$('dynamis_auto_reconnect').checked;
   body.filter_60hz=$('filter_60hz').checked;
@@ -712,7 +712,7 @@ async function saveConfig(){
   try{const c=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   $('api_token').value='';
   $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
-  setStatus('Configurações salvas.','ok');$('configSaveStatus').textContent='✔ Configurações salvas neste computador.';refresh();loadAPIStatus();}
+  setStatus('Configurações salvas.','ok');$('configSaveStatus').textContent='✔ Configurações salvas neste computador.';refresh();loadAPIStatus();if(voltar)closeConfig();}
   catch(e){setStatus(e.message,'warn');$('configSaveStatus').textContent='✖ '+e.message;}
 }
 async function testAPI(){

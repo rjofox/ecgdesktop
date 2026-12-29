@@ -29,7 +29,28 @@ recente para o mais antigo.
 
 ---
 
-Protótipo v0.10.3 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.10.4 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.10.4: Salvar configurações volta à tela principal
+
+Ao clicar em **Salvar configurações** (executável e web), as
+escolhas são salvas e o painel de Configuração fecha sozinho,
+voltando para a tela principal. No executável, se salvar der
+erro, o painel continua aberto para corrigir; as chamadas
+internas (filtros, testar API, reenviar) não fecham o painel.
+
+Na mesma versão, correção do `.WXML`: abrir o arquivo gerado no
+WinCardio original mostrava "Falha na Leitura do Arquivo — Could
+not convert variant of type (Null) into type (String)".
+Comparando com um WXML real exportado 1.4, faltava o elemento
+`NroDeSerieEcg` do Registro, as `Amostras` do real vêm em CDATA
+e o ID da Clínica é hexadecimal de 32 caracteres; os três foram
+completados (série vazia, sem inventar número de série; ID
+zerado no mesmo formato). Depois disso, a única diferença
+estrutural restante para o arquivo real é o atributo `Security`
+(assinatura, algoritmo desconhecido, não inventada): se o
+WinCardio continuar recusando com o mesmo erro, o bloqueio é a
+ausência da assinatura.
 
 ## Novidade da v0.10.3: salvar em `.WXML` (padrão WinCardio)
 
@@ -250,7 +271,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.3, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.10.4, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar
