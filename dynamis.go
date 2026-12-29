@@ -906,8 +906,19 @@ func estimateHeartRateRate(samples []dynSample, rate int) float64 {
 		return 0
 	}
 	vals := make([]float64, n)
+	saturated := 0
 	for i := 0; i < n; i++ {
-		vals[i] = float64(samples[i*step].leads[1])
+		s := samples[i*step]
+		vals[i] = float64(s.leads[1])
+		// DII saturada/solta (canal bruto no trilho) ou amplitude de
+		// trilho: nao estimar FC em cima de ruido de saturacao, que
+		// inventa pico e mostra valor absurdo (ex.: 190 com bloco)
+		if s.sat&(1<<1) != 0 || vals[i] > 1800 || vals[i] < -1800 {
+			saturated++
+		}
+	}
+	if saturated*50 > n { // mais de 2% da janela saturada
+		return 0
 	}
 	sorted := append([]float64{}, vals...)
 	sort.Float64s(sorted)

@@ -1,0 +1,96 @@
+ECG - PLATAFORMA DE LAUDOS (PROJETO PILOTO) - LINUX
+====================================================
+
+Um programa so, igual ao do Windows: sem janela preta de comandos
+na apresentacao, sem codigo para colar. O driver dos aparelhos ja
+vem no Linux, nao precisa instalar programa do fabricante.
+
+PARA APRESENTAR (3 passos)
+--------------------------
+1. De dois cliques em "ECGPiloto" (ou abra ele pelo gerenciador de
+   arquivos; se o sistema perguntar, escolha Executar).
+   O navegador abre sozinho na tela de login do sistema.
+2. Entre como cliente:  usuario cliente   senha cliente123
+   Cadastre um paciente de teste e clique em
+   "Gravar exame (10 s) e enviar para laudo".
+3. Clique em Sair, entre como medico:  usuario medico  senha medico123
+   Abra o exame na fila, escreva o laudo e clique em "Concluir laudo".
+   Depois entre como cliente de novo e baixe o laudo em PDF
+   em "Meus exames".
+
+A tela ao vivo e fundo preto com linha branca, leve para nao
+travar. A folha rosa continua na folha do exame e no laudo.
+
+COM APARELHO DE VERDADE
+-----------------------
+Conecte o aparelho no USB deste computador (Dynamis, WinCardio v5,
+WinCardio v6 ou WinCardio Rev 2) e abra o ECGPiloto. Ele detecta o
+aparelho sozinho:
+- Dynamis e v5 aparecem como porta serial do sistema
+  (/dev/ttyUSB...), driver ja incluido no Linux.
+- v6 e Rev 2 sao acessados direto pelo USB, sem driver extra.
+Nos Micromed, a calibracao e o assentamento levam dezenas de
+segundos: espere a tela mostrar o aparelho pronto antes de gravar.
+
+PERMISSAO DO APARELHO (uma vez so, na instalacao)
+-------------------------------------------------
+Por seguranca, o Linux nao deixa qualquer programa acessar o
+aparelho USB. Isso se resolve uma unica vez com o arquivo
+"99-ecg-piloto.rules" que veio neste pacote. Quem instala o
+computador da unidade faz assim, uma vez:
+
+  sudo cp 99-ecg-piloto.rules /etc/udev/rules.d/
+  sudo udevadm control --reload-rules
+
+Depois desconecte e conecte o aparelho de novo. Pronto: no dia a
+dia ninguem precisa de senha de administrador nem de root.
+Se a permissao faltar, a tela do sistema avisa com essa instrucao
+em vez de fingir que nao ha aparelho.
+
+SEM APARELHO (so para demonstrar)
+--------------------------------
+Se nenhum aparelho for encontrado, o sistema entra no SIMULADOR DE
+APRESENTACAO: o tracado e sintetico e a tela avisa em destaque.
+Serve para mostrar o fluxo inteiro sem equipamento. Para voltar ao
+aparelho de verdade: conecte ele, clique em "Fechar programa" na
+pagina e abra o ECGPiloto de novo.
+
+INICIAR COM O COMPUTADOR
+------------------------
+Depois de entrar no sistema, no cartao "Programa neste computador",
+clique em "Iniciar com o computador" para ligar ou desligar.
+Ligado, o programa sobe sozinho quando o usuario entra no Linux,
+em segundo plano, sem abrir o navegador. Para abrir a tela, de
+dois cliques no ECGPiloto. Nao precisa de administrador.
+
+FECHAR O PROGRAMA
+-----------------
+No mesmo cartao, clique em "Fechar programa". Se houver um exame
+gravando, ele pede confirmacao antes. Fechou, acabou: nao fica nada
+rodando escondido. Abrir o programa de novo com ele ja aberto so
+abre a pagina de novo, sem duplicar.
+
+LOGINS PILOTO (so para apresentacao)
+------------------------------------
+  cliente  / cliente123   (faz exame, baixa laudo)
+  cliente2 / cliente123   (segundo cliente: um nao ve exame do outro)
+  medico   / medico123    (ve a fila, abre a folha, lauda)
+
+Sao senhas de demonstracao: nao usar assim em producao.
+
+ONDE FICAM OS DADOS
+-------------------
+Na pasta "dados-piloto", ao lado do programa: usuarios, exames e
+laudos. O sistema escuta so neste computador, nao expoe exame na
+rede. Apagar a pasta zera o piloto.
+
+LIMITES (falar na apresentacao)
+-------------------------------
+- E um piloto para apresentar o fluxo. Nao usar com paciente real
+  fora de teste controlado e autorizado.
+- Nao substitui validacao clinica nem registro do programa.
+- A escala do Dynamis ainda nao esta calibrada em mV (a tela
+  avisa); v5, v6 e Rev 2 ja saem calibrados.
+- A camada de aparelhos no Linux segue os mesmos protocolos ja
+  provados no Windows, mas ainda nao foi testada com aparelho real
+  no Linux: o primeiro teste e com o simulador de paciente.

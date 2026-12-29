@@ -26,8 +26,11 @@ package main
 // aparelho estiver conectado, usa o ultimo que funcionou e avisa.
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -71,11 +74,25 @@ func dynSignatureValid(resp []byte) bool {
 		resp[7] == 0x0F && resp[8] == 0x20 && resp[12] == 0x21 && resp[17] == 0x22
 }
 
+
+// aparelho presente mas sem permissao de acesso (Linux sem a regra
+// udev instalada): nao e "nenhum aparelho" e nao pode cair no
+// simulador de apresentacao; a pagina mostra a instrucao
+var probePermissionDenied atomic.Bool
+
+func noteProbeError(err error) {
+	if err != nil && (errors.Is(err, fs.ErrPermission) ||
+		strings.Contains(err.Error(), "sem permissao")) {
+		probePermissionDenied.Store(true)
+	}
+}
+
 // sonda uma porta como Dynamis: so identidade, sem iniciar stream.
 // Fecha a porta ao terminar, responda ou nao.
 func probeDynamis(cand ftdiPort, gen int64) bool {
 	p, err := openSerialFunc(cand.Port, 460800, false)
 	if err != nil {
+		noteProbeError(err)
 		diagEvent("deteccao: nao abriu %s para sondar Dynamis: %v", cand.Port, err)
 		return false
 	}
@@ -108,6 +125,7 @@ func probeDynamis(cand ftdiPort, gen int64) bool {
 func probeWinCardio(cand ftdiPort, gen int64) bool {
 	p, err := openSerialFunc(cand.Port, wcBaud, true)
 	if err != nil {
+		noteProbeError(err)
 		diagEvent("deteccao: nao abriu %s para sondar WinCardio v5: %v", cand.Port, err)
 		return false
 	}
@@ -133,6 +151,7 @@ type detectedDevice struct {
 func probeWinCardioV6(path string, gen int64) bool {
 	p, err := openV6Func(path)
 	if err != nil {
+		noteProbeError(err)
 		diagEvent("deteccao: nao abriu o WinCardio v6 no USB: %v", err)
 		return false
 	}
@@ -152,6 +171,7 @@ func probeWinCardioV6(path string, gen int64) bool {
 func probeWinCardioRev2(path string, gen int64) bool {
 	p, err := openRev2Func(path)
 	if err != nil {
+		noteProbeError(err)
 		diagEvent("deteccao: nao abriu o WinCardio Rev 2 no USB: %v", err)
 		return false
 	}
@@ -170,6 +190,7 @@ func probeWinCardioRev2(path string, gen int64) bool {
 // identificado (no maximo um de cada aparelho). Nas portas FTDI
 // tenta primeiro o ultimo aparelho FTDI que funcionou.
 func detectDevices(gen int64, cands []ftdiPort) []detectedDevice {
+	probePermissionDenied.Store(false)
 	last := lastWorkedDevice()
 	order := []string{deviceDynamis, deviceWinCardio}
 	if last == deviceWinCardio {
@@ -315,6 +336,10 @@ func autoStartSession(gen int64) {
 		return
 	}
 	if len(found) == 0 {
+		if probePermissionDenied.Load() {
+			dynCap.fail(gen, "aparelho conectado, mas sem permissao para acessar ele neste computador. No Linux, instale a regra de permissao uma vez (arquivo 99-ecg-piloto.rules, passo no LEIAME-LINUX), reconecte o aparelho e tente de novo.")
+			return
+		}
 		dynCap.fail(gen, "nenhum aparelho identificado ("+strings.Join(names, ", ")+"). Confira: Dynamis, WinCardio v5, WinCardio v6 ou WinCardio Rev 2 ligado e conectado, programa original fechado. Nao vou chutar o aparelho.")
 		return
 	}

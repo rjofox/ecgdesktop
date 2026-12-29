@@ -308,9 +308,9 @@ func (s *pilotoServer) handleSistemaAutostart(w http.ResponseWriter, r *http.Req
 		return
 	}
 	enabled, supported := pilotoAutostartState()
-	msg := "Inicio automatico com o Windows desligado."
+	msg := "Inicio automatico com o computador desligado."
 	if enabled {
-		msg = "Pronto: o sistema vai iniciar sozinho com o Windows, em segundo plano. Para abrir a tela, de dois cliques no programa."
+		msg = "Pronto: o sistema vai iniciar sozinho com o computador, em segundo plano. Para abrir a tela, de dois cliques no programa."
 	}
 	writeJSON(w, 200, map[string]any{"ok": msg, "autostart": enabled,
 		"autostart_supported": supported})

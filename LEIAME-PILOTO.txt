@@ -20,7 +20,8 @@ COM APARELHO DE VERDADE
 Conecte o aparelho no USB deste computador (Dynamis, WinCardio v5,
 WinCardio v6 ou WinCardio Rev 2), feche o programa do fabricante se
 estiver aberto e de dois cliques no ECGPiloto.exe. Ele detecta o
-aparelho sozinho e o tracado ao vivo aparece na tela do cliente.
+aparelho sozinho e o tracado ao vivo aparece na tela do cliente
+(fundo preto, linha branca, leve para nao travar).
 Nos Micromed, a calibracao e o assentamento levam dezenas de
 segundos: espere a tela mostrar o aparelho pronto antes de gravar.
 
@@ -32,11 +33,11 @@ Serve para mostrar o fluxo inteiro sem equipamento. Para voltar ao
 aparelho de verdade: conecte ele, clique em "Fechar programa" na
 pagina e abra o ECGPiloto.exe de novo.
 
-INICIAR COM O WINDOWS
+INICIAR COM O COMPUTADOR
 ---------------------
 Depois de entrar no sistema, no cartao "Programa neste computador",
-clique em "Iniciar com o Windows" para ligar ou desligar. Ligado, o
-programa sobe sozinho quando o Windows abre, em segundo plano, sem
+clique em "Iniciar com o computador" para ligar ou desligar. Ligado, o
+programa sobe sozinho quando o computador liga, em segundo plano, sem
 abrir o navegador. Para abrir a tela, de dois cliques no
 ECGPiloto.exe. Nao precisa de administrador.
 

@@ -76,7 +76,7 @@
       <div><strong>Programa neste computador</strong>
         <div class="mut" id="sistema-estado">Conectando aparelho e sistema…</div></div>
       <div class="row" style="flex:0">
-        <button class="sec" id="btn-autostart" onclick="toggleAutostart()">Iniciar com o Windows</button>
+        <button class="sec" id="btn-autostart" onclick="toggleAutostart()">Iniciar com o computador</button>
         <button class="sec" onclick="fecharPrograma()">Fechar programa</button>
       </div>
     </div>
@@ -97,7 +97,7 @@
         <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
         <div>FC <span class="fc" id="fc">--</span> bpm</div>
       </div>
-      <canvas id="live" width="1500" height="760" style="margin-top:14px"></canvas>
+      <canvas id="live" width="1280" height="680" style="margin-top:14px"></canvas>
       <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
     </div>
 
@@ -192,8 +192,8 @@ async function loadSistema(){
     const btn=document.getElementById("btn-autostart");
     if(!sistema.autostart_supported) btn.classList.add("hidden");
     btn.textContent=sistema.autostart
-      ?"Iniciar com o Windows: LIGADO (clique para desligar)"
-      :"Iniciar com o Windows: desligado (clique para ligar)";
+      ?"Iniciar com o computador: LIGADO (clique para desligar)"
+      :"Iniciar com o computador: desligado (clique para ligar)";
     document.getElementById("sistema-estado").textContent=
       !sistema.agent_online?"Procurando o aparelho conectado…"
       :sistema.simulated?"Simulador de apresentação ligado (sem aparelho)."
@@ -290,8 +290,10 @@ async function loadLive(){
     const s=d.status||{};
     st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
       (d.simulated?" · SIMULADOR DE TESTE":"");
+    const fcOk=s.heart_rate>=20&&s.heart_rate<=220&&
+      !(s.loose_leads||[]).includes("DII");
     document.getElementById("fc").textContent=
-      s.heart_rate>0?Math.round(s.heart_rate):"--";
+      fcOk?Math.round(s.heart_rate):"--";
     document.getElementById("live-note").textContent=
       (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 10 mm/mV."
         :"Escala em contagens, sem calibração em mV (Dynamis).")+
@@ -299,34 +301,48 @@ async function loadLive(){
     drawLive(d.leads,s.counts_per_mv||200);
   }catch(e){ /* proximo ciclo tenta de novo */ }
 }
+// tela ao vivo leve: fundo preto, grade discreta escura e tracado
+// em linha branca fina, sem preenchimento. A folha rosa fica so na
+// folha do exame/laudo/impressao. Pontos limitados por quadro
+// (decimacao) e recorte na borda de cada derivacao: sinal saturado
+// ou fora de escala encosta na borda, nunca vira bloco cheio.
 function grid(ctx,W,H){
-  ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
-  for(let x=0;x<W;x+=6){ctx.strokeStyle=x%30?"#f6c9d4":"#ee8fa8";
-    ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);ctx.stroke();}
-  for(let y=0;y<H;y+=6){ctx.strokeStyle=y%30?"#f6c9d4":"#ee8fa8";
-    ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);ctx.stroke();}
+  ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H);
+  ctx.lineWidth=1;
+  for(const [step,color] of [[30,"#1c1c1c"],[150,"#2e2e2e"]]){
+    ctx.strokeStyle=color; ctx.beginPath();
+    for(let x=step;x<W;x+=step){ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);}
+    for(let y=step;y<H;y+=step){ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);}
+    ctx.stroke();
+  }
 }
 function drawLive(leads,countsPerMV){
   const cv=document.getElementById("live"),ctx=cv.getContext("2d");
   const W=cv.width,H=cv.height; grid(ctx,W,H);
   const cellW=W/3,cellH=H/4,pxPerCount=60/countsPerMV;
-  ctx.font="bold 22px system-ui"; 
+  ctx.font="bold 20px system-ui";
+  ctx.lineWidth=1.5; ctx.lineJoin="round";
   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
     const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
-    ctx.fillStyle="#be123c"; ctx.fillText(LABELS[lead],x0+10,y0+28);
+    ctx.fillStyle="#d4d4d4"; ctx.fillText(LABELS[lead],x0+10,y0+26);
     const vals=leads?leads[lead]:null;
     if(!vals||!vals.length) continue;
-    ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.beginPath();
-    vals.forEach((v,i)=>{
+    // no maximo ~1 ponto por pixel de largura da celula
+    const maxPts=Math.floor(cellW-16);
+    const step=Math.max(1,Math.ceil(vals.length/maxPts));
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0+2,y0+2,cellW-4,cellH-4); ctx.clip();
+    ctx.strokeStyle="#fff"; ctx.beginPath();
+    let first=true;
+    for(let i=0;i<vals.length;i+=step){
       const x=x0+8+i*(cellW-16)/Math.max(1,vals.length-1);
-      let y=mid-v*pxPerCount;
-      y=Math.max(y0+4,Math.min(y0+cellH-4,y));
-      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
-    });
-    ctx.stroke();
+      let y=mid-vals[i]*pxPerCount;
+      y=Math.max(y0+3,Math.min(y0+cellH-3,y));
+      first?ctx.moveTo(x,y):ctx.lineTo(x,y); first=false;
+    }
+    ctx.stroke(); ctx.restore();
   }
 }
-
 /* ---------- medico ---------- */
 async function loadDoctor(){
   try{

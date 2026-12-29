@@ -1,0 +1,14 @@
+# ECG Piloto - permissao de acesso aos aparelhos (instalar uma vez)
+#   sudo cp 99-ecg-piloto.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+# Depois desconecte e conecte o aparelho. Sem root no dia a dia:
+# o acesso e liberado para quem esta logado no computador (uaccess).
+
+# Dynamis e WinCardio v5 (FTDI serial, /dev/ttyUSB*)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", TAG+="uaccess", MODE="0660"
+
+# Micromed WinCardio v6 (USB direto)
+SUBSYSTEM=="usb", ATTR{idVendor}=="14e6", ATTR{idProduct}=="0004", TAG+="uaccess", MODE="0660"
+
+# Micromed WinCardio Rev 2 (USB direto)
+SUBSYSTEM=="usb", ATTR{idVendor}=="14e6", ATTR{idProduct}=="0006", TAG+="uaccess", MODE="0660"
