@@ -6,7 +6,7 @@
 <title>ECG Desktop — WinCardio / Dynamis</title>
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
 <style>
-  :root{--bg:#f4f6f8;--card:#fff;--text:#17212b;--muted:#5b6b7a;--line:#d8e0e8;--accent:#0b6e99;--ok:#137547;--warn:#9a6200}
+  :root{--bg:#0d5aa6;--card:#eaf4ff;--text:#102a43;--muted:#486581;--line:#bcd7f2;--accent:#0b4f8a;--ok:#137547;--warn:#9a6200}
   *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
   /* v0.9.2: ajuste automatico a resolucao/escala da janela. A tela
      principal cabe inteira sem rolagem: cabecalho e botoes ocupam so
@@ -149,13 +149,13 @@
   #leadZoomOverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:60;
     display:flex;align-items:center;justify-content:center;padding:18px}
   #leadZoomOverlay.hidden{display:none}
-  #leadZoomPanel{background:#000;border-radius:14px;width:100%;padding:14px 16px 16px;color:#fff;max-height:calc(100dvh - 36px);display:flex;flex-direction:column}
+  #leadZoomPanel{background:var(--bg);height:calc(100dvh - 36px);border-radius:14px;width:100%;padding:14px 16px 16px;color:#fff;max-height:calc(100dvh - 36px);display:flex;flex-direction:column}
   #leadZoomBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
   #leadZoomTitle{margin:0;font-size:20px}
   #leadZoomInfo{color:#cfe3ee;font-size:14px}
   #leadZoomInfo.warn{color:#f0a49c}
   #leadZoomClose{margin-left:auto}
-  #leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0;display:block;background:#000;border:1px solid #333;border-radius:8px}
+  #leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto;display:block;background:#000;border:1px solid #333;border-radius:8px}
 </style>
 </head>
 <body>
@@ -1395,7 +1395,7 @@ function openLeadZoom(name,secs){
   leadZoomSecs=secs||liveCellSecs;
   $('leadZoomTitle').textContent='Derivação '+name+(leadZoomSecs===liveRhythmSecs?' · ritmo':'');
   $('leadZoomOverlay').classList.remove('hidden');
-  drawLeadZoom();
+  drawLeadZoom();requestAnimationFrame(drawLeadZoom);
   $('leadZoomClose').focus();
 }
 function closeLeadZoom(){
@@ -1580,10 +1580,18 @@ function drawLive(){
     const vals=liveData[name].slice(-Math.ceil(secsVisible*liveRate));
     const saturated=liveSaturated.has(name);
     ctx.strokeStyle=saturated?'#aa0000':'#333';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
-    // derivacao solta/saturada: rotulo vermelho, sem congelar as outras
     const labelH=Math.max(20,Math.min(34,ch*0.24));
-    ctx.fillStyle=saturated?'#aa0000':'#0033aa';ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
-    ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
+    // rotulo por ultimo, depois da grade e do tracado: captando normal
+    // fica azul solido e firme; solto continua vermelho desbotado.
+    function drawLabel(){
+      ctx.save();
+      ctx.globalAlpha=saturated?0.65:1;
+      ctx.fillStyle=saturated?'#aa0000':'#0057d9';
+      ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
+      ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';
+      ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
+      ctx.restore();
+    }
     // 25 mm/s e 10 mm/mV, mesmo px/mm nos dois eixos, sem esticar
     const pxPerMm=livePxPerMm;
     const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
@@ -1591,7 +1599,7 @@ function drawLive(){
     for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
     for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
     ctx.restore();
-    if(vals.length<2)return;
+    if(vals.length<2){drawLabel();return;}
     const base=liveBase[name];
     // no maximo um ponto por pixel de largura: desenho leve e rapido
     const stride=Math.max(1,Math.floor(vals.length/w));
@@ -1606,7 +1614,7 @@ function drawLive(){
       first?ctx.moveTo(x,y):ctx.lineTo(x,y);
       first=false;
     }
-    ctx.stroke();ctx.restore();
+    ctx.stroke();ctx.restore();drawLabel();
   }
   liveOrder.forEach((name,i)=>trace(name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch,liveCellSecs));
   trace('D2',0,gridH,cv.width,rhythmH,liveRhythmSecs);

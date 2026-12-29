@@ -1,6 +1,13 @@
 # ECG Desktop — WinCardio / Dynamis
 
-Protótipo v0.9.5 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.6 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.9.6: fundo geral azul e rótulos sólidos
+
+Fundo geral do programa azul, traçado branco sem mexer. Os rótulos D1, D2, D3, AVR, AVL, AVF, V1–V6 e D2 de ritmo, captando
+normal, ficam em azul sólido e firme, desenhados depois da grade e
+do traçado (antes a grade passava por cima e desbotava). Com status
+solto, o rótulo continua vermelho desbotado como estava.
 
 ## Ajuste da v0.9.5: leitura rolando na largura toda, sem barra superior
 
@@ -105,7 +112,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.5, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.6, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

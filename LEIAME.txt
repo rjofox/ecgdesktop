@@ -1,4 +1,4 @@
-ECG Desktop v0.9.5 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.9.6 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,6 +6,11 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+AJUSTE DA v0.9.6: FUNDO GERAL AZUL E ROTULOS SOLIDOS
+Fundo geral do programa azul, tracado branco sem mexer. Os rotulos D1, D2, D3, AVR, AVL, AVF, V1-V6 e D2 de ritmo, captando
+normal, ficam em azul solido e firme. Com status solto, o rotulo
+continua vermelho desbotado como estava.
 
 AJUSTE DA v0.9.5: LEITURA ROLANDO NA LARGURA TODA, SEM BARRA SUPERIOR
 A leitura ao vivo desenha continuamente da esquerda para a direita
