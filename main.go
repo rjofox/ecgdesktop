@@ -159,9 +159,25 @@ func main() {
 		}
 		os.Exit(0)
 	}
+	// piloto simplificado (um exe so): dois cliques no ECGPiloto.exe
+	// sobem servidor + agente juntos e abrem o navegador no login,
+	// sem cmd nem token. "--segundo-plano" e o inicio com o Windows.
+	// O demo com vencimento continua valendo tambem aqui.
+	exeName, _ := os.Executable()
+	if pilotoUnifiedRequested(os.Args[1:], exeName) {
+		if !startupGate() {
+			return
+		}
+		if err := runPilotoUnified(pilotoUnifiedOptionsFromArgs(os.Args[1:])); err != nil {
+			diagEvent("piloto unificado encerrou com erro: %v", err)
+			if runtime.GOOS == "windows" {
+				notifyPilotoError(err)
+			}
+		}
+		return
+	}
 	// piloto web (servidor da plataforma ou agente local): modos
 	// separados, sem mudar o comportamento padrao do programa.
-	// O demo com vencimento continua valendo tambem aqui.
 	if len(os.Args) > 1 && (os.Args[1] == "piloto-servidor" || os.Args[1] == "piloto-agente") {
 		if !startupGate() {
 			return

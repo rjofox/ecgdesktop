@@ -30,6 +30,9 @@ type pilotoAgentOptions struct {
 	Token     string
 	Name      string
 	Simulated bool
+	// modo unificado: a captura ja foi iniciada pelo supervisor
+	// (que decidiu aparelho x simulador), nao iniciar de novo
+	captureStarted bool
 }
 
 type pilotoAgentClient struct {
@@ -134,7 +137,7 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 		fmt.Println(" MODO SIMULADOR DE TESTE: tracado sintetico,")
 		fmt.Println(" nenhum aparelho real esta sendo lido.")
 		startPilotoSimulator(ctx)
-	} else {
+	} else if !opts.captureStarted {
 		fmt.Println(" Detectando o aparelho conectado (automatico)…")
 		fmt.Println(" Feche o programa do fabricante antes, se estiver aberto.")
 		startPilotoRealCapture()

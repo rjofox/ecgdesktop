@@ -158,3 +158,12 @@ func notifyOldInstance() {
 		"O ECG Desktop ja esta aberto numa versao anterior (na tela do navegador).\n\nFeche aquela versao pelo botao \"Fechar programa\" e abra esta de novo para usar a janela do programa.",
 		windowTitle, mbOK|mbIconInfo)
 }
+
+// piloto unificado sem console: erro de subida aparece em caixa de
+// mensagem simples, nao some numa janela preta
+func notifyPilotoError(err error) {
+	messageBox(
+		"Nao consegui abrir o sistema de ECG.\n\n"+err.Error()+
+			"\n\nFeche o programa se ele ja estiver aberto e tente de novo.",
+		"ECG — Plataforma de Laudos (Piloto)", mbOK|mbIconWarning)
+}

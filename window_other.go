@@ -8,3 +8,5 @@ package main
 func runAppWindow(url string) (bool, bool) { return false, true }
 
 func notifyOldInstance() {}
+
+func notifyPilotoError(err error) {}

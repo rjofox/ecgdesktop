@@ -70,15 +70,35 @@
        fora de teste controlado e autorizado.</p>
   </section>
 
+  <!-- SISTEMA (modo um exe so) -->
+  <section id="view-sistema" class="card hidden">
+    <div class="topbar">
+      <div><strong>Programa neste computador</strong>
+        <div class="mut" id="sistema-estado">Conectando aparelho e sistema…</div></div>
+      <div class="row" style="flex:0">
+        <button class="sec" id="btn-autostart" onclick="toggleAutostart()">Iniciar com o Windows</button>
+        <button class="sec" onclick="fecharPrograma()">Fechar programa</button>
+      </div>
+    </div>
+    <div id="sistema-msg"></div>
+  </section>
+
   <!-- CLIENTE -->
   <section id="view-client" class="hidden">
+    <div class="card hidden" id="sim-banner" style="border-color:var(--warn)">
+      <strong>SIMULADOR DE APRESENTAÇÃO</strong>
+      <div class="mut">Nenhum aparelho foi encontrado neste computador, então o
+      traçado é sintético, só para demonstrar o sistema. Para usar o aparelho
+      de verdade: conecte ele no USB, feche o programa do fabricante, feche
+      este programa pelo botão acima e abra de novo.</div>
+    </div>
     <div class="card">
       <div class="topbar">
         <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
         <div>FC <span class="fc" id="fc">--</span> bpm</div>
       </div>
       <canvas id="live" width="1500" height="760" style="margin-top:14px"></canvas>
-      <div class="mut" id="live-note">Traçado ao vivo do agente local (computador do aparelho).</div>
+      <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
     </div>
 
     <div class="card">
@@ -164,8 +184,50 @@ async function logout(){
   await api("/api/logout",{method:"POST",body:{}}).catch(()=>{});
   location.reload();
 }
+let sistema=null;
+async function loadSistema(){
+  try{
+    sistema=await api("/api/sistema/estado");
+    document.getElementById("view-sistema").classList.remove("hidden");
+    const btn=document.getElementById("btn-autostart");
+    if(!sistema.autostart_supported) btn.classList.add("hidden");
+    btn.textContent=sistema.autostart
+      ?"Iniciar com o Windows: LIGADO (clique para desligar)"
+      :"Iniciar com o Windows: desligado (clique para ligar)";
+    document.getElementById("sistema-estado").textContent=
+      !sistema.agent_online?"Procurando o aparelho conectado…"
+      :sistema.simulated?"Simulador de apresentação ligado (sem aparelho)."
+      :"Aparelho conectado a este sistema.";
+    document.getElementById("sim-banner").classList.toggle("hidden",!sistema.simulated);
+  }catch(e){ /* servidor antigo, sem modo unificado: sem cartao */ }
+}
+async function toggleAutostart(){
+  try{
+    const d=await api("/api/sistema/iniciar-com-windows",{method:"POST",
+      body:{enabled:!(sistema&&sistema.autostart)}});
+    msg("sistema-msg",d.ok,true); loadSistema();
+  }catch(e){ msg("sistema-msg",e.message); }
+}
+async function fecharPrograma(){
+  try{
+    const d=await api("/api/sistema/fechar",{method:"POST",body:{}});
+    document.body.innerHTML='<main><div class="card" style="max-width:520px;margin:60px auto">'
+      +'<h2>Programa fechado</h2><p class="mut">'+esc(d.ok)
+      +' Para abrir de novo, de dois cliques no programa.</p></div></main>';
+  }catch(e){
+    if(String(e.message).includes("gravando") &&
+       confirm(e.message+" Fechar mesmo assim?")){
+      try{
+        const d=await api("/api/sistema/fechar",{method:"POST",body:{force:true}});
+        document.body.innerHTML='<main><div class="card" style="max-width:520px;margin:60px auto">'
+          +'<h2>Programa fechado</h2><p class="mut">'+esc(d.ok)+'</p></div></main>';
+      }catch(e2){ msg("sistema-msg",e2.message); }
+    }else msg("sistema-msg",e.message);
+  }
+}
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
+  loadSistema(); setInterval(loadSistema,5000);
   if(me.role==="medico"){ show("view-doctor"); loadDoctor(); }
   else{
     show("view-client"); loadClient();
@@ -220,7 +282,7 @@ async function loadLive(){
     const d=await api("/api/ao-vivo");
     const st=document.getElementById("agent-status");
     if(!d.online){
-      st.textContent="nenhum agente local conectado — abra o agente no computador do aparelho";
+      st.textContent="procurando o aparelho conectado…";
       document.getElementById("fc").textContent="--";
       drawLive(null,200);
       return;

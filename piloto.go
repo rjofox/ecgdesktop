@@ -117,6 +117,10 @@ type pilotoServer struct {
 	pairingHash  string
 	pairingToken string // so para mostrar ao operador na subida
 	loginFails   map[string][]time.Time
+	// modo unificado (um exe so, apresentacao): libera os botoes
+	// de iniciar com o Windows e fechar programa na pagina
+	unified    bool
+	onShutdown func()
 }
 
 func pilotoHashPassword(salt, password string) string {
@@ -256,6 +260,10 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/agente/comandos", s.requireAgent(s.handleAgentCommands))
 	mux.HandleFunc("/api/agente/exame", s.requireAgent(s.handleAgentUpload))
 	mux.HandleFunc("/api/agente/erro", s.requireAgent(s.handleAgentError))
+	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
+	mux.HandleFunc("/api/sistema/estado", s.requireRole("", s.handleSistemaEstado))
+	mux.HandleFunc("/api/sistema/iniciar-com-windows", s.requireRole("", s.handleSistemaAutostart))
+	mux.HandleFunc("/api/sistema/fechar", s.requireRole("", s.handleSistemaFechar))
 	return mux
 }
 
