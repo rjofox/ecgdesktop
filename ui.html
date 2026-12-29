@@ -177,7 +177,7 @@
 </div>
 <main>
   <section class="card">
-    <h2>Captura direta — tela ao vivo</h2>
+    <h2>Exame Eletrocardiograma — <span id="examState">Parado</span></h2>
     <p id="deviceStatus"><b>Aparelho: Dynamis</b> · iniciando…</p>
     <div class="livebar">
       <button id="liveStart" onclick="newExam()">Novo Exame</button>
@@ -469,6 +469,9 @@ async function newExam(){
   $('edit_patient_sex').value='';
   $('edit_patient_note').value='';
   $('patientError').textContent='';
+  // parado -> Novo Exame inicia a leitura e abre o cadastro;
+  // ja lendo/conectando -> so abre o cadastro, sem reiniciar
+  if(liveState!=='rodando'&&liveState!=='conectando')liveStart();
   $('patientOverlay').classList.remove('hidden');
   $('edit_patient_name').focus();
 }
@@ -878,6 +881,7 @@ liveOrder.forEach(n=>{liveData[n]=[];liveBase[n]=0;});
 function liveReset(){liveOrder.forEach(n=>{liveData[n]=[];liveBase[n]=0;});liveSince=0;liveSaturated=new Set();drawLive();}
 function liveSetState(state){
   liveState=state;
+  $('examState').textContent=(state==='rodando'||state==='conectando')?'Em Execução':'Parado';
   // Novo Exame fica sempre disponivel (abre o cadastro)
   // Parar tambem cancela as novas tentativas automaticas em erro
   $('liveStop').disabled=!(state==='rodando'||state==='conectando'||(state==='erro'&&liveWantRunning));

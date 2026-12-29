@@ -14,7 +14,11 @@ ampliada igual. Saiu a barra superior azul com o nome do programa
 e o botão "Fechar programa": para fechar, só fechar a janela, com
 confirmação se houver gravação em andamento ou registro não salvo.
 Traçado branco, filtros 60Hz/muscular ligáveis, linha baixa sem
-cabo e FC "--" sem sinal continuam iguais.
+cabo e FC "--" sem sinal continuam iguais. O título da tela é
+"Exame Eletrocardiograma" com o estado ao lado: "Em Execução"
+com a leitura ativa e "Parado" quando parada. **Novo Exame**
+com a leitura parada inicia a leitura e abre o cadastro; com a
+leitura já em andamento, só abre o cadastro, sem reiniciar.
 
 ## Ajuste da v0.9.4: traçado ao vivo branco
 

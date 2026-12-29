@@ -18,7 +18,7 @@ func TestLiveRolaPreenchendoLargura095(t *testing.T) {
 	}
 	ui := string(b)
 	for _, nao := range []string{
-		"<header>", "closeProgram", "Fechar programa",
+		"<header>", "closeProgram", "Fechar programa", "Captura direta — tela ao vivo",
 		"ox+w-(vals.length-1-i)", "w-(vals.length-1-i)",
 		"pxPerMm=Math.min(w/(secs*25),h/60)",
 	} {
@@ -37,10 +37,14 @@ func TestLiveRolaPreenchendoLargura095(t *testing.T) {
 		"const x=i/liveRate*25*pxPerMm; // esquerda para a direita, rolando",
 		"function liveRhythmHeight(cv){return Math.round(cv.height/7);}",
 		"Filtro 60Hz", "Filtro Muscular",
+		`<h2>Exame Eletrocardiograma — <span id="examState">Parado</span></h2>`,
+		"$('examState').textContent=(state==='rodando'||state==='conectando')?'Em Execução':'Parado';",
 		"ctx.strokeStyle='#fff';ctx.lineWidth=1.4",
 		// fechar a aba/janela do navegador pede confirmacao se
 		// gravando ou com registro nao salvo
 		"if(pendingRecords.length||capturingNow){ev.preventDefault();ev.returnValue='';}",
+		// Novo Exame: parado inicia a leitura; ja lendo, so cadastro
+		"if(liveState!=='rodando'&&liveState!=='conectando')liveStart();",
 	} {
 		if !strings.Contains(ui, want) {
 			t.Errorf("ui.html sem %q", want)

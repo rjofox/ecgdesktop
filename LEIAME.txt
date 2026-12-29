@@ -13,6 +13,10 @@ e rola como o WinCardio, preenchendo toda a largura, sem buracos,
 mantendo 25 mm/s, 10 mm/mV e grade 1/5 mm. Saiu a barra superior
 azul e o botao Fechar programa: para fechar, so fechar a janela,
 com confirmacao se estiver gravando ou houver registro nao salvo.
+O titulo da tela e "Exame Eletrocardiograma" com o estado ao lado:
+"Em Execucao" com a leitura ativa e "Parado" quando parada.
+Novo Exame com a leitura parada inicia a leitura e abre o
+cadastro; ja lendo, so abre o cadastro, sem reiniciar.
 
 AJUSTE DA v0.9.4: TRACADO AO VIVO BRANCO
 A leitura do tracado ao vivo passou de verde para branco sobre fundo
