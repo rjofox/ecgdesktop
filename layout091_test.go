@@ -44,7 +44,7 @@ func TestTelaEnquadrandoJanelaToda091(t *testing.T) {
 		"#leadZoomPanel{background:#000;border-radius:14px;width:100%",
 		"#leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0",
 		// escala coerente: meia celula continua 3 mV calibrado
-		"const fullScale=(liveCountsPerMV?3*liveCountsPerMV:600)/gain;",
+		"pxPerMm=Math.min(w/(secs*25),h/60)",
 		// FC destacada e cartao central continuam
 		`id="heartRateBox"`,
 		"#deviceNotice{position:fixed;top:50%;left:50%",

@@ -896,29 +896,50 @@ func estimateHeartRate(samples []dynSample) float64 {
 }
 
 func estimateHeartRateRate(samples []dynSample, rate int) float64 {
-	// decima para 300 Hz: suficiente para picos e bem mais leve
+	if rate <= 0 || len(samples) < 2*rate {
+		return 0
+	}
+	// DII saturada/solta ou no trilho: nao estimar (FC fica "--")
+	saturated := 0
+	raw := make([]float64, len(samples))
+	for i, s := range samples {
+		raw[i] = float64(s.leads[1])
+		if s.sat&(1<<1) != 0 || raw[i] > 1800 || raw[i] < -1800 {
+			saturated++
+		}
+	}
+	if saturated*50 > len(samples) {
+		return 0
+	}
+	// estima sobre o sinal filtrado (60 Hz + muscular + base), igual
+	// a tela; sem cabo, o ruido de rede some e nao inventa FC
+	filtered := filterLeadDisplay(raw, rate, true, true)
+	if len(filtered) > rate { // bordas do filtro fora da estimativa
+		filtered = filtered[rate/2 : len(filtered)-rate/2]
+		raw = raw[rate/2 : len(raw)-rate/2]
+	}
+	// ruido dominante: residuo (rede/muscular) muito maior que o
+	// sinal filtrado = sem sinal valido, nao estimar
+	var resSq, sigSq float64
+	for i := range raw {
+		d := raw[i] - filtered[i]
+		resSq += d * d
+		sigSq += filtered[i] * filtered[i]
+	}
+	if sigSq <= 0 || resSq > 10000*sigSq {
+		return 0
+	}
 	step := rate / 300
 	if step < 1 {
 		step = 1
 	}
-	n := len(samples) / step
+	n := len(filtered) / step
 	if n < 600 {
 		return 0
 	}
 	vals := make([]float64, n)
-	saturated := 0
 	for i := 0; i < n; i++ {
-		s := samples[i*step]
-		vals[i] = float64(s.leads[1])
-		// DII saturada/solta (canal bruto no trilho) ou amplitude de
-		// trilho: nao estimar FC em cima de ruido de saturacao, que
-		// inventa pico e mostra valor absurdo (ex.: 190 com bloco)
-		if s.sat&(1<<1) != 0 || vals[i] > 1800 || vals[i] < -1800 {
-			saturated++
-		}
-	}
-	if saturated*50 > n { // mais de 2% da janela saturada
-		return 0
+		vals[i] = filtered[i*step]
 	}
 	sorted := append([]float64{}, vals...)
 	sort.Float64s(sorted)
@@ -946,6 +967,15 @@ func estimateHeartRateRate(samples []dynSample, rate int) float64 {
 	sort.Float64s(rr)
 	med := rr[len(rr)/2]
 	if med <= 0 {
+		return 0
+	}
+	// picos irregulares demais = ruido, nao batimento: nao inventar FC
+	dev := make([]float64, len(rr))
+	for i, v := range rr {
+		dev[i] = math.Abs(v - med)
+	}
+	sort.Float64s(dev)
+	if dev[len(dev)/2] > 0.25*med {
 		return 0
 	}
 	return 60 / med
@@ -1790,23 +1820,48 @@ func samplesSince(since int64) map[string]any {
 		dropped = (total - keepAfterJump) - from
 		from = total - keepAfterJump
 	}
-	leads := make(map[string][]int, 12)
-	for _, name := range dynLeadNames {
-		leads[name] = []int{}
+	// Filtro da tela ao vivo (60 Hz/muscular/linha de base) sobre a
+	// taxa nativa, com 1 s de historico para o filtro assentar; a
+	// gravacao continua com o sinal bruto original. Derivacao
+	// saturada/solta entra como linha baixa (aviso continua no
+	// status), sem bloco cheio de ruido.
+	filter60 := cfg.Filter60Hz == nil || *cfg.Filter60Hz
+	filterMusc := cfg.FilterMuscular == nil || *cfg.FilterMuscular
+	histFrom := from - int64(rate)
+	if histFrom < startIdx {
+		histFrom = startIdx
 	}
-	for idx := from; idx < total; idx++ {
-		if (idx-startIdx)%int64(step) != 0 && idx != from {
-			continue
-		}
+	raw := make([][]float64, 12)
+	sat := make([][]bool, 12)
+	for idx := histFrom; idx < total; idx++ {
 		s, _, ok := dynCap.atLocked(idx)
 		if !ok {
 			continue
 		}
-		for i, name := range dynLeadNames {
-			leads[name] = append(leads[name], int(s.leads[i]))
+		for i := range dynLeadNames {
+			raw[i] = append(raw[i], float64(s.leads[i]))
+			sat[i] = append(sat[i], s.sat&(1<<uint(i)) != 0)
 		}
 	}
 	dynCap.mu.Unlock()
+	leads := make(map[string][]int, 12)
+	for i, name := range dynLeadNames {
+		filtered := filterLeadDisplay(raw[i], rate, filter60, filterMusc)
+		out := []int{}
+		offset := int(from - histFrom)
+		for j := offset; j < len(filtered); j++ {
+			idx := histFrom + int64(j)
+			if (idx-startIdx)%int64(step) != 0 && idx != from {
+				continue
+			}
+			v := filtered[j]
+			if sat[i][j] {
+				v = 0 // solta/saturada: linha baixa, aviso no status
+			}
+			out = append(out, int(v+0.5*math.Copysign(1, v)))
+		}
+		leads[name] = out
+	}
 	return map[string]any{
 		"total": total, "from": from, "step": step, "dropped": dropped,
 		"sample_rate_hz": rate / step, "leads": leads,

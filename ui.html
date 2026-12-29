@@ -203,6 +203,8 @@
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
       <button class="secondary" onclick="openAdvanced()">Opções avançadas</button>
+      <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_60hz" checked onchange="saveConfig()">Filtro 60Hz</label>
+      <label style="display:inline-flex;gap:4px;align-items:center;font-size:13px;color:var(--muted)"><input type="checkbox" id="filter_muscular" checked onchange="saveConfig()">Filtro Muscular</label>
       <div id="heartRateBox" class="empty" role="status" aria-label="Frequência cardíaca indisponível"><span class="heart-rate-label">FC</span><span id="heartRateValue">--</span><span class="heart-rate-unit">bpm</span></div>
     </div>
     <p id="patientSummary" class="muted">Paciente: não cadastrado — clique em Novo Exame para cadastrar.</p>
@@ -580,6 +582,8 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   currentDevice=(c.device==='wincardio-v5'||c.device==='wincardio-v6'||c.device==='wincardio-rev2'||c.device==='auto')?c.device:'dynamis';
   $('device_select').value=currentDevice;
   $('dynamis_auto_reconnect').checked=c.dynamis_auto_reconnect!==false;
+  $('filter_60hz').checked=c.filter_60hz!==false;
+  $('filter_muscular').checked=c.filter_muscular!==false;
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
   $('api_token').value='';
@@ -588,6 +592,8 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
 async function saveConfig(){
   const body={};fields.forEach(f=>body[f]=$(f).value.trim());
   body.dynamis_auto_reconnect=$('dynamis_auto_reconnect').checked;
+  body.filter_60hz=$('filter_60hz').checked;
+  body.filter_muscular=$('filter_muscular').checked;
   body.device=$('device_select').value;
   body.api_url=$('api_url').value.trim();
   body.api_auto_send=$('api_auto_send').checked;
@@ -1414,22 +1420,19 @@ function drawLeadZoom(){
   const ctx=cv.getContext('2d');
   const w=cv.width,h=cv.height;
   const gain=parseFloat($('liveGain').value)||1;
-  // mesma escala vertical da tela ao vivo: meia altura = 3 mV no
-  // aparelho calibrado (600 contagens sem calibracao), vezes o ganho
-  const fullScale=(liveCountsPerMV?3*liveCountsPerMV:600)/gain;
-  const pxPerCount=(h/2-8)/fullScale;
+  // escala do WinCardio: 25 mm/s e 10 mm/mV, mesmo px por mm nos
+  // dois eixos (sem esticar); celula comporta +-3 mV
+  const pxPerMm=Math.min(w/(secs*25),h/60);
+  const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
-  // grade: vertical a cada 0,2 s (forte a cada 1 s); horizontal a
-  // cada 0,1 mV (forte a cada 0,5 mV) ou 20 contagens sem mV
-  const minorY=liveCountsPerMV?0.1*liveCountsPerMV*pxPerCount:20*pxPerCount;
+  // grade 1 mm fina / 5 mm forte, igual a folha (escura no preto)
   ctx.lineWidth=1;
-  for(let x=w;x>=0;x-=w/secs*0.2){
-    const major=Math.round((w-x)/(w/secs*0.2))%5===0;
-    ctx.strokeStyle=major?'#2e4a3a':'#1a2b21';
+  for(let x=w,i=0;x>=0;x-=pxPerMm,i++){
+    ctx.strokeStyle=i%5===0?'#3a3a3a':'#1c1c1c';
     ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();
   }
-  for(let y=h/2,i=0;y>=-minorY;y-=minorY,i++){
-    ctx.strokeStyle=i%5===0?'#2e4a3a':'#1a2b21';
+  for(let y=h/2,i=0;y>=-pxPerMm;y-=pxPerMm,i++){
+    ctx.strokeStyle=i%5===0?'#3a3a3a':'#1c1c1c';
     ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();
     if(y!==h/2){ctx.beginPath();ctx.moveTo(0,h-y+0.5);ctx.lineTo(w,h-y+0.5);ctx.stroke();}
   }
@@ -1438,21 +1441,23 @@ function drawLeadZoom(){
   const info=$('leadZoomInfo');
   info.className=saturated?'warn':'';
   info.textContent='últimos '+secs+' s · ganho '+String(gain).replace('.',',')+'× · '+
-    (liveCountsPerMV?'grade 0,1 mV / 0,2 s':'grade 20 contagens / 0,2 s · escala ainda sem calibração em mV')+
+    (liveCountsPerMV?'25 mm/s · 10 mm/mV · grade 1/5 mm':'25 mm/s · grade 1/5 mm · escala ainda sem calibração em mV')+
     (saturated?' · ATENÇÃO: '+name+' solto':'');
   if(vals.length<2)return;
   const base=liveBase[name]||0;
   const stride=Math.max(1,Math.floor(vals.length/w));
-  ctx.strokeStyle='#00e600';ctx.lineWidth=2;ctx.beginPath();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();
   let first=true;
   for(let i=0;i<vals.length;i+=stride){
-    const x=w-(vals.length-1-i)*w/(secs*liveRate-1);
-    let y=h/2-(vals[i]-base)*pxPerCount;
+    let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
+    const x=w-(vals.length-1-i)/(liveRate)*25*pxPerMm;
+    let y=h/2-(sum/cnt-base)*pxPerCount;
     y=Math.max(2,Math.min(h-2,y));
     first?ctx.moveTo(x,y):ctx.lineTo(x,y);
     first=false;
   }
-  ctx.stroke();
+  ctx.stroke();ctx.restore();
 }
 // qual derivacao esta sob o clique na tela ao vivo: grade 2x6 de
 // celulas de 5 s + faixa de ritmo DII de 10 s embaixo (mesma
@@ -1572,7 +1577,6 @@ function drawLive(){
   const cv=$('liveCanvas');fitCanvasToDisplay(cv);
   const ctx=cv.getContext('2d');
   const gain=parseFloat($('liveGain').value)||1;
-  const fullScale=(liveCountsPerMV?3*liveCountsPerMV:600)/gain; // contagens que enchem meia célula (3 mV calibrado)
   ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
   const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
   const cw=cv.width/cols,ch=gridH/rows;
@@ -1584,20 +1588,29 @@ function drawLive(){
     const labelH=Math.max(20,Math.min(34,ch*0.24));
     ctx.fillStyle=saturated?'#aa0000':'#0033aa';ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
     ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
+    // 25 mm/s e 10 mm/mV, mesmo px/mm nos dois eixos, sem esticar
+    const pxPerMm=Math.min(w/(secs*25),h/60);
+    const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
+    ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
+    for(let x=ox+w,i=0;x>=ox;x-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
+    for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
+    ctx.restore();
     if(vals.length<2)return;
     const base=liveBase[name];
     // no maximo um ponto por pixel de largura: desenho leve e rapido
     const stride=Math.max(1,Math.floor(vals.length/w));
-    ctx.strokeStyle='#00e600';ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();
     let first=true;
     for(let i=0;i<vals.length;i+=stride){
-      const x=ox+w-(vals.length-1-i)*w/(secs*liveRate-1);
-      let y=oy+h/2-(vals[i]-base)*(h/2-6)/fullScale;
+      let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
+      const x=ox+w-(vals.length-1-i)/liveRate*25*pxPerMm;
+      let y=oy+h/2-(sum/cnt-base)*pxPerCount;
       y=Math.max(oy+2,Math.min(oy+h-2,y));
       first?ctx.moveTo(x,y):ctx.lineTo(x,y);
       first=false;
     }
-    ctx.stroke();
+    ctx.stroke();ctx.restore();
   }
   liveOrder.forEach((name,i)=>trace(name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch,liveCellSecs));
   trace('D2',0,gridH,cv.width,rhythmH,liveRhythmSecs);

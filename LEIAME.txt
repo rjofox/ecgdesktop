@@ -1,4 +1,4 @@
-ECG Desktop v0.9.3 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.9.4 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,6 +6,16 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+AJUSTE DA v0.9.4: TRACADO AO VIVO BRANCO
+A leitura do tracado ao vivo passou de verde para branco sobre fundo
+preto, inclusive na derivacao ampliada. Na tela ao vivo ha as opcoes
+Filtro 60Hz e Filtro Muscular, ligadas por padrao e salvas, igual ao
+WinCardio; desligar mostra o sinal sem aquele filtro. Sem cabo, com
+filtros a linha fica baixa e a FC fica -- sem sinal valido. O aviso
+de derivacao solta continua. Escala igual ao WinCardio e a folha
+salva: 25 mm/s, 10 mm/mV, grade 1 mm/5 mm, sem esticar o tracado.
+Filtro e so da tela, a gravacao guarda o sinal bruto. Todo o resto continua igual.
 
 NOVIDADE DA v0.9.3: API DO SITE NA CONFIGURACAO
 Dentro do botao Configuracao ha a area API do site: endereco da API,

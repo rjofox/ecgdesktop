@@ -50,6 +50,9 @@ type Config struct {
 	WinCardioPort string `json:"wincardio_port,omitempty"`
 	// nil = ligado (padrao); a tela pode desligar a reconexao automatica
 	DynamisAutoReconnect *bool  `json:"dynamis_auto_reconnect,omitempty"`
+	// filtros da tela ao vivo: nil = ligado (padrao, igual WinCardio)
+	Filter60Hz     *bool `json:"filter_60hz,omitempty"`
+	FilterMuscular *bool `json:"filter_muscular,omitempty"`
 	OutputFolder         string `json:"output_folder"`
 	APIURL               string `json:"api_url,omitempty"`
 	APITokenProtected    string `json:"api_token_protected,omitempty"`
