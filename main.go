@@ -51,6 +51,13 @@ type Config struct {
 	// nil = ligado (padrao); a tela pode desligar a reconexao automatica
 	DynamisAutoReconnect *bool  `json:"dynamis_auto_reconnect,omitempty"`
 	OutputFolder         string `json:"output_folder"`
+	APIURL               string `json:"api_url,omitempty"`
+	APITokenProtected    string `json:"api_token_protected,omitempty"`
+	APIAutoSend          bool   `json:"api_auto_send,omitempty"`
+	// somente resposta da tela: nunca grava token em claro
+	APITokenSet bool   `json:"api_token_set,omitempty"`
+	APIToken    string `json:"api_token,omitempty"`
+	APIClearToken bool `json:"api_clear_token,omitempty"`
 }
 
 type Patient struct {
@@ -200,6 +207,9 @@ func main() {
 		_, _ = w.Write(iconICO)
 	})
 	mux.HandleFunc("/api/config", handleConfig)
+	mux.HandleFunc("/api/api/test", handleAPITest)
+	mux.HandleFunc("/api/api/status", handleAPIStatus)
+	mux.HandleFunc("/api/api/resend", handleAPIResend)
 	mux.HandleFunc("/api/open", handleOpen)
 	mux.HandleFunc("/api/pick", handlePick)
 	mux.HandleFunc("/api/recent", handleRecent)
@@ -278,6 +288,7 @@ func main() {
 		queuePendingExam(examArg) // exame clicado abre ja na tela
 	}
 	dynAutoStart() // ja comeca a ler o aparelho, sem clique
+	startAPIQueue() // reenvia exames pendentes se API estiver ligada
 	go func() { _ = http.Serve(ln, recoverHandler(mux)) }()
 
 	if os.Getenv("ECG_DESKTOP_NO_BROWSER") != "" {
@@ -339,9 +350,18 @@ func openBrowser(url string) {
 	}
 }
 
+func publicConfig() Config {
+	out := cfg
+	out.APIToken = ""
+	out.APITokenProtected = ""
+	out.APIClearToken = false
+	out.APITokenSet = cfg.APITokenProtected != ""
+	return out
+}
+
 func handleConfig(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
-		writeJSON(w, 200, cfg)
+		writeJSON(w, 200, publicConfig())
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -353,22 +373,35 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "configuracao invalida"})
 		return
 	}
-	if next.LastDevice == "" {
-		next.LastDevice = cfg.LastDevice // a tela nao edita este campo
+	if next.LastDevice == "" { next.LastDevice = cfg.LastDevice }
+	if next.Device == "" { next.Device = cfg.Device }
+	next.APIURL = strings.TrimSpace(next.APIURL)
+	if next.APIURL != "" {
+		if err := validateAPIURL(next.APIURL); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()}); return
+		}
 	}
-	if next.Device == "" {
-		next.Device = cfg.Device // nao apaga a escolha do aparelho
+	token := strings.TrimSpace(next.APIToken)
+	next.APIToken = ""
+	next.APITokenSet = false
+	if next.APIClearToken {
+		next.APITokenProtected = ""
+	} else if token != "" {
+		protected, err := protectAPIToken(token)
+		if err != nil { writeJSON(w, 500, map[string]string{"error": "nao consegui guardar a chave da API com seguranca"}); return }
+		next.APITokenProtected = protected
+	} else {
+		next.APITokenProtected = cfg.APITokenProtected
 	}
+	next.APIClearToken = false
 	cfg = next
-	if cfg.OutputFolder == "" {
-		cfg.OutputFolder = defaultOutput()
-	}
+	if cfg.OutputFolder == "" { cfg.OutputFolder = defaultOutput() }
 	_ = os.MkdirAll(cfg.OutputFolder, 0755)
 	if err := saveConfig(); err != nil {
-		writeJSON(w, 500, map[string]string{"error": "nao consegui salvar a configuracao: " + err.Error()})
-		return
+		writeJSON(w, 500, map[string]string{"error": "nao consegui salvar a configuracao: " + err.Error()}); return
 	}
-	writeJSON(w, 200, cfg)
+	diagEvent("configuracao salva (API automatica=%v, endereco configurado=%v, chave configurada=%v)", cfg.APIAutoSend, cfg.APIURL != "", cfg.APITokenProtected != "")
+	writeJSON(w, 200, publicConfig())
 }
 
 func handleOpen(w http.ResponseWriter, r *http.Request) {

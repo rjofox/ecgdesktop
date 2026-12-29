@@ -1,4 +1,4 @@
-ECG Desktop v0.9.2 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
+ECG Desktop v0.9.3 — captura direta do Dynamis, do WinCardio v5, do v6 e do Rev 2
 ==================================================================================
 
 O QUE E
@@ -6,6 +6,15 @@ Um programa para o computador da captura. Ele conecta DIRETO
 no Dynamis ECG ou no Micromed/WinCardio v5 pela porta COM, ou no
 Micromed/WinCardio v6 ou Rev 2 pelo USB (sem o programa original),
 mostra as 12 derivacoes ao vivo e grava o exame no formato nosso, .ecgpack.
+
+NOVIDADE DA v0.9.3: API DO SITE NA CONFIGURACAO
+Dentro do botao Configuracao ha a area API do site: endereco da API,
+chave/token, enviar automaticamente ao salvar o exame e testar
+conexao. So envia se o endereco for preenchido e o envio ligado.
+Ao salvar, o arquivo .ecgpack sobe para o site. Se falhar ou cair a
+internet, o exame fica guardado e o programa reenvia depois; tambem
+ha botao Reenviar pendentes na Configuracao. A chave fica guardada
+protegida neste computador e nao aparece inteira depois de salva.
 
 AJUSTE DA v0.9.2: TELA CABE INTEIRA EM QUALQUER RESOLUCAO
 Em outra CPU a tela esticava na largura mas estourava na altura e

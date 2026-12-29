@@ -626,7 +626,7 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 	for _, p := range recs {
 		totalSecs += p.seconds
 	}
-	return map[string]any{
+	resp := map[string]any{
 		"package_path":  pkgPath,
 		"package_name":  pkgName,
 		"download_url":  "/api/dynamis/record/download?name=" + url.QueryEscape(pkgName),
@@ -635,7 +635,16 @@ func saveExamPackage(patient Patient, recs []*pendingRecord) (map[string]any, er
 		"manifest":      manifest,
 		"preview":       preview,
 		"package_bytes": buf.Len(),
-	}, nil
+	}
+	if cfg.APIAutoSend && cfg.APIURL != "" {
+		entry := enqueueAPIExam(pkgName)
+		resp["api_status"] = entry.Status
+		resp["api_message"] = "Envio automatico para a API iniciado. Se falhar, o exame fica guardado para reenviar."
+		go processAPIQueue()
+	} else {
+		resp["api_status"] = "desligado"
+	}
+	return resp, nil
 }
 
 // POST /api/dynamis/records/save {"patient":{...},"record_id":N}

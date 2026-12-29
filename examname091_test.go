@@ -33,8 +33,8 @@ func TestExamPackageFileName091(t *testing.T) {
 			t.Errorf("examPackageFileName(%q, %d) = %q, quer %q", c.patient, c.n, got, c.want)
 		}
 	}
-	if appVersion != "0.9.2" {
-		t.Errorf("appVersion = %q, quer 0.9.2", appVersion)
+	if appVersion != "0.9.3" {
+		t.Errorf("appVersion = %q, quer 0.9.3", appVersion)
 	}
 }
 

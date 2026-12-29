@@ -322,6 +322,23 @@
       Reconectar sozinho a cada 5 s com derivação solta
     </label>
     <p class="muted">No WinCardio v5 e no v6 não há reconexão automática: derivação solta só avisa na tela, porque recalibrar e preparar leva cerca de 45 s. Use o botão Reconectar aparelho, no início desta configuração.</p>
+    <h3 style="margin:18px 0 0">API do site — enviar exame automaticamente</h3>
+    <p class="muted">Preencha só quando o site da empresa passar o endereço da API. Ao salvar o exame, o programa envia o arquivo .ecgpack para esse endereço. Se falhar ou cair a internet, o exame fica guardado e pode reenviar.</p>
+    <label>Endereço da API</label>
+    <input type="url" id="api_url" placeholder="https://site-da-empresa/api/exames">
+    <label>Chave/token da API</label>
+    <input type="password" id="api_token" placeholder="Cole a chave aqui" autocomplete="off">
+    <p class="muted" id="apiTokenInfo"></p>
+    <label style="display:flex;gap:6px;align-items:center;margin:8px 0;font-size:14px;color:var(--text)">
+      <input type="checkbox" id="api_auto_send">
+      Enviar automaticamente ao salvar o exame
+    </label>
+    <div class="actions" style="margin-top:0">
+      <button class="secondary" onclick="testAPI()">Testar conexão</button>
+      <button class="secondary" onclick="resendAPI()">Reenviar pendentes</button>
+    </div>
+    <p id="apiStatus" class="muted"></p>
+    <div id="apiQueue"></div>
     <label>Ganho da tela</label>
     <select id="liveGain"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
     <label>Abrir exame com dois cliques no arquivo</label>
@@ -358,7 +375,7 @@
     </div>
     <p class="muted">Varredura completa: com os aparelhos ligados e conectados, inventaria portas COM, USB, drivers, programas, DLLs e pastas de dados do WinCardio/Dynamis, sem dado de paciente. Gera um txt para enviar no chat e descobrir o caminho da conexão direta, sem programa intermediário.</p>
     <pre id="scanReport" class="hidden" style="white-space:pre-wrap;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px"></pre>
-    <p class="muted">Tudo roda só neste computador (127.0.0.1). Nenhum exame é enviado para a internet por este protótipo.</p>
+    <p class="muted">Captura e tela rodam neste computador (127.0.0.1). O exame só sai para a internet se a API acima estiver configurada e o envio automático ligado.</p>
     <div class="actions"><button onclick="closeConfig()">Voltar</button></div>
   </section>
   </div>
@@ -420,7 +437,7 @@ const fields=['wincardio_exe','wincardio_folder','dynamis_exe','dynamis_folder',
 let currentDevice='dynamis';
 function deviceName(d){return d==='wincardio-v5'?'WinCardio v5':d==='wincardio-v6'?'WinCardio v6':d==='wincardio-rev2'?'WinCardio Rev 2 (versão 11)':d==='auto'?'Automático':'Dynamis';}
 function devicePort(d){return d==='auto'||d==='wincardio-v6'||d==='wincardio-rev2'?'':d==='wincardio-v5'?$('wincardio_port').value.trim():$('dynamis_port').value.trim();}
-function openConfig(){$('configOverlay').classList.remove('hidden');}
+function openConfig(){$('configOverlay').classList.remove('hidden');loadAPIStatus();}
 function closeConfig(){$('configOverlay').classList.add('hidden');}
 function openAdvanced(){$('advancedOverlay').classList.remove('hidden');refresh();}
 function closeAdvanced(){$('advancedOverlay').classList.add('hidden');}
@@ -562,14 +579,55 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   if(!$('dynamis_port').value)$('dynamis_port').value='COM9';
   currentDevice=(c.device==='wincardio-v5'||c.device==='wincardio-v6'||c.device==='wincardio-rev2'||c.device==='auto')?c.device:'dynamis';
   $('device_select').value=currentDevice;
-  $('dynamis_auto_reconnect').checked=c.dynamis_auto_reconnect!==false;}
+  $('dynamis_auto_reconnect').checked=c.dynamis_auto_reconnect!==false;
+  $('api_url').value=c.api_url||'';
+  $('api_auto_send').checked=!!c.api_auto_send;
+  $('api_token').value='';
+  $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
+  loadAPIStatus();}
 async function saveConfig(){
   const body={};fields.forEach(f=>body[f]=$(f).value.trim());
   body.dynamis_auto_reconnect=$('dynamis_auto_reconnect').checked;
   body.device=$('device_select').value;
-  try{await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  setStatus('Configuração salva. Agora abra o WinCardio ou o Dynamis e capture o exame.','ok');refresh();}
+  body.api_url=$('api_url').value.trim();
+  body.api_auto_send=$('api_auto_send').checked;
+  if($('api_token').value.trim())body.api_token=$('api_token').value.trim();
+  try{const c=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  $('api_token').value='';
+  $('apiTokenInfo').textContent=c.api_token_set?'Chave já guardada neste computador. Deixe em branco para manter; cole outra para trocar.':'Nenhuma chave guardada ainda.';
+  setStatus('Configuração salva.','ok');refresh();loadAPIStatus();}
   catch(e){setStatus(e.message,'warn');}
+}
+async function testAPI(){
+  const st=$('apiStatus');st.className='muted';st.textContent='Testando conexão com a API…';
+  try{
+    await saveConfig();
+    const j=await api('/api/api/test',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({api_url:$('api_url').value.trim(),api_token:$('api_token').value.trim()})});
+    st.className='ok';st.textContent='✔ '+j.ok;
+  }catch(e){st.className='warn';st.textContent='✖ '+e.message;}
+}
+async function loadAPIStatus(){
+  try{
+    const j=await api('/api/api/status');
+    const box=$('apiQueue');
+    if(!j.entries||!j.entries.length){box.innerHTML='';return;}
+    box.innerHTML='<p class="muted">Envios para a API:</p>'+j.entries.slice(0,8).map(e=>
+      '<p class="muted">'+esc(e.name)+' — <strong>'+esc(e.status)+'</strong>'+
+      (e.detail?' · '+esc(e.detail):'')+
+      ((e.status==='falha'||e.status==='pendente')?' <button class="secondary" onclick="resendAPI(\''+esc(e.name)+'\')">Reenviar</button>':'')+
+      '</p>').join('');
+  }catch(e){}
+}
+async function resendAPI(name){
+  const st=$('apiStatus');
+  try{
+    await saveConfig();
+    const j=await api('/api/api/resend',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:name||''})});
+    st.className='ok';st.textContent='✔ '+j.ok;
+    setTimeout(loadAPIStatus,1500);
+  }catch(e){st.className='warn';st.textContent='✖ '+e.message;}
 }
 async function pick(field,type){
   try{const j=await api('/api/pick?type='+type);if(j.path)$(field).value=j.path;}
@@ -1191,7 +1249,7 @@ async function saveExam(){
     pendingRecords=[];saveSheetCache={};saveSheetRecordId=null;renderRecords();
     closeSaveExam();
     const main=$('recordStatus');main.className='ok';
-    main.textContent='✔ '+j.ok+'\nArquivo: '+j.package_name+'\nPasta: '+j.package_path+'\n';
+    main.textContent='✔ '+j.ok+(j.api_message?'\n'+j.api_message:'')+'\nArquivo: '+j.package_name+'\nPasta: '+j.package_path+'\n';
     const link=document.createElement('a');
     if(APP_WINDOW){
       link.href='#';

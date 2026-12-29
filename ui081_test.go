@@ -51,8 +51,8 @@ func TestTela081SemParagrafoEComFCDestacada(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.9.2" {
-		t.Errorf("appVersion = %q, quer 0.9.2", appVersion)
+	if appVersion != "0.9.3" {
+		t.Errorf("appVersion = %q, quer 0.9.3", appVersion)
 	}
 }
 

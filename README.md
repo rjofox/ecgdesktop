@@ -1,6 +1,21 @@
 # ECG Desktop — WinCardio / Dynamis
 
-Protótipo v0.9.2 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.3 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Novidade da v0.9.3: API do site dentro de Configuração
+
+Dentro do botão **Configuração** há a área **API do site**: endereço
+da API, chave/token, **Enviar automaticamente ao salvar o exame** e
+**Testar conexão**. Sem endereço inventado: só envia se configurado e
+ligado. Ao salvar, o `.ecgpack` sobe por POST multipart (campo
+`arquivo` + campos do exame/paciente do manifest), com
+`Authorization: Bearer <chave>` e `X-API-Key`. A chave fica guardada
+protegida (DPAPI no Windows; AES-GCM com chave local 0600 fora dele),
+nunca aparece inteira depois de salva e nunca vai para log; logs também
+não levam paciente/CPF. Falha/sem internet: exame continua guardado,
+status vira falha/pendente, reenvio automático a cada minuto e botão
+**Reenviar pendentes**/reenviar por exame na Configuração. Tela
+principal continua limpa. Captura dos 4 aparelhos sem mudança.
 
 ## Ajuste da v0.9.2: tela cabe inteira em qualquer resolução
 
@@ -57,7 +72,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.2, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.3, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar
