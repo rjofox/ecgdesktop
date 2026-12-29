@@ -1,0 +1,82 @@
+ECG - PLATAFORMA WEB DE LAUDOS (PROJETO PILOTO)
+================================================
+
+O que e: o cliente loga no site, faz o exame direto dele, salva e o
+exame ja cai na fila do medico para laudar. Depois o cliente baixa o
+laudo em PDF no proprio site.
+
+Como funciona: o navegador nao conversa com o aparelho de ECG. Quem
+conversa e um programa local (o agente), rodando no computador onde o
+aparelho esta ligado no USB. O agente detecta o aparelho sozinho
+(Dynamis, WinCardio v5, WinCardio v6 e WinCardio Rev 2), manda o
+tracado ao vivo para a tela do site e, ao gravar, envia o exame
+(.ecgpack, com metadados e sinal) para o servidor.
+
+ANTES DE APRESENTAR (teste sem aparelho)
+----------------------------------------
+Da para apresentar sem aparelho nenhum, com o simulador interno de
+teste (tracado sintetico, marcado como teste na tela e no exame):
+
+1. Dois cliques em "1-Iniciar-Servidor.bat".
+   Vai abrir uma janela preta mostrando o endereco do site, os
+   logins piloto e o TOKEN do agente. Deixe essa janela aberta.
+2. Dois cliques em "3-Iniciar-Agente-Simulador.bat" e cole o token
+   quando ele pedir. Deixe a janela aberta.
+3. Abra o navegador em http://localhost:8090
+4. Entre como cliente (login abaixo), cadastre um paciente de teste,
+   confira o tracado ao vivo e clique em
+   "Gravar exame (10 s) e enviar para laudo".
+5. Saia, entre como medico, abra o exame na fila, escreva o laudo e
+   clique em "Concluir laudo".
+6. Saia, entre como cliente de novo e baixe o laudo em PDF em
+   "Meus exames".
+
+COM APARELHO DE VERDADE
+-----------------------
+1. No computador que vai ser o servidor, dois cliques em
+   "1-Iniciar-Servidor.bat" e anote o token.
+2. No computador do aparelho (pode ser o mesmo), conecte o aparelho
+   no USB, feche o programa do fabricante se estiver aberto e de
+   dois cliques em "2-Iniciar-Agente-Aparelho.bat", colando o token.
+   O agente detecta o aparelho sozinho. Nos Micromed, a calibracao e
+   o assentamento levam dezenas de segundos: espere a tela do site
+   mostrar o aparelho pronto antes de gravar.
+3. O cliente abre o site no navegador, loga e faz o exame igual ao
+   teste acima. De outro computador da rede, troque "localhost" pelo
+   IP do computador servidor: http://IP-DO-SERVIDOR:8090
+
+LOGINS PILOTO (so para apresentacao)
+------------------------------------
+  cliente  / cliente123   (faz exame, baixa laudo)
+  cliente2 / cliente123   (segundo cliente, para mostrar que um nao
+                           ve exame do outro)
+  medico   / medico123    (ve a fila, abre a folha, lauda)
+
+As senhas ficam guardadas no servidor so com hash. Sao senhas de
+demonstracao: nao usar assim em producao.
+
+ONDE FICAM OS DADOS
+-------------------
+Na pasta "dados-piloto", ao lado do servidor: usuarios, exames
+(.ecgpack), laudos e o token do agente. Apagar a pasta zera o piloto
+(cria logins e token novos na proxima subida).
+
+SEGURANCA DO PILOTO
+-------------------
+- Token de pareamento: so o agente com o token certo conecta.
+- Sessao com cookie protegido e expiracao de 2 horas.
+- Cliente so ve os proprios exames; medico ve a fila.
+- Logs sem dado de paciente, CPF, senha ou token.
+- O site roda em HTTP na rede local: para uso fora da apresentacao,
+  precisa de HTTPS, senhas de verdade por usuario e as validacoes
+  abaixo.
+
+LIMITES (falar na apresentacao)
+-------------------------------
+- E um piloto para apresentar o fluxo. Nao usar com paciente real
+  fora de teste controlado e autorizado.
+- Nao substitui validacao clinica nem registro do programa.
+- A escala do Dynamis ainda nao esta calibrada em mV (a tela avisa);
+  v5, v6 e Rev 2 ja saem calibrados.
+- O programa atual (ECG Desktop) continua igual, sem mudanca; este
+  piloto e um modo separado do mesmo executavel.

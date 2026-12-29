@@ -1,0 +1,397 @@
+package main
+
+// Agente local do piloto: roda no computador do aparelho, detecta o
+// aparelho com a logica existente (automatico), transmite o tracado
+// ao vivo para o site e, ao receber o comando de gravar, captura o
+// registro de 10 s, monta o .ecgpack (mesmo formato do programa) e
+// envia ao servidor, onde o exame cai na fila do medico.
+//
+// Com --simulador, nenhum aparelho e usado: um tracado sintetico
+// claramente marcado como teste alimenta o mesmo caminho (tela ao
+// vivo, gravacao, .ecgpack, fila), para apresentar sem aparelho.
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"math"
+	"mime/multipart"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+type pilotoAgentOptions struct {
+	ServerURL string
+	Token     string
+	Name      string
+	Simulated bool
+}
+
+type pilotoAgentClient struct {
+	opts       pilotoAgentOptions
+	http       *http.Client
+	agentToken string
+	agentID    string
+	since      int64
+}
+
+func (a *pilotoAgentClient) postJSON(path string, payload any, out any) error {
+	data, _ := json.Marshal(payload)
+	req, err := http.NewRequest(http.MethodPost, a.opts.ServerURL+path, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if a.agentToken != "" {
+		req.Header.Set("Authorization", "Bearer "+a.agentToken)
+	}
+	resp, err := a.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode != 200 {
+		var e struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(body, &e)
+		if e.Error != "" {
+			return fmt.Errorf("%s", e.Error)
+		}
+		return fmt.Errorf("servidor respondeu %d", resp.StatusCode)
+	}
+	if out != nil {
+		return json.Unmarshal(body, out)
+	}
+	return nil
+}
+
+func (a *pilotoAgentClient) getJSON(path string, out any) error {
+	req, err := http.NewRequest(http.MethodGet, a.opts.ServerURL+path, nil)
+	if err != nil {
+		return err
+	}
+	if a.agentToken != "" {
+		req.Header.Set("Authorization", "Bearer "+a.agentToken)
+	}
+	resp, err := a.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("servidor respondeu %d", resp.StatusCode)
+	}
+	return json.Unmarshal(body, out)
+}
+
+func runPilotoAgent(opts pilotoAgentOptions) error {
+	return runPilotoAgentCtx(context.Background(), opts)
+}
+
+func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
+	if opts.Name == "" {
+		host, _ := os.Hostname()
+		opts.Name = "agente " + host
+		if opts.Simulated {
+			opts.Name = "agente simulador (teste, sem aparelho)"
+		}
+	}
+	a := &pilotoAgentClient{opts: opts, http: &http.Client{Timeout: 30 * time.Second}}
+
+	// pareamento (tenta de novo ate o servidor estar de pe)
+	for {
+		var out struct {
+			AgentID    string `json:"agent_id"`
+			AgentToken string `json:"agent_token"`
+		}
+		err := a.postJSON("/api/agente/parear", map[string]any{
+			"token": opts.Token, "name": opts.Name, "simulated": opts.Simulated,
+		}, &out)
+		if err == nil {
+			a.agentID, a.agentToken = out.AgentID, out.AgentToken
+			break
+		}
+		fmt.Println("Agente: nao pareou ainda (" + err.Error() + "). Nova tentativa em 3 s…")
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(3 * time.Second):
+		}
+	}
+	fmt.Println("==================================================")
+	fmt.Println(" ECG - AGENTE LOCAL DO PILOTO")
+	fmt.Println("==================================================")
+	fmt.Println(" Conectado ao servidor:", opts.ServerURL)
+	if opts.Simulated {
+		fmt.Println(" MODO SIMULADOR DE TESTE: tracado sintetico,")
+		fmt.Println(" nenhum aparelho real esta sendo lido.")
+		startPilotoSimulator(ctx)
+	} else {
+		fmt.Println(" Detectando o aparelho conectado (automatico)…")
+		fmt.Println(" Feche o programa do fabricante antes, se estiver aberto.")
+		startPilotoRealCapture()
+	}
+	fmt.Println(" Deixe esta janela aberta durante o exame. Ctrl+C encerra.")
+	fmt.Println("==================================================")
+
+	liveTicker := time.NewTicker(200 * time.Millisecond)
+	defer liveTicker.Stop()
+	cmdTicker := time.NewTicker(500 * time.Millisecond)
+	defer cmdTicker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-liveTicker.C:
+			a.sendLive()
+		case <-cmdTicker.C:
+			a.pollCommands(ctx)
+		}
+	}
+}
+
+// captura real: mesma deteccao automatica e sessoes do programa
+func startPilotoRealCapture() {
+	dynCap.mu.Lock()
+	dynCap.auto.reset()
+	dynCap.wantRunning = true
+	dynCap.retryAttempt = 0
+	dynCap.retryAt = time.Time{}
+	dynCap.mu.Unlock()
+	gen := dynCap.beginTransitionDevice("", false, deviceAuto)
+	if gen != 0 {
+		go startSessionForDevice(gen, "")
+	}
+	// reconexao automatica/retentativas, como na tela do programa
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for range ticker.C {
+			dynCap.autoTick(time.Now())
+		}
+	}()
+}
+
+func (a *pilotoAgentClient) sendLive() {
+	snap := samplesSince(a.since)
+	if total, ok := snap["total"].(int64); ok {
+		a.since = total
+	}
+	status, _ := snap["status"].(map[string]any)
+	// status enxuto para o site (sem porta/hex internos)
+	lean := map[string]any{}
+	for _, k := range []string{"state", "running", "ready", "phase", "message",
+		"device", "device_name", "detected_auto", "heart_rate", "loose",
+		"loose_leads", "counts_per_mv", "sample_rate_hz", "buffered_seconds",
+		"phase_seconds_left", "retry_in_seconds", "replay"} {
+		if v, ok := status[k]; ok {
+			lean[k] = v
+		}
+	}
+	if a.opts.Simulated {
+		lean["device_name"] = "Simulador interno do piloto (teste)"
+		lean["simulated"] = true
+	}
+	_ = a.postJSON("/api/agente/ao-vivo", map[string]any{
+		"status": lean, "total": snap["total"], "leads": snap["leads"],
+	}, nil)
+}
+
+func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
+	var out struct {
+		Commands []pilotoCommand `json:"commands"`
+	}
+	if err := a.getJSON("/api/agente/comandos", &out); err != nil {
+		return
+	}
+	for _, cmd := range out.Commands {
+		if cmd.Type == "gravar" {
+			go a.executeRecord(ctx, cmd)
+		}
+	}
+}
+
+func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand) {
+	fail := func(msg string) {
+		fmt.Println("Agente: gravacao falhou:", msg)
+		_ = a.postJSON("/api/agente/erro", map[string]any{"exam_id": cmd.ExamID, "error": msg}, nil)
+	}
+	seconds := cmd.Seconds
+	if seconds <= 0 {
+		seconds = 10
+	}
+	// espera o aparelho ficar pronto e o buffer encher (calibracao e
+	// assentamento dos Micromed levam dezenas de segundos)
+	deadline := time.Now().Add(120 * time.Second)
+	var snap *pendingRecord
+	for {
+		var err error
+		snap, err = captureSnapshot(seconds)
+		if err == nil && snap.seconds >= float64(seconds)-0.5 {
+			break
+		}
+		if time.Now().After(deadline) {
+			if err != nil {
+				fail(err.Error())
+			} else {
+				fail("o tracado ainda nao encheu os 10 segundos. Confira o aparelho e tente gravar de novo.")
+			}
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	if a.opts.Simulated {
+		snap.warnings = append([]string{
+			"EXAME DE TESTE: tracado sintetico do simulador interno do piloto, sem aparelho real e sem paciente."},
+			snap.warnings...)
+	}
+	snap.number = 1
+	resp, err := saveExamPackage(cmd.Patient, []*pendingRecord{snap})
+	if err != nil {
+		fail("nao consegui montar o arquivo do exame: " + err.Error())
+		return
+	}
+	pkgPath, _ := resp["package_path"].(string)
+	data, err := os.ReadFile(pkgPath)
+	if err != nil {
+		fail("nao consegui ler o arquivo do exame gerado.")
+		return
+	}
+	// copia local fica na pasta de exames; o servidor recebe o mesmo arquivo
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	_ = mw.WriteField("exam_id", cmd.ExamID)
+	fw, _ := mw.CreateFormFile("file", filepath.Base(pkgPath))
+	_, _ = fw.Write(data)
+	_ = mw.Close()
+	req, err := http.NewRequest(http.MethodPost, a.opts.ServerURL+"/api/agente/exame", &body)
+	if err != nil {
+		fail(err.Error())
+		return
+	}
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+a.agentToken)
+	httpResp, err := a.http.Do(req)
+	if err != nil {
+		fail("nao consegui enviar o exame ao servidor: " + err.Error())
+		return
+	}
+	defer httpResp.Body.Close()
+	respBody, _ := io.ReadAll(io.LimitReader(httpResp.Body, 1<<20))
+	if httpResp.StatusCode != 200 {
+		var e struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(respBody, &e)
+		fail("servidor recusou o exame: " + e.Error)
+		return
+	}
+	fmt.Printf("Agente: exame gravado e enviado para a fila do medico (%d KB).\n", len(data)/1024)
+}
+
+// ---------- simulador interno de teste ----------
+
+// tracado sintetico de 60 bpm alimentando o mesmo buffer da captura
+// real, marcado como reproducao/teste em todo o caminho.
+func startPilotoSimulator(ctx context.Context) {
+	gen := dynCap.beginTransitionDevice("simulador interno do piloto (teste, sem aparelho)", true, deviceDynamis)
+	if gen == 0 {
+		return
+	}
+	dynCap.stopPrevious()
+	stopCh := make(chan struct{})
+	doneCh := make(chan struct{})
+	dynCap.mu.Lock()
+	dynCap.clearBufferLocked()
+	dynCap.bufferDevice = deviceDynamis
+	dynCap.calibration = nil
+	dynCap.state = dynStateRunning
+	dynCap.phase = "pronto"
+	dynCap.readyAt = time.Time{}
+	dynCap.noteSessionStartedLocked()
+	dynCap.readyTotal = dynCap.total
+	dynCap.message = "Simulador interno do piloto (teste, sem aparelho)."
+	dynCap.startedAt = time.Now()
+	dynCap.stopCh, dynCap.doneCh = stopCh, doneCh
+	dynCap.mu.Unlock()
+
+	// preenche 11 s de uma vez para o Gravar funcionar logo na
+	// apresentacao, depois segue em ritmo real
+	pilotoSimFeed(0, 11*dynSampleRateHz)
+	go func() {
+		defer close(doneCh)
+		idx := int64(11 * dynSampleRateHz)
+		ticker := time.NewTicker(100 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-stopCh:
+				return
+			case <-ticker.C:
+				n := dynSampleRateHz / 10
+				pilotoSimFeed(idx, n)
+				idx += int64(n)
+			}
+		}
+	}()
+}
+
+// forma de onda sintetica: P, QRS e T em 1 s, amplitudes por derivacao
+// em contagens (D2 ~140, como o simulador de bancada calibrado)
+func pilotoSimWave(phase float64) float64 {
+	gauss := func(center, width, amp float64) float64 {
+		d := phase - center
+		return amp * math.Exp(-(d*d)/(2*width*width))
+	}
+	return gauss(0.16, 0.020, 0.12) + // P
+		gauss(0.295, 0.006, -0.12) + // Q
+		gauss(0.310, 0.007, 1.0) + // R
+		gauss(0.325, 0.006, -0.22) + // S
+		gauss(0.52, 0.035, 0.28) // T
+}
+
+var pilotoSimLeadScale = [12]float64{
+	0.55, 1.0, 0.45, -0.75, 0.10, 0.75, // D1 D2 D3 AVR AVL AVF
+	-0.45, -0.25, 0.25, 0.80, 1.05, 0.90, // V1..V6
+}
+
+func pilotoSimFeed(startIdx int64, count int) {
+	parsed := make([]dynParsed, 0, count)
+	for i := 0; i < count; i++ {
+		t := float64(startIdx+int64(i)) / float64(dynSampleRateHz)
+		phase := t - math.Floor(t) // 60 bpm
+		base := pilotoSimWave(phase)
+		var s dynSample
+		s.flags = 0x2D
+		for lead := 0; lead < 12; lead++ {
+			v := base * pilotoSimLeadScale[lead] * 140
+			// leve variacao de linha de base, como sinal de verdade
+			v += 3 * math.Sin(2*math.Pi*0.25*t+float64(lead))
+			s.leads[lead] = int16(math.Round(v))
+		}
+		// pacote bruto sintetico de 21 bytes, so para o .ecgpack de
+		// teste ter o mesmo formato; o modo de captura avisa que e
+		// simulador, sem aparelho
+		raw := make([]byte, dynPacketSize)
+		raw[0] = 0x14
+		raw[1] = 0x2D
+		parsed = append(parsed, dynParsed{sample: s, raw: raw})
+	}
+	dynCap.appendParsed(parsed, nil)
+}
+
+var _ = strings.TrimSpace

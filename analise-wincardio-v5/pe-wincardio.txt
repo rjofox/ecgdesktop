@@ -1,0 +1,46 @@
+/tmp/pe1.py:7: DeprecationWarning: datetime.datetime.utcfromtimestamp() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.fromtimestamp(timestamp, datetime.UTC).
+  print('machine',hex(pe.FILE_HEADER.Machine),'sections',pe.FILE_HEADER.NumberOfSections,'timestamp',datetime.datetime.utcfromtimestamp(pe.FILE_HEADER.TimeDateStamp))
+== /home/hatch/workspace/ecg-desktop/analise-wincardio-v5/WinCardio.exe 7990272
+machine 0x14c sections 8 timestamp 2010-07-16 18:08:49
+imagebase 0x400000 entry 0x19b4
+ sec b'.text' 0x1000 0x2d3000 0x600 0x2d2800
+ sec b'.data' 0x2d4000 0x79000 0x2d2e00 0x73600
+ sec b'.tls' 0x34d000 0x1000 0x346400 0x200
+ sec b'.rdata' 0x34e000 0x1000 0x346600 0x200
+ sec b'.idata' 0x34f000 0x4000 0x346800 0x3a00
+ sec b'.edata' 0x353000 0x37000 0x34a200 0x36400
+ sec b'.rsrc' 0x38a000 0x3ed000 0x380600 0x3ec400
+ sec b'.reloc' 0x777000 0x33000 0x76ca00 0x32200
+ ver CompanyName = Micromed Biotecnologia Ltda.
+ ver FileDescription = WinCardio - ECG de Repouso
+ ver FileVersion = 5.5.1.3
+ ver InternalName = Wincardio
+ ver LegalCopyright = (c) Micromed Biotecnologia Ltda.
+ ver LegalTrademarks = WinCardio
+ ver OriginalFilename = WinCardio.exe
+ ver ProductName = Wincardio
+ ver ProductVersion = 5.5
+ ver Comments = Desenvolvido por: Bruno Rodrigues
+ var {b'Translation': '0x0416 0x04e4'}
+imports:
+  ADVAPI32.DLL 21 ['CloseServiceHandle', 'CreateServiceA', 'DeleteService', 'DeregisterEventSource', 'GetUserNameA', 'OpenSCManagerA', 'OpenServiceA', 'RegCloseKey', 'RegCreateKeyExA', 'RegDeleteKeyA', 'RegFlushKey', 'RegOpenKeyA', 'RegOpenKeyExA', 'RegQueryValueA', 'RegQueryValueExA', 'RegSetValueExA', 'RegisterEventSourceA', 'RegisterServiceCtrlHandlerA', 'ReportEventA', 'SetServiceStatus', 'StartServiceCtrlDispatcherA']
+  KERNEL32.DLL 158 
+  MPR.DLL 1 ['WNetGetConnectionA']
+  VERSION.DLL 3 ['GetFileVersionInfoA', 'GetFileVersionInfoSizeA', 'VerQueryValueA']
+  WINSPOOL.DRV 4 ['ClosePrinter', 'DocumentPropertiesA', 'EnumPrintersA', 'OpenPrinterA']
+  COMCTL32.DLL 26 ['ImageList_Add', 'ImageList_BeginDrag', 'ImageList_Create', 'ImageList_Destroy', 'ImageList_DragEnter', 'ImageList_DragLeave', 'ImageList_DragMove', 'ImageList_DragShowNolock', 'ImageList_Draw', 'ImageList_DrawEx', 'ImageList_EndDrag', 'ImageList_GetBkColor', 'ImageList_GetDragImage', 'ImageList_GetIcon', 'ImageList_GetIconSize', 'ImageList_GetImageCount', 'ImageList_Read', 'ImageList_Remove', 'ImageList_Replace', 'ImageList_ReplaceIcon', 'ImageList_SetBkColor', 'ImageList_SetDragCursorImage', 'ImageList_SetIconSize', 'ImageList_SetOverlayImage', 'ImageList_Write', 'ord17']
+  COMDLG32.DLL 5 ['ChooseColorA', 'ChooseFontA', 'GetOpenFileNameA', 'GetSaveFileNameA', 'PrintDlgA']
+  GDI32.DLL 100 
+  SHELL32.DLL 7 ['SHGetDesktopFolder', 'SHGetFileInfoA', 'SHGetInstanceExplorer', 'SHGetMalloc', 'SHGetSpecialFolderLocation', 'Shell_NotifyIconA', 'SHGetPathFromIDListA']
+  SHFOLDER.DLL 1 ['SHGetFolderPathA']
+  USER32.DLL 194 
+  WINMM.DLL 5 ['timeBeginPeriod', 'timeEndPeriod', 'timeGetDevCaps', 'timeKillEvent', 'timeSetEvent']
+  OLE32.DLL 14 ['CLSIDFromString', 'CoCreateGuid', 'CoCreateInstance', 'CoInitialize', 'CoTaskMemFree', 'CoUninitialize', 'DoDragDrop', 'IsEqualGUID', 'OleInitialize', 'OleUninitialize', 'RegisterDragDrop', 'ReleaseStgMedium', 'RevokeDragDrop', 'StringFromCLSID']
+  OLEAUT32.DLL 23 ['CreateErrorInfo', 'GetErrorInfo', 'SafeArrayAccessData', 'SafeArrayCopy', 'SafeArrayCreate', 'SafeArrayDestroy', 'SafeArrayGetElement', 'SafeArrayGetLBound', 'SafeArrayGetUBound', 'SafeArrayPtrOfIndex', 'SafeArrayPutElement', 'SafeArrayRedim', 'SafeArrayUnaccessData', 'SetErrorInfo', 'SysAllocStringLen', 'SysFreeString', 'SysReAllocStringLen', 'SysStringLen', 'VariantChangeType', 'VariantClear', 'VariantCopy', 'VariantCopyInd', 'VariantInit']
+  UNIKEY.DLL 1 ['ord1']
+exports 3605
+ exp~ Comm ['@$xp$17Mwaanmtn@TComment', '@$xp$20Mwagif@TCommentEvent', '@$xp$21Mwagif@TMWA_LZWCommon', '@Mwaanmtn@TAnimatedImageList@GetComment$qqri', '@Mwaanmtn@TAnimatedImageList@HandleComment$qqrp14System@TObjectpc', '@Mwaanmtn@TAnimatedImageList@SetComment$qqripxc', '@Mwaanmtn@TComment@', '@Mwaanmtn@TComment@$bctr$qqrpc', '@Mwaanmtn@TComment@$bdtr$qqrv', '@Mwaanmtn@TComment@SetComment$qqrpxc', '@Mwagif@TMWA_CustomGifCompressor@WriteComment$qqrpc', '@Mwagif@TMWA_CustomGifDecompressor@ReadComment$qqrv', '@Mwagif@TMWA_LZWCommon@', '@Mwagif@TMWA_LZWCommon@$bctr$qqrp15Classes@TStreami', '@Mwagif@TMWA_LZWCommon@InitDictionary$qqrv', '@Tclasscommon@AllTrim$qqrx17System@AnsiString', '@Tclasscommon@Finalization$qqrv', '@Tclasscommon@Register$qqrv', '@Tclasscommon@initialization$qqrv', '@Uptimagecombo@TPTCustomCombobox@CNCommand$qqrr19Messages@TWMCommand', '@Uptshconsts@_SColumnComment', '@Uptshell95@IContextMenu_NRC@GetCommandString$qqsuiuipuipcui', '@Uptshell95@IContextMenu_NRC@InvokeCommand$qqsrx31Uptshell95@TCMInvokeCommandInfo', '@Uptshell95@IID_ICommDlgBrowser', '@Uptshellcontrols@TPTCustomShellList@DoCommandForAllSelected$qqrpc', '@Uptshellcontrols@TPTCustomShellList@DoCommandForFolder$qqrpc', '@Uptshellcontrols@TPTCustomShellList@DoCommandForItem$qqrp18Comctrls@TListItempc', '@Uptshellcontrols@TPTCustomShellTree@DoCommandForNode$qqrp18Comctrls@TTreeNodepc']
+ exp~ Serial ['@$xp$24Tclassserialhd@TSerialHD', '@Tclassserialhd@Finalization$qqrv', '@Tclassserialhd@TSerialHD@', '@Tclassserialhd@TSerialHD@$bctr$qqrp18Classes@TComponent', '@Tclassserialhd@TSerialHD@$bdtr$qqrv', '@Tclassserialhd@TSerialHD@pHDDeviceModel$qqrv', '@Tclassserialhd@TSerialHD@pHDDeviceNumber$qqrv', '@Tclassserialhd@TSerialHD@pHDDriveNumber$qqrv', '@Tclassserialhd@TSerialHD@pHDVolumeNumber$qqrv', '@Tclassserialhd@initialization$qqrv']
+ exp~ USB ['@Cspin@TCSpinButton@SetFocusBtn$qqrp23Cspin@TTimerSpeedButton']
+ exp~ Porta ['@@Frmimportacaoemlote@Finalize', '@@Frmimportacaoemlote@Initialize', '_pFrmImportacaoEmLote']
+ exp~ Calib ['@$xp$21TMMDCalibradorMonitor', '@@Frmcalibracaomonitor@Finalize', '@@Frmcalibracaomonitor@Initialize', '@@Mmdcalibradormonitor@Finalize', '@@Mmdcalibradormonitor@Initialize', '@Mmdcalibradormonitor@Register$qqrv', '@TMMDCalibradorMonitor@', '@TMMDCalibradorMonitor@$bctr$qqrp18Classes@TComponent', '@TMMDCalibradorMonitor@$bdtr$qqrv', '@TMMDCalibradorMonitor@AlteraCalibracaoAltura$qi', '@TMMDCalibradorMonitor@AlteraCalibracaoLargura$qi', '@TMMDCalibradorMonitor@AlteraTaxaDeAmostragem$qqri', '@TMMDCalibradorMonitor@AplicaCalibracaoManual$qv', '@TMMDCalibradorMonitor@FAlteraEscalaDeDescarte$qqrf', '@TMMDCalibradorMonitor@FAlteraLinhaDeBase$qqrf', '@TMMDCalibradorMonitor@FAlteraPxPorCm_Altura$qqrf', '@TMMDCalibradorMonitor@FAlteraPxPorCm_Largura$qqrf', '@TMMDCalibradorMonitor@FAlteraTaxaAmplitudeVideo_Amostra$qqrf', '@TMMDCalibradorMonitor@FAlteraTipoCalibracao$qqr19TEnumTipoCalibracao', '@TMMDCalibradorMonitor@FPegaEscalaDeDescarte$qqrv', '@TMMDCalibradorMonitor@FPegaLinhaDeBase$qqrv', '@TMMDCalibradorMonitor@FPegaPxPorCm_Altura$qqrv', '@TMMDCalibradorMonitor@FPegaPxPorCm_Largura$qqrv', '@TMMDCalibradorMonitor@FPegaTaxaAmplitudeVideo_Amostra$qqrv', '@TMMDCalibradorMonitor@FPegaTipoCalibracao$qqrv', '@TMMDCalibradorMonitor@IniciaCalibracao$qv', '@TMMDCalibradorMonitor@PegaCalibracaoAltura$qv', '@TMMDCalibradorMonitor@PegaCalibracaoLargura$qv', '@TMMDCalibradorMonitor@PegaTaxaDeAmostragem$qqrv', '_pFrmCalibracaoMonitor']

@@ -1,0 +1,39 @@
+# Exames e dados de paciente — nunca sobem
+*.ecgpack
+*.fwc
+*.FWC
+*.wxml
+*.WXML
+exames/
+exams/
+
+# Capturas brutas e logs
+*.bin
+*.log
+*.bi3
+
+# Binarios e pacotes de versao
+*.exe
+*.dll
+*.zip
+*.rar
+*.7z
+*.so
+
+# Executaveis de terceiros usados nas analises
+analise-*/**/*.exe
+analise-*/**/*.dll
+analise-*/**/*.dfm
+
+# Ferramentas locais instaladas
+.pylibs/
+__pycache__/
+*.pyc
+
+# Temporarios
+*.tmp
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
+
+# Loader do WebView2 vendorizado (janela propria v0.9.0)
+!vendor/**/*.dll

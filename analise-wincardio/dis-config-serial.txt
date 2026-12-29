@@ -1,0 +1,101 @@
+00405e00  0000                     add byte ptr [eax], al
+00405e02  0000                     add byte ptr [eax], al
+00405e04  0a00                     or al, byte ptr [eax]
+00405e06  0000                     add byte ptr [eax], al
+00405e08  0a00                     or al, byte ptr [eax]
+00405e0a  0000                     add byte ptr [eax], al
+00405e0c  0494                     add al, 0x94
+00405e0e  46                       inc esi
+00405e0f  0003                     add byte ptr [ebx], al
+00405e11  005c0043                 add byte ptr [eax + eax + 0x43], bl
+00405e15  6f                       outsd dx, dword ptr [esi]
+00405e16  6e                       outsb dx, byte ptr [esi]
+00405e17  7472                     je 0x405e8b
+00405e19  6f                       outsd dx, dword ptr [esi]
+00405e1a  6c                       insb byte ptr es:[edi], dx
+00405e1b  733a                     jae 0x405e57
+00405e1d  3a545769                 cmp dl, byte ptr [edi + edx*2 + 0x69]
+00405e21  6e                       outsb dx, byte ptr [esi]
+00405e22  43                       inc ebx
+00405e23  6f                       outsd dx, dword ptr [esi]
+00405e24  6e                       outsb dx, byte ptr [esi]
+00405e25  7472                     je 0x405e99
+00405e27  6f                       outsd dx, dword ptr [esi]
+00405e28  6c                       insb byte ptr es:[edi], dx
+00405e29  0000                     add byte ptr [eax], al
+00405e2b  00545e40                 add byte ptr [esi + ebx*2 + 0x40], dl
+00405e2f  0000                     add byte ptr [eax], al
+00405e31  0000                     add byte ptr [eax], al
+00405e33  0003                     add byte ptr [ebx], al
+00405e35  0000                     add byte ptr [eax], al
+00405e37  0000                     add byte ptr [eax], al
+00405e39  0000                     add byte ptr [eax], al
+00405e3b  0000                     add byte ptr [eax], al
+00405e3d  0000                     add byte ptr [eax], al
+00405e3f  00c0                     add al, al
+00405e41  5e                       pop esi
+00405e42  40                       inc eax
+00405e43  007c0100                 add byte ptr [ecx + eax], bh
+00405e47  0038                     add byte ptr [eax], bh
+00405e49  184000                   sbb byte ptr [eax], al
+00405e4c  8801                     mov byte ptr [ecx], al
+00405e4e  0000                     add byte ptr [eax], al
+00405e50  0000                     add byte ptr [eax], al
+00405e52  0000                     add byte ptr [eax], al
+00405e54  60                       pushal 
+00405e55  0100                     add dword ptr [eax], eax
+00405e57  0003                     add byte ptr [ebx], al
+00405e59  0030                     add byte ptr [eax], dh
+00405e5b  0000                     add byte ptr [eax], al
+00405e5d  0000                     add byte ptr [eax], al
+00405e5f  00b700000044             add byte ptr [edi + 0x44000000], dh
+00405e65  00540000                 add byte ptr [eax + eax], dl
+00405e69  0000                     add byte ptr [eax], al
+00405e6b  0000                     add byte ptr [eax], al
+00405e6d  0000                     add byte ptr [eax], al
+00405e6f  0000                     add byte ptr [eax], al
+00405e71  0000                     add byte ptr [eax], al
+00405e73  0007                     add byte ptr [edi], al
+00405e75  0000                     add byte ptr [eax], al
+00405e77  0007                     add byte ptr [edi], al
+00405e79  0000                     add byte ptr [eax], al
+00405e7b  007c5f46                 add byte ptr [edi + ebx*2 + 0x46], bh
+00405e7f  0003                     add byte ptr [ebx], al
+00405e81  005800                   add byte ptr [eax], bl
+00405e84  43                       inc ebx
+00405e85  6f                       outsd dx, dword ptr [esi]
+00405e86  6e                       outsb dx, byte ptr [esi]
+00405e87  7472                     je 0x405efb
+00405e89  6f                       outsd dx, dword ptr [esi]
+00405e8a  6c                       insb byte ptr es:[edi], dx
+00405e8b  733a                     jae 0x405ec7
+00405e8d  3a54436f                 cmp dl, byte ptr [ebx + eax*2 + 0x6f]
+00405e91  6e                       outsb dx, byte ptr [esi]
+00405e92  7472                     je 0x405f06
+00405e94  6f                       outsd dx, dword ptr [esi]
+00405e95  6c                       insb byte ptr es:[edi], dx
+00405e96  0000                     add byte ptr [eax], al
+00405e98  58                       pop eax
+00405e99  5f                       pop edi
+00405e9a  40                       inc eax
+00405e9b  0000                     add byte ptr [eax], al
+00405e9d  0000                     add byte ptr [eax], al
+00405e9f  0003                     add byte ptr [ebx], al
+00405ea1  0000                     add byte ptr [eax], al
+00405ea3  0000                     add byte ptr [eax], al
+00405ea5  0000                     add byte ptr [eax], al
+00405ea7  0000                     add byte ptr [eax], al
+00405ea9  0000                     add byte ptr [eax], al
+00405eab  0038                     add byte ptr [eax], bh
+00405ead  184000                   sbb byte ptr [eax], al
+00405eb0  800000                   add byte ptr [eax], 0
+00405eb3  0038                     add byte ptr [eax], bh
+00405eb5  184000                   sbb byte ptr [eax], al
+00405eb8  54                       push esp
+00405eb9  0100                     add dword ptr [eax], eax
+00405ebb  0000                     add byte ptr [eax], al
+00405ebd  0000                     add byte ptr [eax], al
+00405ebf  000400                   add byte ptr [eax + eax], al
+00405ec2  0000                     add byte ptr [eax], al
+00405ec4  0300                     add eax, dword ptr [eax]
+00405ec6  3000                     xor byte ptr [eax], al

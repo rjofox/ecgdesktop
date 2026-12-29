@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG — Plataforma de Laudos (Piloto)</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#e2e8f0;--mut:#94a3b8;
+        --acc:#e11d48;--ok:#16a34a;--warn:#d97706}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line)}
+  .logo{width:40px;height:40px;background:#000;border-radius:9px;display:flex;align-items:center;justify-content:center}
+  .logo svg{width:30px;height:30px}
+  h1{font-size:19px;margin:0}
+  .sub{color:var(--mut);font-size:13px}
+  .piloto{background:var(--warn);color:#fff;font-weight:700;border-radius:6px;padding:2px 9px;font-size:12px}
+  main{max-width:1180px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);
+    background:#0b1220;color:var(--txt);font-size:15px}
+  textarea{min-height:130px}
+  button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:11px 20px;
+    font-size:15px;font-weight:600;cursor:pointer}
+  button.sec{background:#334155}
+  button:disabled{opacity:.5;cursor:default}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:180px}
+  .err{color:#fda4af;margin-top:10px;white-space:pre-wrap}
+  .ok{color:#86efac;margin-top:10px;white-space:pre-wrap}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--mut);font-weight:600}
+  .badge{border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700;background:#334155}
+  .badge.queue{background:#7c2d12}.badge.done{background:#14532d}.badge.rec{background:#7f1d1d}
+  canvas{width:100%;background:#fff;border-radius:10px}
+  .hidden{display:none}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .fc{font-size:30px;font-weight:800;color:#f43f5e}
+  .mut{color:var(--mut);font-size:13px}
+  a{color:#fda4af}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 100 100"><polyline points="5,55 30,55 40,55 47,25 55,80 62,55 95,55"
+    fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+  <div>
+    <h1>ECG — Plataforma de Laudos <span class="piloto">PILOTO</span></h1>
+    <div class="sub">Cliente faz o exame pelo site · médico lauda · cliente baixa o PDF</div>
+  </div>
+  <div style="margin-left:auto" id="userbox" class="hidden">
+    <span id="username" class="mut"></span>
+    <button class="sec" onclick="logout()">Sair</button>
+  </div>
+</header>
+<main>
+  <!-- LOGIN -->
+  <section id="view-login" class="card" style="max-width:430px;margin:40px auto">
+    <h2 style="margin-top:0">Entrar</h2>
+    <label>Usuário</label>
+    <input id="login-user" autocomplete="username" placeholder="cliente ou medico">
+    <label>Senha</label>
+    <input id="login-pass" type="password" autocomplete="current-password"
+           onkeydown="if(event.key==='Enter')login()">
+    <div style="margin-top:18px"><button onclick="login()" style="width:100%">Entrar</button></div>
+    <div id="login-err" class="err"></div>
+    <p class="mut">Acesso piloto para apresentação. Não usar com paciente real
+       fora de teste controlado e autorizado.</p>
+  </section>
+
+  <!-- CLIENTE -->
+  <section id="view-client" class="hidden">
+    <div class="card">
+      <div class="topbar">
+        <div><strong>Aparelho:</strong> <span id="agent-status">procurando agente local…</span></div>
+        <div>FC <span class="fc" id="fc">--</span> bpm</div>
+      </div>
+      <canvas id="live" width="1500" height="760" style="margin-top:14px"></canvas>
+      <div class="mut" id="live-note">Traçado ao vivo do agente local (computador do aparelho).</div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Novo exame</h2>
+      <div class="row">
+        <div style="flex:2"><label>Nome do paciente *</label><input id="p-name"></div>
+        <div><label>CPF (opcional)</label><input id="p-cpf" placeholder="000.000.000-00"></div>
+      </div>
+      <div class="row">
+        <div><label>Nascimento</label><input id="p-birth" type="date"></div>
+        <div><label>Sexo</label>
+          <select id="p-sex"><option value="">—</option><option>Feminino</option><option>Masculino</option></select></div>
+        <div style="flex:2"><label>Nota do exame (medicação/informações)</label><input id="p-note"></div>
+      </div>
+      <div style="margin-top:16px" class="row">
+        <button id="btn-record" onclick="createAndRecord()">Gravar exame (10 s) e enviar para laudo</button>
+      </div>
+      <div id="client-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">Meus exames</h2>
+      <table><thead><tr><th>Paciente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="client-exams"></tbody></table>
+    </div>
+  </section>
+
+  <!-- MEDICO -->
+  <section id="view-doctor" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">Fila de laudos</h2>
+      <table><thead><tr><th>Paciente</th><th>Cliente</th><th>Data</th><th>Situação</th><th></th></tr></thead>
+      <tbody id="doctor-exams"></tbody></table>
+    </div>
+    <div class="card hidden" id="doctor-detail">
+      <h2 style="margin-top:0" id="doctor-patient"></h2>
+      <div class="mut" id="doctor-meta"></div>
+      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px"></canvas>
+      <label>Laudo</label>
+      <textarea id="report" placeholder="Escreva o laudo do exame…"></textarea>
+      <div style="margin-top:14px"><button onclick="submitReport()">Concluir laudo</button></div>
+      <div id="doctor-msg"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+let me=null, currentExam=null, liveTimer=null, listTimer=null;
+const LEADS=["D1","D2","D3","AVR","AVL","AVF","V1","V2","V3","V4","V5","V6"];
+const LABELS={D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF",
+              V1:"V1",V2:"V2",V3:"V3",V4:"V4",V5:"V5",V6:"V6"};
+const CELLS=[["D1","AVR","V1"],["D2","AVL","V2"],["D3","AVF","V3"],["V4","V5","V6"]];
+
+async function api(path,opts){
+  opts=opts||{}; opts.headers=Object.assign({"X-Piloto":"1"},opts.headers||{});
+  if(opts.body && typeof opts.body!=="string"){
+    opts.body=JSON.stringify(opts.body);
+    opts.headers["Content-Type"]="application/json";
+  }
+  const r=await fetch(path,opts);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error||("erro "+r.status));
+  return data;
+}
+function show(id){
+  for(const v of ["view-login","view-client","view-doctor"])
+    document.getElementById(v).classList.toggle("hidden",v!==id);
+  document.getElementById("userbox").classList.toggle("hidden",id==="view-login");
+}
+function msg(id,text,ok){
+  const el=document.getElementById(id);
+  el.className=ok?"ok":"err"; el.textContent=text||"";
+}
+async function login(){
+  try{
+    me=await api("/api/login",{method:"POST",body:{
+      username:document.getElementById("login-user").value,
+      password:document.getElementById("login-pass").value}});
+    enter();
+  }catch(e){ msg("login-err",e.message); }
+}
+async function logout(){
+  await api("/api/logout",{method:"POST",body:{}}).catch(()=>{});
+  location.reload();
+}
+function enter(){
+  document.getElementById("username").textContent=me.username+" ("+me.role+") ";
+  if(me.role==="medico"){ show("view-doctor"); loadDoctor(); }
+  else{
+    show("view-client"); loadClient();
+    liveTimer=setInterval(loadLive,600); loadLive();
+  }
+  listTimer=setInterval(()=>{ me.role==="medico"?loadDoctor():loadClient(); },4000);
+}
+function statusBadge(s){
+  const map={rascunho:["Rascunho",""],gravando:["Gravando…","rec"],
+    aguardando_laudo:["Aguardando laudo","queue"],laudado:["Laudado","done"]};
+  const m=map[s]||[s,""];
+  return '<span class="badge '+m[1]+'">'+m[0]+"</span>";
+}
+function fmtDate(iso){
+  const d=new Date(iso); return isNaN(d)?iso:d.toLocaleString("pt-BR");
+}
+function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ---------- cliente ---------- */
+async function loadClient(){
+  try{
+    const d=await api("/api/cliente/exames");
+    document.getElementById("client-exams").innerHTML=d.exams.map(e=>
+      "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
+      "</td><td>"+fmtDate(e.created_at)+"</td><td>"+statusBadge(e.status)+
+      (e.last_error?'<div class="err">'+esc(e.last_error)+"</div>":"")+"</td><td>"+
+      (e.status==="laudado"
+        ? '<a href="/api/cliente/exames/'+e.id+'/laudo.pdf">Baixar laudo (PDF)</a>'
+        : "")+"</td></tr>").join("") ||
+      '<tr><td colspan="4" class="mut">Nenhum exame ainda.</td></tr>';
+  }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
+}
+async function createAndRecord(){
+  const btn=document.getElementById("btn-record");
+  btn.disabled=true; msg("client-msg","",true);
+  try{
+    const created=await api("/api/cliente/exames",{method:"POST",body:{patient:{
+      name:document.getElementById("p-name").value,
+      cpf:document.getElementById("p-cpf").value,
+      birth_date:document.getElementById("p-birth").value,
+      sex:document.getElementById("p-sex").value,
+      note:document.getElementById("p-note").value}}});
+    const rec=await api("/api/cliente/exames/"+created.exam.id+"/gravar",
+      {method:"POST",body:{}});
+    msg("client-msg",rec.ok+" Acompanhe em Meus exames: quando o médico concluir, o PDF aparece para baixar.",true);
+    loadClient();
+  }catch(e){ msg("client-msg",e.message); }
+  btn.disabled=false;
+}
+async function loadLive(){
+  try{
+    const d=await api("/api/ao-vivo");
+    const st=document.getElementById("agent-status");
+    if(!d.online){
+      st.textContent="nenhum agente local conectado — abra o agente no computador do aparelho";
+      document.getElementById("fc").textContent="--";
+      drawLive(null,200);
+      return;
+    }
+    const s=d.status||{};
+    st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
+      (d.simulated?" · SIMULADOR DE TESTE":"");
+    document.getElementById("fc").textContent=
+      s.heart_rate>0?Math.round(s.heart_rate):"--";
+    document.getElementById("live-note").textContent=
+      (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 10 mm/mV."
+        :"Escala em contagens, sem calibração em mV (Dynamis).")+
+      (s.loose?" Derivação solta: "+(s.loose_leads||[]).join(", "):"");
+    drawLive(d.leads,s.counts_per_mv||200);
+  }catch(e){ /* proximo ciclo tenta de novo */ }
+}
+function grid(ctx,W,H){
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,W,H);
+  for(let x=0;x<W;x+=6){ctx.strokeStyle=x%30?"#f6c9d4":"#ee8fa8";
+    ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);ctx.stroke();}
+  for(let y=0;y<H;y+=6){ctx.strokeStyle=y%30?"#f6c9d4":"#ee8fa8";
+    ctx.beginPath();ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);ctx.stroke();}
+}
+function drawLive(leads,countsPerMV){
+  const cv=document.getElementById("live"),ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height; grid(ctx,W,H);
+  const cellW=W/3,cellH=H/4,pxPerCount=60/countsPerMV;
+  ctx.font="bold 22px system-ui"; 
+  for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+    const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
+    ctx.fillStyle="#be123c"; ctx.fillText(LABELS[lead],x0+10,y0+28);
+    const vals=leads?leads[lead]:null;
+    if(!vals||!vals.length) continue;
+    ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.beginPath();
+    vals.forEach((v,i)=>{
+      const x=x0+8+i*(cellW-16)/Math.max(1,vals.length-1);
+      let y=mid-v*pxPerCount;
+      y=Math.max(y0+4,Math.min(y0+cellH-4,y));
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  }
+}
+
+/* ---------- medico ---------- */
+async function loadDoctor(){
+  try{
+    const d=await api("/api/medico/exames");
+    document.getElementById("doctor-exams").innerHTML=d.exams.map(e=>
+      "<tr><td>"+esc(e.patient.name)+(e.simulated?' <span class="badge">teste</span>':"")+
+      "</td><td>"+esc(e.client_user)+"</td><td>"+fmtDate(e.created_at)+"</td><td>"+
+      statusBadge(e.status)+'</td><td><button class="sec" onclick="openExam(\''+e.id+
+      '\')">Abrir</button></td></tr>').join("") ||
+      '<tr><td colspan="5" class="mut">Nenhum exame na fila.</td></tr>';
+  }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
+}
+async function openExam(id){
+  try{
+    const d=await api("/api/medico/exames/"+id+"/ver");
+    currentExam=d.exam;
+    document.getElementById("doctor-detail").classList.remove("hidden");
+    const p=d.exam.patient;
+    document.getElementById("doctor-patient").textContent=p.name||"Paciente";
+    document.getElementById("doctor-meta").textContent=
+      [p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
+       p.sex,p.note?"Nota: "+p.note:"",
+       d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
+    document.getElementById("report").value=d.report||"";
+    msg("doctor-msg","",true);
+    if(d.view&&d.view.records.length) drawSheet(d.view.records[0]);
+    document.getElementById("doctor-detail").scrollIntoView({behavior:"smooth"});
+  }catch(e){ msg("doctor-msg",e.message); }
+}
+function drawSheet(rec){
+  const cv=document.getElementById("sheet"),ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height; grid(ctx,W,H);
+  const cellW=W/3,cellH=H/4,pxPerCount=60/(rec.counts_per_mv||200);
+  const rate=rec.view_rate_hz||300,seg=Math.floor(2.5*rate);
+  ctx.font="bold 24px system-ui";
+  for(let row=0;row<4;row++)for(let col=0;col<3;col++){
+    const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
+    ctx.fillStyle="#be123c"; ctx.fillText(LABELS[lead],x0+10,y0+30);
+    const all=rec.leads[lead]||[];
+    let vals=all;
+    if(all.length>=seg*3) vals=all.slice(col*seg,col*seg+seg);
+    if(!vals.length) continue;
+    ctx.strokeStyle="#111"; ctx.lineWidth=2; ctx.beginPath();
+    vals.forEach((v,i)=>{
+      const x=x0+8+i*(cellW-16)/Math.max(1,vals.length-1);
+      let y=mid-v*pxPerCount;
+      y=Math.max(y0+4,Math.min(y0+cellH-4,y));
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  }
+}
+async function submitReport(){
+  if(!currentExam) return;
+  try{
+    const d=await api("/api/medico/exames/"+currentExam.id+"/laudar",
+      {method:"POST",body:{report:document.getElementById("report").value}});
+    msg("doctor-msg",d.ok,true);
+    loadDoctor();
+  }catch(e){ msg("doctor-msg",e.message); }
+}
+
+/* sessao existente? */
+api("/api/eu").then(d=>{me=d;enter();}).catch(()=>show("view-login"));
+</script>
+</body>
+</html>

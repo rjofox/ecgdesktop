@@ -1,0 +1,27 @@
+TESTE DE IDENTIFICACAO DO MICROMED USB ECG REV 2 (aparelho versao 11)
+====================================================================
+
+O que ele faz:
+- Procura o Micromed Rev 2 (VID_14E6 PID_0006) no USB e abre
+  direto pelo WinUSB, sem usar a DLL do fabricante.
+- Configura o aparelho igual a abertura do WinCardio 11 para
+  este modelo: pulso de DTR, 460800 baud, 8N1.
+- Envia SOMENTE os comandos 'P' (parar) e 'I' (identificacao).
+  NAO calibra e NAO inicia aquisicao.
+- A resposta esperada deste modelo e a letra 'i' minuscula
+  repetida (diferente do Rev 1, que responde 'I').
+- Mostra tudo na tela e grava um arquivo de log .txt na
+  Area de Trabalho (o caminho aparece na janela).
+
+Como rodar:
+1. Conecte so o aparelho Rev 2 no USB, ligado no simulador,
+   sem paciente.
+2. Feche o WinCardio, se estiver aberto.
+3. Abra o Teste-Identificacao-Aparelho-V11.exe.
+4. A janela mostra o andamento e no fim pede Enter
+   para fechar. Anote se deu SUCESSO ou FALHOU.
+5. Envie o arquivo de log gerado na Area de Trabalho
+   (nome comeca com teste-identificacao-aparelho-v11-).
+
+Se o Windows SmartScreen avisar, clique em
+"Mais informacoes" e depois "Executar assim mesmo".

@@ -1,0 +1,46 @@
+DRIVERS DOS APARELHOS ECG - SEM INSTALAR WINCARDIO/DYNAMIS
+============================================================
+
+O QUE DA E O QUE NAO DA
+------------------------
+- Dynamis e WinCardio v5 usam chip FTDI (VID_0403 PID_6001). O driver
+  oficial FTDI CDM costuma vir pelo Windows Update ao conectar, e
+  tambem esta no pacote coletado aqui.
+- WinCardio v6 (Rev 1, PID_0004) e Rev 2 (PID_0006) usam driver
+  WinUSB assinado da Micromed/Silicon Labs (versao 6.7.2.0 no PC de
+  origem). Windows 10/11 de 64 bits exige driver assinado: nao da
+  para fabricar um INF proprio sem assinatura valida. Por isso o
+  caminho e reaproveitar os pacotes assinados ja instalados.
+- Nao contornamos assinatura de driver nem desligamos protecao do
+  Windows.
+
+PASSO A PASSO
+-------------
+1. No PC onde os aparelhos ja funcionam, deixe os tres arquivos
+   juntos (Coletar-Drivers-ECG.bat, Instalar-Drivers-ECG.bat e este
+   LEIAME) e rode Coletar-Drivers-ECG.bat. Aceite o pedido de
+   administrador. Ele cria a pasta Drivers-ECG e o ZIP
+   Drivers-ECG.zip na Area de Trabalho, com os pacotes exportados
+   (arquivos .inf/.cat/.sys) e o instalador dentro.
+2. Leve o ZIP para o PC novo e extraia tudo numa pasta.
+3. Conecte os aparelhos (ou conecte depois) e rode
+   Instalar-Drivers-ECG.bat de dentro da pasta extraida. Aceite o
+   pedido de administrador. Ele instala cada pacote com o pnputil
+   do proprio Windows e confere os aparelhos conectados.
+4. Abra o ECG Desktop e confira a deteccao automatica.
+5. WinCardio v5: confira a latencia de 8 ms no botao Configuracao
+   do ECG Desktop (PC novo vem com o padrao do driver).
+
+OBSERVACOES
+-----------
+- Se o coletor nao achar pacote FTDI, conecte o Dynamis ou o v5 uma
+  vez com internet para o Windows Update instalar, e rode de novo.
+- Os drivers sao dos fabricantes (FTDI, Micromed/Silicon Labs).
+  Reaproveitar dentro da empresa, nos PCs de trabalho, e o uso
+  previsto aqui. Redistribuir para fora (vender/entregar a cliente
+  como parte de produto) pode exigir licenca do fabricante: nesse
+  caso, o caminho correto e baixar o pacote oficial da FTDI e pedir
+  o pacote de driver a Micromed.
+- O instalador nao apaga exame nem mexe no ECG Desktop. Se um
+  aparelho ficar com erro apos instalar, desconecte/conecte de novo
+  ou reinicie o PC.

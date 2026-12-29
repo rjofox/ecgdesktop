@@ -1,0 +1,49 @@
+CALIBRACAO + CAPTURA DO MICROMED USB ECG REV 2 (aparelho versao 11)
+====================================================================
+
+O que este programa faz
+-----------------------
+Conversa direto com o Micromed Rev 2 pelo USB (sem a DLL do
+fabricante) e repete a sequencia do WinCardio 11 para este modelo:
+
+1. Identificacao do aparelho (resposta 'i' minusculo).
+2. Leitura da versao do aparelho.
+3. Calibracao: o aparelho devolve offsets e deltas (36 bytes) e o
+   programa calcula o ganho de cada canal, mostrando na tela.
+4. Assentamento de 35 segundos lendo e descartando, com contagem
+   regressiva na tela. Se o aparelho marcar saturacao, o programa
+   envia os comandos de recuperacao do original ('J' e depois 'K'),
+   registrando cada um no log.
+5. Captura de 15 segundos do tracado do simulador.
+
+Tempo total: cerca de 1 minuto.
+
+Antes de rodar
+--------------
+- So o aparelho Rev 2 conectado no USB e no simulador ligado.
+- SEM paciente de verdade: e teste com simulador.
+- WinCardio fechado (o programa original nao pode estar aberto).
+- Se o Windows mostrar aviso de programa desconhecido, escolha
+  "Mais informacoes" e depois "Executar assim mesmo".
+
+Como rodar
+----------
+1. Extraia o zip numa pasta qualquer.
+2. Abra o Captura-Aparelho-V11.exe com dois cliques.
+3. Acompanhe as etapas na janela. Nao desconecte o cabo no meio.
+4. No fim, aperte Enter para fechar.
+
+Arquivos gerados (na Area de Trabalho)
+--------------------------------------
+- captura-aparelho-v11-AAAAMMDD-HHMMSS.txt ..... log completo
+- captura-aparelho-v11-AAAAMMDD-HHMMSS-cal.bin . resposta da calibracao
+- captura-aparelho-v11-AAAAMMDD-HHMMSS.bin ..... captura de 15 s
+
+O caminho completo aparece no inicio e no fim da janela. Se nao
+conseguir gravar na Area de Trabalho, grava na pasta do programa.
+
+Depois
+------
+Envie os tres arquivos para conferirmos a calibracao, a taxa de
+quadros e o tracado. Se der erro, envie o log mesmo assim: ele
+mostra a etapa que falhou.

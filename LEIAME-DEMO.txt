@@ -1,0 +1,29 @@
+ECG Desktop — VERSAO DE DEMONSTRACAO
+====================================
+
+Esta e uma versao de demonstracao do ECG Desktop, com as mesmas
+funcoes da versao completa: captura direta do Dynamis, do
+WinCardio v5, do v6 e do Rev 2, tela ao vivo cabendo inteira na janela
+em qualquer resolucao, cadastro do paciente, gravar e salvar o exame (.ecgpack com
+nome do paciente, numeral e data) e imprimir em PDF de uma folha.
+
+PRAZO DA DEMONSTRACAO
+A demonstracao funciona ate o fim do dia 20/01/2027. A tela mostra
+quantos dias restam. A partir de 21/01/2027 o programa nao abre
+mais a leitura e mostra o aviso de demonstracao encerrada.
+Os exames ja salvos continuam na pasta de exames, sem apagar nada.
+
+COMO USAR
+Feche qualquer versao antiga do ECG Desktop antes de abrir esta.
+Clique no ECGDesktop-Demo.exe: abre a janela do programa, sem
+navegador. Deixe o programa original do aparelho (WinCardio ou
+Dynamis) fechado durante o uso. Se aparecer aviso de que falta o
+componente Microsoft Edge WebView2, instale o "Microsoft Edge
+WebView2 Runtime" (gratuito, no site da Microsoft) e abra de novo.
+
+Dois cliques num arquivo .ecgpack tambem abrem o exame aqui:
+na Configuracao, clique em "Abrir arquivos .ecgpack com este
+programa" uma vez. Depois do vencimento, nem por arquivo abre.
+
+Para continuar usando depois do prazo, fale com quem forneceu esta
+demonstracao.

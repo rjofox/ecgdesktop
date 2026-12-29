@@ -1,0 +1,35 @@
+TESTE DE IDENTIFICACAO DO MICROMED V6 (WinCardio 6)
+====================================================
+
+O que ele faz:
+- Procura o Micromed v6 no USB e abre direto pelo WinUSB,
+  sem usar a DLL do fabricante.
+- Configura o aparelho igual a abertura do programa original
+  (pulso de DTR, 230400 baud, 8N1).
+- Envia SOMENTE os comandos 'P' (parar) e 'I' (identificacao).
+  NAO calibra e NAO inicia aquisicao.
+- Mostra tudo na tela e grava um arquivo de log .txt na
+  Area de Trabalho (o caminho aparece na janela).
+
+Como rodar:
+1. Conecte o Micromed v6 no USB, ligado no simulador,
+   sem paciente.
+2. Feche o WinCardio, se estiver aberto.
+3. Abra o Teste-Identificacao-WinCardio-V6.exe.
+4. A janela mostra o andamento e no fim pede Enter
+   para fechar. Anote se deu SUCESSO ou FALHOU.
+5. Envie o arquivo de log gerado na Area de Trabalho
+   (nome comeca com teste-identificacao-wincardio-v6-).
+
+Se o Windows SmartScreen avisar, clique em
+"Mais informacoes" e depois "Executar assim mesmo".
+
+Versao corrigida (28/12/2026): a primeira versao tinha um
+erro nosso ao procurar o aparelho no USB e dizia que ele
+nao estava presente. Esta versao lista no log cada
+interface encontrada antes de escolher o v6.
+
+Correcao 2 (28/12/2026): a versao anterior falhava ao
+configurar o aparelho (erro 31 do Windows) por um erro
+nosso na chamada de controle do WinUSB. Corrigido; esta
+versao tambem registra fabricante/produto do descritor.

@@ -1,0 +1,32 @@
+00431500 mov edx, dword ptr [ebp - 0x2c]
+00431503 mov dword ptr fs:[0], edx
+0043150a jmp 0x431524
+0043150c inc edi
+0043150d add esi, 4
+00431510 cmp di, 0xc
+00431514 jl 0x43147f
+0043151a mov ecx, dword ptr [ebp - 0x2c]
+0043151d mov dword ptr fs:[0], ecx
+00431524 pop edi
+00431525 pop esi
+00431526 pop ebx
+00431527 mov esp, ebp
+00431529 pop ebp
+0043152a ret 
+0043152b nop 
+0043152c add al, 0
+0043152e add byte ptr [eax], al
+00431530 adc byte ptr [eax], al
+00431532 or al, 0
+00431534 loopne 0x431574
+00431536 inc ebx
+00431537 add byte ptr [esi + eax*2 + 0x69], dl
+0043153b insb byte ptr es:[edi], dx
+0043153c je 0x4315b0
+0043153e outsd dx, dword ptr [esi]
+0043153f xor esi, dword ptr [eax]
+00431541 xor byte ptr [eax + 0x7a], cl
+00431544 and byte ptr [edx], ch
+00431546 add byte ptr [eax + 4], dl
+0043154c adc byte ptr [eax], al
+0043154e or al, 0

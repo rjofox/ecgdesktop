@@ -1,0 +1,58 @@
+00432900  895dec                   mov dword ptr [ebp - 0x14], ebx
+00432903  85db                     test ebx, ebx
+00432905  741e                     je 0x432925
+00432907  8b03                     mov eax, dword ptr [ebx]
+00432909  8945f0                   mov dword ptr [ebp - 0x10], eax
+0043290c  66c745d83800             mov word ptr [ebp - 0x28], 0x38
+00432912  ba03000000               mov edx, 3
+00432917  8b45ec                   mov eax, dword ptr [ebp - 0x14]
+0043291a  8b08                     mov ecx, dword ptr [eax]
+0043291c  ff51fc                   call dword ptr [ecx - 4]
+0043291f  66c745d82c00             mov word ptr [ebp - 0x28], 0x2c
+00432925  8b55fc                   mov edx, dword ptr [ebp - 4]
+00432928  33c0                     xor eax, eax
+0043292a  89423c                   mov dword ptr [edx + 0x3c], eax
+0043292d  836de402                 sub dword ptr [ebp - 0x1c], 2
+00432931  33d2                     xor edx, edx
+00432933  8b45fc                   mov eax, dword ptr [ebp - 4]
+00432936  e85d2d2000               call 0x635698
+0043293b  8b55c8                   mov edx, dword ptr [ebp - 0x38]
+0043293e  64891500000000           mov dword ptr fs:[0], edx
+00432945  8a4dc7                   mov cl, byte ptr [ebp - 0x39]
+00432948  84c9                     test cl, cl
+0043294a  7e08                     jle 0x432954
+0043294c  8b45fc                   mov eax, dword ptr [ebp - 4]
+0043294f  e84c0d2300               call 0x6636a0
+00432954  5e                       pop esi
+00432955  5b                       pop ebx
+00432956  8be5                     mov esp, ebp
+00432958  5d                       pop ebp
+00432959  c3                       ret 
+0043295a  90                       nop 
+0043295b  90                       nop 
+0043295c  0800                     or byte ptr [eax], al
+0043295e  0000                     add byte ptr [eax], al
+00432960  000410                   add byte ptr [eax + edx], al
+00432963  002431                   add byte ptr [ecx + esi], ah
+00432966  43                       inc ebx
+00432967  0002                     add byte ptr [edx], al
+00432969  0000                     add byte ptr [eax], al
+0043296b  00544669                 add byte ptr [esi + eax*2 + 0x69], dl
+0043296f  666f                     outsw dx, word ptr [esi]
+00432971  202a                     and byte ptr [edx], ch
+00432973  5b                       pop ebx
+00432974  325d00                   xor bl, byte ptr [ebp]
+00432977  90                       nop 
+00432978  0800                     or byte ptr [eax], al
+0043297a  0000                     add byte ptr [eax], al
+0043297c  000410                   add byte ptr [eax + edx], al
+0043297f  0010                     add byte ptr [eax], dl
+00432981  314300                   xor dword ptr [ebx], eax
+00432984  0200                     add al, byte ptr [eax]
+00432986  0000                     add byte ptr [eax], al
+00432988  54                       push esp
+00432989  42                       inc edx
+0043298a  65657020                 jo 0x4329ae
+0043298e  2a5b32                   sub bl, byte ptr [ebx + 0x32]
+00432991  5d                       pop ebp
+00432992  0090558bec83             add byte ptr [eax - 0x7c1374ab], dl

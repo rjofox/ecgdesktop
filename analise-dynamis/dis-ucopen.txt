@@ -1,0 +1,107 @@
+00bde44c  80b80801000000           cmp      byte ptr [eax + 0x108], 0
+00bde453  7517                     jne      0xbde46c
+00bde455  80b8310b000001           cmp      byte ptr [eax + 0xb31], 1
+00bde45c  7509                     jne      0xbde467
+00bde45e  b201                     mov      dl, 1
+00bde460  e8affeffff               call     0xbde314
+00bde465  eb05                     jmp      0xbde46c
+00bde467  e88858d2ff               call     0x903cf4
+00bde46c  c3                       ret      
+00bde46d  8d4000                   lea      eax, [eax]
+00bde470  80b80801000000           cmp      byte ptr [eax + 0x108], 0
+00bde477  7417                     je       0xbde490
+00bde479  80b8310b000001           cmp      byte ptr [eax + 0xb31], 1
+00bde480  7509                     jne      0xbde48b
+00bde482  33d2                     xor      edx, edx
+00bde484  e88bfeffff               call     0xbde314
+00bde489  eb05                     jmp      0xbde490
+00bde48b  e858f0ffff               call     0xbdd4e8
+00bde490  c3                       ret      
+00bde491  8d4000                   lea      eax, [eax]
+00bde494  55                       push     ebp
+00bde495  8bec                     mov      ebp, esp
+00bde497  6a00                     push     0
+00bde499  53                       push     ebx
+00bde49a  8bd8                     mov      ebx, eax
+00bde49c  33c0                     xor      eax, eax
+00bde49e  55                       push     ebp
+00bde49f  685fe5bd00               push     0xbde55f
+00bde4a4  64ff30                   push     dword ptr fs:[eax]
+00bde4a7  648920                   mov      dword ptr fs:[eax], esp
+00bde4aa  80bb300b000000           cmp      byte ptr [ebx + 0xb30], 0
+00bde4b1  0f8590000000             jne      0xbde547
+00bde4b7  83bb480b000000           cmp      dword ptr [ebx + 0xb48], 0
+00bde4be  0f8483000000             je       0xbde547
+00bde4c4  b21f                     mov      dl, 0x1f
+00bde4c6  8bc3                     mov      eax, ebx
+00bde4c8  8b08                     mov      ecx, dword ptr [eax]
+00bde4ca  ff5148                   call     dword ptr [ecx + 0x48]
+00bde4cd  33c0                     xor      eax, eax
+00bde4cf  8983380b0000             mov      dword ptr [ebx + 0xb38], eax
+00bde4d5  33c0                     xor      eax, eax
+00bde4d7  89833c0b0000             mov      dword ptr [ebx + 0xb3c], eax
+00bde4dd  6a40                     push     0x40
+00bde4df  8d45fc                   lea      eax, [ebp - 4]
+00bde4e2  8b93480b0000             mov      edx, dword ptr [ebx + 0xb48]
+00bde4e8  e8cfef82ff               call     0x40d4bc
+00bde4ed  8b4dfc                   mov      ecx, dword ptr [ebp - 4]
+00bde4f0  b201                     mov      dl, 1
+00bde4f2  a100384a00               mov      eax, dword ptr [0x4a3800]
+00bde4f7  e8cc338fff               call     0x4d18c8
+00bde4fc  8983440b0000             mov      dword ptr [ebx + 0xb44], eax
+00bde502  b8e0790000               mov      eax, 0x79e0
+00bde507  e8d89082ff               call     0x4075e4
+00bde50c  8983500b0000             mov      dword ptr [ebx + 0xb50], eax
+00bde512  53                       push     ebx
+00bde513  68d0e5bd00               push     0xbde5d0
+00bde518  6a01                     push     1
+00bde51a  b101                     mov      cl, 1
+00bde51c  ba32000000               mov      edx, 0x32
+00bde521  b001                     mov      al, 1
+00bde523  e828bad1ff               call     0x8f9f50
+00bde528  89834c0b0000             mov      dword ptr [ebx + 0xb4c], eax
+00bde52e  c683300b000001           mov      byte ptr [ebx + 0xb30], 1
+00bde535  b201                     mov      dl, 1
+00bde537  8bc3                     mov      eax, ebx
+00bde539  e88a00d2ff               call     0x8fe5c8
+00bde53e  b21f                     mov      dl, 0x1f
+00bde540  8bc3                     mov      eax, ebx
+00bde542  8b08                     mov      ecx, dword ptr [eax]
+00bde544  ff514c                   call     dword ptr [ecx + 0x4c]
+00bde547  33c0                     xor      eax, eax
+00bde549  5a                       pop      edx
+00bde54a  59                       pop      ecx
+00bde54b  59                       pop      ecx
+00bde54c  648910                   mov      dword ptr fs:[eax], edx
+00bde54f  6866e5bd00               push     0xbde566
+00bde554  8d45fc                   lea      eax, [ebp - 4]
+00bde557  e870dd82ff               call     0x40c2cc
+00bde55c  58                       pop      eax
+00bde55d  ffe0                     jmp      eax
+00bde55f  e904d382ff               jmp      0x40b868
+00bde564  ebee                     jmp      0xbde554
+00bde566  5b                       pop      ebx
+00bde567  59                       pop      ecx
+00bde568  5d                       pop      ebp
+00bde569  c3                       ret      
+00bde56a  8bc0                     mov      eax, eax
+00bde56c  53                       push     ebx
+00bde56d  8bd8                     mov      ebx, eax
+00bde56f  80bb300b000000           cmp      byte ptr [ebx + 0xb30], 0
+00bde576  7455                     je       0xbde5cd
+00bde578  b21f                     mov      dl, 0x1f
+00bde57a  8bc3                     mov      eax, ebx
+00bde57c  8b08                     mov      ecx, dword ptr [eax]
+00bde57e  ff5148                   call     dword ptr [ecx + 0x48]
+00bde581  c683300b000000           mov      byte ptr [ebx + 0xb30], 0
+00bde588  8b834c0b0000             mov      eax, dword ptr [ebx + 0xb4c]
+00bde58e  e815bf82ff               call     0x40a4a8
+00bde593  33c0                     xor      eax, eax
+00bde595  89834c0b0000             mov      dword ptr [ebx + 0xb4c], eax
+00bde59b  8d83500b0000             lea      eax, [ebx + 0xb50]
+00bde5a1  33d2                     xor      edx, edx
+00bde5a3  e8709082ff               call     0x407618
+00bde5a8  8b                       .byte    0x8b
+00bde5a9  83                       .byte    0x83
+00bde5aa  44                       inc      esp
+00bde5ab  0b                       .byte    0x0b
