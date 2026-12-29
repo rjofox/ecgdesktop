@@ -105,12 +105,12 @@ func TestDemoApagarUmaCopiaNaoZera(t *testing.T) {
 
 func TestDemoBannerDiasRestantes(t *testing.T) {
 	demoDaysLeft = 7
-	out := string(serveUIHTML([]byte("<header>x</header>")))
+	out := string(serveUIHTML([]byte("<main>x</main>")))
 	if !strings.Contains(out, "Versão de demonstração — restam 7 dias") {
 		t.Fatalf("sem banner: %s", out)
 	}
 	demoDaysLeft = 1
-	out = string(serveUIHTML([]byte("<header>x</header>")))
+	out = string(serveUIHTML([]byte("<main>x</main>")))
 	if !strings.Contains(out, "restam 1 dia<") {
 		t.Fatalf("banner singular errado: %s", out)
 	}

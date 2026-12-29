@@ -7,8 +7,8 @@ package main
 // aba nem janela de navegador: e a janela do programa, com titulo
 // e icone proprios na barra de tarefas. Fechar a janela encerra o
 // processo liberando o aparelho; com gravacao em andamento ou
-// registro nao salvo, pede confirmacao antes, igual ao botao
-// "Fechar programa".
+// registro nao salvo, pede confirmacao antes. Sem barra superior
+// nem botao de fechar na tela: fecha so pela janela.
 //
 // Sem o runtime do WebView2 no computador, mostra mensagem clara
 // em portugues com o que fazer e so abre no navegador se a pessoa
@@ -155,7 +155,7 @@ func runAppWindow(url string) (bool, bool) {
 // em vez de abrir navegador por cima.
 func notifyOldInstance() {
 	messageBox(
-		"O ECG Desktop ja esta aberto numa versao anterior (na tela do navegador).\n\nFeche aquela versao pelo botao \"Fechar programa\" e abra esta de novo para usar a janela do programa.",
+		"O ECG Desktop ja esta aberto numa versao anterior (na tela do navegador).\n\nFeche a janela daquela versao e abra esta de novo para usar a janela do programa.",
 		windowTitle, mbOK|mbIconInfo)
 }
 

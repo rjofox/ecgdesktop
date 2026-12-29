@@ -43,8 +43,8 @@ func TestTelaEnquadrandoJanelaToda091(t *testing.T) {
 		// derivacao ampliada tambem na largura toda
 		"#leadZoomPanel{background:#000;border-radius:14px;width:100%",
 		"#leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0",
-		// escala coerente: meia celula continua 3 mV calibrado
-		"pxPerMm=Math.min(w/(secs*25),h/60)",
+		// escala coerente a 25 mm/s e 10 mm/mV, janela preenchendo a largura
+		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)",
 		// FC destacada e cartao central continuam
 		`id="heartRateBox"`,
 		"#deviceNotice{position:fixed;top:50%;left:50%",

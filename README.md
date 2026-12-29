@@ -1,6 +1,20 @@
 # ECG Desktop — WinCardio / Dynamis
 
-Protótipo v0.9.4 do programa de computador de captura de ECG (24–28/12/2026).
+Protótipo v0.9.5 do programa de computador de captura de ECG (24–28/12/2026).
+
+## Ajuste da v0.9.5: leitura rolando na largura toda, sem barra superior
+
+A leitura ao vivo agora desenha continuamente da esquerda para a
+direita e rola como o WinCardio, preenchendo toda a largura da
+célula e do DII de ritmo, sem buracos (antes, com janela fixa de
+5 s e px/mm limitado pela altura, o traçado aparecia só num trecho
+à direita). A janela de tempo cresce conforme a largura mantendo
+25 mm/s, 10 mm/mV e grade 1/5 mm, com buffer de 30 s; derivação
+ampliada igual. Saiu a barra superior azul com o nome do programa
+e o botão "Fechar programa": para fechar, só fechar a janela, com
+confirmação se houver gravação em andamento ou registro não salvo.
+Traçado branco, filtros 60Hz/muscular ligáveis, linha baixa sem
+cabo e FC "--" sem sinal continuam iguais.
 
 ## Ajuste da v0.9.4: traçado ao vivo branco
 
@@ -87,7 +101,7 @@ ampliada e janelas sobrepostas acompanham a largura.
 
 ## Versão de demonstração (build separado, `-tags demo`)
 
-Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.4, com
+Pacote `ECGDesktop-Demo-20dias.zip`, baseado na v0.9.5, com
 vencimento em data fixa pedida por ele: funciona até o fim de
 **20/01/2027** no horário local; a partir de 21/01/2027 não abre a
 leitura, mostra mensagem clara em português e fecha, sem apagar

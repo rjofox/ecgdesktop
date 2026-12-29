@@ -8,9 +8,6 @@
 <style>
   :root{--bg:#f4f6f8;--card:#fff;--text:#17212b;--muted:#5b6b7a;--line:#d8e0e8;--accent:#0b6e99;--ok:#137547;--warn:#9a6200}
   *{box-sizing:border-box} html,body{height:100%} body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-  header{background:#0d2f42;color:#fff;padding:12px 16px;flex:0 0 auto;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap} header h1{margin:0;font-size:22px} header p{margin:4px 0 0;color:#cfe3ee;font-size:14px}
-  #closeProgram{background:#b3261e;color:#fff;border:2px solid #fff;border-radius:10px;padding:14px 22px;font-size:17px;font-weight:bold;cursor:pointer;white-space:nowrap}
-  #closeProgram:hover{background:#8f1d17}
   /* v0.9.2: ajuste automatico a resolucao/escala da janela. A tela
      principal cabe inteira sem rolagem: cabecalho e botoes ocupam so
      o necessario e a grade (12 derivacoes + DII de ritmo) recebe
@@ -27,8 +24,6 @@
   /* janela baixa (1366x768, escala 125%/150%): compacta cabecalho,
      botoes e textos antes de qualquer corte nas derivacoes */
   @media (max-height:900px){
-    header{padding:8px 12px} header h1{font-size:19px} header p{font-size:13px;margin-top:2px}
-    #closeProgram{padding:9px 16px;font-size:15px}
     #demoBanner{padding:4px 12px!important;font-size:13px!important}
     main{padding:6px;gap:6px} .card{padding:8px}
     h2{font-size:15px;margin-bottom:6px}
@@ -39,8 +34,6 @@
     #liveStatus{margin-top:5px;font-size:13px}
   }
   @media (max-height:700px){
-    header{padding:6px 10px} header h1{font-size:17px} header p{display:none}
-    #closeProgram{padding:7px 12px;font-size:14px}
     main{padding:5px;gap:5px} .card{padding:6px;border-radius:10px}
     h2{font-size:14px;margin-bottom:4px}
     #deviceStatus{font-size:14px;margin-bottom:4px}
@@ -51,7 +44,6 @@
   }
   @media (max-width:1150px){
     .livebar button{padding:7px 8px;font-size:13px}
-    header p{font-size:13px}
   }
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
   h2{margin:0 0 10px;font-size:17px} .muted{color:var(--muted);font-size:14px}
@@ -167,13 +159,6 @@
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>ECG Desktop</h1>
-    <p>Captura direta do Dynamis, do WinCardio v5, do WinCardio v6 ou do WinCardio Rev 2 com tela ao vivo. Tudo salvo no formato .ecgpack.</p>
-  </div>
-  <button id="closeProgram" onclick="closeProgram()">Fechar programa</button>
-</header>
 <div id="deviceNotice" class="hidden" role="status" aria-live="polite">
   <p id="deviceNoticeTitle">Detectando aparelho…</p>
   <p id="deviceNoticeCount" class="hidden"></p>
@@ -884,7 +869,7 @@ function drawRecordedExam(){
 // se atrasar, descarta o atraso em vez de desenhar dados velhos.
 const liveOrder=['D1','V1','D2','V2','D3','V3','AVR','V4','AVL','V5','AVF','V6'];
 const liveRate=300;               // amostras/s que chegam da API (1200/4)
-const liveCellSecs=5, liveRhythmSecs=10;
+const liveCellSecs=5, liveRhythmSecs=10, liveBufferSecs=30;
 let liveData={}, liveBase={}, liveSince=0, livePolling=false, liveState='conectando';
 let liveWantRunning=true; // inicio automatico: captura deve estar rodando
 let liveSaturated=new Set(); // derivacoes soltas/saturadas (status do servidor)
@@ -1398,7 +1383,7 @@ function fitCanvasToDisplay(cv){
   const tw=Math.round(w*dpr),th=Math.round(h*dpr);
   if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th;}
 }
-function liveRhythmHeight(cv){return Math.max(44,Math.min(110,Math.round(cv.height*0.145)));}
+function liveRhythmHeight(cv){return Math.round(cv.height/7);}
 let leadZoomName=null,leadZoomSecs=liveCellSecs;
 function openLeadZoom(name,secs){
   if(liveOrder.indexOf(name)<0)return;
@@ -1422,12 +1407,13 @@ function drawLeadZoom(){
   const gain=parseFloat($('liveGain').value)||1;
   // escala do WinCardio: 25 mm/s e 10 mm/mV, mesmo px por mm nos
   // dois eixos (sem esticar); celula comporta +-3 mV
-  const pxPerMm=Math.min(w/(secs*25),h/60);
+  const pxPerMm=h/60;
+  const secsVisible=w/(25*pxPerMm); // janela que preenche a largura toda
   const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
   ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
   // grade 1 mm fina / 5 mm forte, igual a folha (escura no preto)
   ctx.lineWidth=1;
-  for(let x=w,i=0;x>=0;x-=pxPerMm,i++){
+  for(let x=0,i=0;x<=w;x+=pxPerMm,i++){
     ctx.strokeStyle=i%5===0?'#3a3a3a':'#1c1c1c';
     ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();
   }
@@ -1436,11 +1422,11 @@ function drawLeadZoom(){
     ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();
     if(y!==h/2){ctx.beginPath();ctx.moveTo(0,h-y+0.5);ctx.lineTo(w,h-y+0.5);ctx.stroke();}
   }
-  const vals=(liveData[name]||[]).slice(-secs*liveRate);
+  const vals=(liveData[name]||[]).slice(-Math.ceil(secsVisible*liveRate));
   const saturated=liveSaturated.has(name);
   const info=$('leadZoomInfo');
   info.className=saturated?'warn':'';
-  info.textContent='últimos '+secs+' s · ganho '+String(gain).replace('.',',')+'× · '+
+  info.textContent='últimos '+Math.round(secsVisible)+' s · ganho '+String(gain).replace('.',',')+'× · '+
     (liveCountsPerMV?'25 mm/s · 10 mm/mV · grade 1/5 mm':'25 mm/s · grade 1/5 mm · escala ainda sem calibração em mV')+
     (saturated?' · ATENÇÃO: '+name+' solto':'');
   if(vals.length<2)return;
@@ -1451,7 +1437,7 @@ function drawLeadZoom(){
   let first=true;
   for(let i=0;i<vals.length;i+=stride){
     let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
-    const x=w-(vals.length-1-i)/(liveRate)*25*pxPerMm;
+    const x=i/liveRate*25*pxPerMm; // esquerda para a direita, rolando
     let y=h/2-(sum/cnt-base)*pxPerCount;
     y=Math.max(2,Math.min(h-2,y));
     first?ctx.moveTo(x,y):ctx.lineTo(x,y);
@@ -1500,7 +1486,7 @@ async function livePollLoop(){
         if(j.from<liveSince)liveOrder.forEach(n=>liveData[n]=[]);
       }
       liveSince=j.total;
-      const maxPts=liveRhythmSecs*liveRate;
+      const maxPts=liveBufferSecs*liveRate;
       liveOrder.forEach(n=>{
         let pts=j.leads[n]||[];
         if(pts.length>liveRate*1.5)pts=pts.slice(-liveRate); // nunca acumula
@@ -1580,8 +1566,14 @@ function drawLive(){
   ctx.fillStyle='#000';ctx.fillRect(0,0,cv.width,cv.height);
   const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
   const cw=cv.width/cols,ch=gridH/rows;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  // px/mm fisico aproximado (96 dpi), limitado para a celula caber
+  // +-1,5 mV: a janela de tempo cresce ate preencher a largura toda
+  // a 25 mm/s, sem buraco a esquerda e sem esticar a escala.
+  const livePxPerMm=Math.min(96/25.4*dpr,ch/30);
   function trace(name,ox,oy,w,h,secs){
-    const vals=liveData[name].slice(-secs*liveRate);
+    const secsVisible=w/(25*livePxPerMm);
+    const vals=liveData[name].slice(-Math.ceil(secsVisible*liveRate));
     const saturated=liveSaturated.has(name);
     ctx.strokeStyle=saturated?'#aa0000':'#333';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
     // derivacao solta/saturada: rotulo vermelho, sem congelar as outras
@@ -1589,10 +1581,10 @@ function drawLive(){
     ctx.fillStyle=saturated?'#aa0000':'#0033aa';ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
     ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';ctx.fillText(saturated?name+' solto':name,ox+6,oy+labelH*0.75);
     // 25 mm/s e 10 mm/mV, mesmo px/mm nos dois eixos, sem esticar
-    const pxPerMm=Math.min(w/(secs*25),h/60);
+    const pxPerMm=livePxPerMm;
     const pxPerCount=pxPerMm*10/(liveCountsPerMV||200)*gain;
     ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
-    for(let x=ox+w,i=0;x>=ox;x-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
+    for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
     for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#333':'#1a1a1a';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
     ctx.restore();
     if(vals.length<2)return;
@@ -1604,7 +1596,7 @@ function drawLive(){
     let first=true;
     for(let i=0;i<vals.length;i+=stride){
       let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
-      const x=ox+w-(vals.length-1-i)/liveRate*25*pxPerMm;
+      const x=ox+i/liveRate*25*pxPerMm; // esquerda para a direita, rolando
       let y=oy+h/2-(sum/cnt-base)*pxPerCount;
       y=Math.max(oy+2,Math.min(oy+h-2,y));
       first?ctx.moveTo(x,y):ctx.lineTo(x,y);
@@ -1638,33 +1630,10 @@ function sendClosedBeacon(){
   try{fetch('/api/ui-closed',{method:'POST',keepalive:true}).catch(()=>{});}catch(e){}
 }
 window.addEventListener('pagehide',sendClosedBeacon);
+window.addEventListener('beforeunload',ev=>{
+  if(pendingRecords.length||capturingNow){ev.preventDefault();ev.returnValue='';}
+});
 window.addEventListener('beforeunload',sendClosedBeacon);
-// Botao "Fechar programa": o caminho garantido de encerramento, sem
-// depender de beacon/heartbeat (nao ha janela preta para fechar na
-// mao). Pede confirmacao simples; gravando exame, avisa antes.
-async function closeProgram(){
-  if(pendingRecords.length&&!await confirmDialog('Há '+pendingRecords.length+' registro(s) capturado(s) ainda não salvo(s).\n\nFechar agora perde esses registros. Fechar mesmo assim?','Fechar mesmo assim'))return;
-  if(!await confirmDialog('Fechar o programa?\n\nA leitura do aparelho para e o programa fecha por completo.','Fechar programa'))return;
-  let force=false;
-  while(true){
-    let r;
-    try{
-      r=await fetch('/api/shutdown',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({force:force})});
-    }catch(e){break;} // programa ja encerrou
-    if(r.status===409){
-      let j={};try{j=await r.json();}catch(e){}
-      if(!await confirmDialog((j.error||'Há uma gravação de exame em andamento.')+'\n\nFechar mesmo assim?','Fechar mesmo assim'))return;
-      force=true;continue;
-    }
-    break;
-  }
-  programClosed=true;
-  document.body.innerHTML='<main style="max-width:640px;margin:60px auto;padding:0 16px;text-align:center;font-family:system-ui,Segoe UI,Arial,sans-serif">'+
-    '<h1 style="font-size:26px">Programa fechado.</h1>'+
-    '<p style="font-size:17px">Pode fechar esta aba.</p>'+
-    '<p style="color:#5b6b7a">Para usar de novo, abra o ECGDesktop.exe.</p></main>';
-}
 </script>
 </body>
 </html>

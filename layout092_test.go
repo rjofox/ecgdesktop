@@ -35,12 +35,11 @@ func TestAjusteAutomaticoAltura092(t *testing.T) {
 		"#liveCanvas{flex:1 1 0;min-height:0;height:0;width:100%}",
 		"@media (max-height:900px)",
 		"@media (max-height:700px)",
-		"header p{display:none}",
 		"#demoBanner{flex:0 0 auto}",
 		"main.exam-open{overflow-y:auto}",
 		"document.querySelector('main').classList.add('exam-open')",
 		"document.querySelector('main').classList.remove('exam-open')",
-		"function liveRhythmHeight(cv){return Math.max(44,Math.min(110,Math.round(cv.height*0.145)));}",
+		"function liveRhythmHeight(cv){return Math.round(cv.height/7);}",
 		"max-height:calc(100dvh - 48px);overflow:auto",
 		"#leadZoomCanvas{width:100%;flex:1 1 0;min-height:0;height:0",
 		`id="heartRateBox"`,
@@ -74,13 +73,7 @@ func TestAjusteAutomaticoAltura092(t *testing.T) {
 			t.Errorf("%s: grade sem altura (%d)", c.janela, grade)
 			continue
 		}
-		ritmo := grade * 145 / 1000
-		if ritmo < 44 {
-			ritmo = 44
-		}
-		if ritmo > 110 {
-			ritmo = 110
-		}
+		ritmo := grade / 7
 		linha := (grade - ritmo) / 6
 		if linha < 30 {
 			t.Errorf("%s: linha de derivacao baixa demais (%d px)", c.janela, linha)

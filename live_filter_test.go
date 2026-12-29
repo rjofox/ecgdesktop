@@ -69,7 +69,7 @@ func TestLiveBrancoEFiltrosNaTela(t *testing.T) {
 		`id="filter_60hz" checked`, `id="filter_muscular" checked`,
 		"ctx.strokeStyle='#fff';ctx.lineWidth=1.4",
 		"ctx.strokeStyle='#fff';ctx.lineWidth=2", "ctx.clip()",
-		"pxPerMm=Math.min(w/(secs*25),h/60)", "25 mm/s", "10 mm/mV"} {
+		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)", "25 mm/s", "10 mm/mV"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("tela ao vivo sem %q", want)
 		}

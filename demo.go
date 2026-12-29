@@ -260,5 +260,5 @@ func serveUIHTML(base []byte) []byte {
 	banner := fmt.Sprintf(`<div id="demoBanner" style="background:#fff3cd;color:#664d03;border-bottom:1px solid #ffecb5;`+
 		`padding:7px 16px;font-size:14px;text-align:center">Versão de demonstração — restam %d %s</div>`,
 		demoDaysLeft, label)
-	return bytes.Replace(base, []byte("<header>"), []byte(banner+"<header>"), 1)
+	return bytes.Replace(base, []byte("<main>"), []byte(banner+"<main>"), 1)
 }
