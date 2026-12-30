@@ -1,5 +1,11 @@
 # Fundamento (v0.15.0)
 
+> **Renomeado em 30/12/2026:** o projeto sem alteração passou a se
+> chamar **Projeto Base** (ver `PROJETO-BASE.md`, branch
+> `projeto-base`, pacotes `ECG-Projeto-Base-*-v0.15.0`).
+> Este arquivo e a branch `fundamento` ficam como histórico;
+> nada foi apagado.
+
 A versao anterior ao layout exato da v0.16.0 foi renomeada para
 **Fundamento** em 29/12/2026, a pedido do usuario. E a base sem
 essas modificacoes, para retorno caso a v0.16.0 nao seja aprovada.
