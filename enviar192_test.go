@@ -12,7 +12,7 @@ import (
 // o tracado e clicar Salvar, volta a tela inicial sem fechar o
 // paciente; ele so fecha ao clicar Novo Exame.
 func TestEnviarExameEPacienteAberto192(t *testing.T) {
-	if appVersion != "0.19.11" {
+	if appVersion != "0.19.12" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	ui := string(uiHTML)

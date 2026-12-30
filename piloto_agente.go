@@ -323,7 +323,7 @@ func pilotoCaptureReady(simulated bool) (bool, string) {
 	case dynCap.state == dynStateRunning:
 		left := int(time.Until(dynCap.readyAt).Seconds()) + 1
 		if left > 0 {
-			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam " + fmt.Sprint(left) + " s). O exame libera quando a contagem zerar."
+			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam ate " + fmt.Sprint(left) + " s). O exame libera assim que o tracado estabilizar."
 		}
 		return false, "o " + name + " ainda esta preparando. O exame libera somente apos o termino da calibracao e da preparacao."
 	case dynCap.state == dynStateError && dynCap.message != "":

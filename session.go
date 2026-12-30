@@ -225,19 +225,22 @@ func settleWatcher(gen int64, deviceName, port string, countsPerMV int) {
 			}
 			return
 		}
+		// contagem exibida = espera real (v0.19.12): estavel
+		// contando, libera em X s; sem estabilizar, no maximo em
+		// X s (teto do assentamento), sem travar em 0
+		leftSec := dynCap.settleSecondsLeftLocked(now)
+		stable := !dynCap.settleStableSince.IsZero()
 		if dynCap.recalibrating {
-			fast := dynCap.settleFastSecondsLeftLocked(now)
-			if fast > 0 {
-				dynCap.message = fmt.Sprintf("Recalibrando o %s para o próximo paciente… libera assim que o traçado estabilizar (cerca de %d s).", deviceName, fast)
+			if stable {
+				dynCap.message = fmt.Sprintf("Recalibrando o %s para o próximo paciente… traçado estável, libera em %d s.", deviceName, leftSec)
 			} else {
-				dynCap.message = fmt.Sprintf("Recalibrando o %s… aguardando o traçado estabilizar.", deviceName)
+				dynCap.message = fmt.Sprintf("Recalibrando o %s para o próximo paciente… aguardando o traçado estabilizar; libera no máximo em %d s.", deviceName, leftSec)
 			}
 		} else {
-			fast := dynCap.settleFastSecondsLeftLocked(now)
-			if fast > 0 {
-				dynCap.message = fmt.Sprintf("Preparando o %s… libera assim que o traçado estabilizar (cerca de %d s).", deviceName, fast)
+			if stable {
+				dynCap.message = fmt.Sprintf("Preparando o %s… traçado estável, libera em %d s.", deviceName, leftSec)
 			} else {
-				dynCap.message = fmt.Sprintf("Preparando o %s… aguardando o traçado estabilizar.", deviceName)
+				dynCap.message = fmt.Sprintf("Preparando o %s… aguardando o traçado estabilizar; libera no máximo em %d s.", deviceName, leftSec)
 			}
 		}
 		dynCap.mu.Unlock()

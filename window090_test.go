@@ -18,8 +18,8 @@ import (
 )
 
 func TestWindow090VersaoETela(t *testing.T) {
-	if appVersion != "0.19.11" {
-		t.Errorf("appVersion = %q, quer 0.19.11", appVersion)
+	if appVersion != "0.19.12" {
+		t.Errorf("appVersion = %q, quer 0.19.12", appVersion)
 	}
 	ui := string(uiHTML)
 	for _, want := range []string{

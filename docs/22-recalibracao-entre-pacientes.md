@@ -39,3 +39,12 @@ computador da unidade/simulador.
 
 Snapshot da v0.19.4 antes:
 `ECG-Snapshot-v0.19.4-antes-recalibracao.zip`.
+
+## v0.19.12: contagem exibida = espera real
+
+A contagem do aviso de preparação mostrava o caminho rápido
+(~7 s) e travava em 0 enquanto a liberação só vinha no teto de
+35 s sem estabilizar. Agora: sem traçado estável, conta até o
+teto de 35 s; estável contando, conta até a liberação
+antecipada; desestabilizou, volta ao teto. Snapshot da v0.19.11
+antes: `ECG-Snapshot-v0.19.11-antes-contagem-calibracao.zip`.

@@ -60,6 +60,18 @@ recente para o mais antigo.
 
 ---
 
+## v0.19.12: contagem da calibração bate com a espera real
+
+- Snapshot da v0.19.11 antes:
+  `ECG-Snapshot-v0.19.11-antes-contagem-calibracao.zip`.
+- A **contagem regressiva** do aviso de preparação do WinCardio
+  (v5/v6/Rev 2) mostrava o caminho rápido (~7 s) e **travava em
+  0** enquanto o aviso só sumia no teto de 35 s sem estabilizar.
+  Agora a contagem é a **espera real**: sem traçado estável conta
+  até o teto de 35 s; com o traçado estável contando, conta até
+  a liberação antecipada; se desestabilizar, volta ao teto.
+  Desktop e web, aviso central e rodapé.
+
 ## v0.19.11: ajuste fino da barra do Teste de cabo
 
 - Snapshot da v0.19.10 antes:

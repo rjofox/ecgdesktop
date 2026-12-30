@@ -5,13 +5,13 @@ import (
 	"testing"
 )
 
-// v0.19.11: ajuste fino so da barra inferior do Teste de cabo:
+// v0.19.12: ajuste fino so da barra inferior do Teste de cabo:
 // grupos estreitos na horizontal, centrados na vertical, mesma
 // altura do modo padrao, sem FC duplicada no rodape, aviso de
 // registro sem sobrepor a barra, Parametros/Velocidade corretos
 // e estado so "Pronto".
 func TestBarraTesteCabo1911(t *testing.T) {
-	if appVersion != "0.19.11" {
+	if appVersion != "0.19.12" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

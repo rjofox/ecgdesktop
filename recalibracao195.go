@@ -246,18 +246,32 @@ func medianFloat(vals []float64) float64 {
 	return sorted[len(sorted)/2]
 }
 
-// segundos estimados ate liberar pelo caminho rapido (minimo +
-// estabilidade); -1 fora do assentamento. So para o rodape: se o
-// tracado nao estabilizar, a espera continua ate o teto de 35 s.
-func (c *dynCapture) settleFastSecondsLeftLocked(now time.Time) int {
-	if c.phase != "assentando" || c.startedAt.IsZero() {
+// segundos reais ate liberar (v0.19.12): a contagem exibida tem
+// de bater com a espera real. Sem tracado estavel, conta ate o
+// teto do assentamento (readyAt, 35 s): nao trava em 0 esperando
+// o teto. Com o tracado estavel contando, conta ate a liberacao
+// antecipada (estavel pelo tempo exigido, respeitado o minimo).
+// Se desestabilizar, volta a contar ate o teto. -1 fora do
+// assentamento.
+func (c *dynCapture) settleSecondsLeftLocked(now time.Time) int {
+	if c.phase != "assentando" || c.readyAt.IsZero() {
 		return -1
 	}
-	deadline := c.startedAt.Add(settleFastMin + settleStableFor)
+	deadline := c.readyAt
+	if !c.settleStableSince.IsZero() {
+		early := c.settleStableSince.Add(settleStableFor)
+		if !c.startedAt.IsZero() {
+			if min := c.startedAt.Add(settleFastMin); early.Before(min) {
+				early = min
+			}
+		}
+		if early.Before(deadline) {
+			deadline = early
+		}
+	}
 	left := deadline.Sub(now)
 	if left <= 0 {
 		return 0
 	}
-	return int(left.Seconds()) + 1
+	return int(math.Ceil(left.Seconds()))
 }
-

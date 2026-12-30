@@ -119,7 +119,7 @@ func captureSnapshot(seconds int) (*pendingRecord, error) {
 	if dynCap.state == dynStateRunning && !dynCap.readyLocked() {
 		left := int(time.Until(dynCap.readyAt).Seconds()) + 1
 		dynCap.mu.Unlock()
-		return nil, fmt.Errorf("o %s ainda esta preparando (assentando o tracado, faltam %d s). Espere ficar pronto e clique em Registrar tracado de novo.", deviceDisplayName(device), left)
+		return nil, fmt.Errorf("o %s ainda esta preparando (assentando o tracado, faltam ate %d s; libera assim que estabilizar). Espere ficar pronto e clique em Registrar tracado de novo.", deviceDisplayName(device), left)
 	}
 	n := dynCap.count
 	want := seconds * rate

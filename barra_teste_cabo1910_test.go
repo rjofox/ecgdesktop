@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-// v0.19.11: barra inferior do Teste de cabo com a mesma dimensao
+// v0.19.12: barra inferior do Teste de cabo com a mesma dimensao
 // (altura) da barra do modo normal, Dispositivo/Parametros
 // deitados na horizontal, luz verde alinhada com o texto e o
 // estado renomeado para so "Pronto".
 func TestBarraTesteCabo1910(t *testing.T) {
-	if appVersion != "0.19.11" {
+	if appVersion != "0.19.12" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

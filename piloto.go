@@ -632,7 +632,7 @@ func pilotoAgentReady(agent *pilotoAgent) (bool, string) {
 	case state == dynStateRunning:
 		left := pilotoStatusInt(st, "phase_seconds_left")
 		if left > 0 {
-			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam " + strconv.Itoa(left) + " s). O exame libera quando a contagem zerar."
+			return false, "o " + name + " ainda esta preparando (assentando o tracado, faltam ate " + strconv.Itoa(left) + " s). O exame libera assim que o tracado estabilizar."
 		}
 		return false, "o " + name + " ainda esta preparando. O exame libera somente apos o termino da calibracao e da preparacao."
 	case state == dynStateError:

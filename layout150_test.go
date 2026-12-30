@@ -7,7 +7,7 @@ import (
 )
 
 func TestLayout150(t *testing.T) {
-	if appVersion != "0.19.11" {
+	if appVersion != "0.19.12" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	for _, f := range []string{"ui.html", "piloto.html"} {

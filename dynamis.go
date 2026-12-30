@@ -1588,12 +1588,9 @@ func (c *dynCapture) status() map[string]any {
 	// v5: contagem do assentamento, latencia e calibracao
 	phaseLeft := -1
 	if deviceCalibrated(c.deviceLocked()) && !c.readyAt.IsZero() && time.Now().Before(c.readyAt) {
-		// v0.19.5: contagem do rodape e a do caminho rapido
-		// (minimo + estabilidade); sem estabilizar, espera ate 35 s
-		phaseLeft = c.settleFastSecondsLeftLocked(time.Now())
-		if phaseLeft < 0 {
-			phaseLeft = int(time.Until(c.readyAt).Seconds()) + 1
-		}
+		// v0.19.12: contagem real ate liberar (teto de 35 s sem
+		// estabilizar; liberacao antecipada com tracado estavel)
+		phaseLeft = c.settleSecondsLeftLocked(time.Now())
 	}
 	st["phase_seconds_left"] = phaseLeft
 	st["recalibrating"] = c.recalibrating

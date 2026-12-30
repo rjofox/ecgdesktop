@@ -1145,7 +1145,7 @@ function deviceNoticeFor(d){
       noticeSettleTotal=Math.max(noticeSettleTotal,left);
       return {kind:"busy",title:"Preparando o aparelho para o exame",seconds:left,
         progress:noticeSettleTotal>0?(noticeSettleTotal-left)/noticeSettleTotal:undefined,
-        detail:name+port+" · calibração terminada, o traçado está enquadrando. O exame libera quando a contagem zerar."};
+        detail:name+port+" · calibração terminada, o traçado está enquadrando. O exame libera assim que estabilizar, no máximo quando a contagem zerar."};
     }
     return {kind:"busy",title:"Preparando o aparelho para o exame",detail:msg};
   }

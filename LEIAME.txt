@@ -32,6 +32,7 @@ Versao web/piloto:
 Computador abaixo disso nao foi testado: pode abrir, mas sem
 garantia de desempenho no tracado ao vivo.
 
+v0.19.12: contagem regressiva da calibracao/preparacao do WinCardio corrigida: mostra a espera real ate liberar (sem estabilizar conta ate o teto de 35 s, sem travar em 0; com tracado estavel conta ate a liberacao antecipada). Desktop e web. Snapshot v0.19.11 antes (ECG-Snapshot-v0.19.11-antes-contagem-calibracao.zip). So .ecgpack.
 v0.19.11: ajuste fino so da barra inferior do Teste de cabo: grupos mais estreitos na horizontal e centrados na vertical, mesma altura do modo padrao, sem FC duplicada no rodape e aviso de registro sem sobrepor a barra. Parametros/Velocidade corretos, estado so "Pronto". Snapshot v0.19.10 antes (ECG-Snapshot-v0.19.10-antes-ajuste-barra.zip). So .ecgpack.
 v0.19.10: barra inferior do modo Teste de cabo com a mesma dimensao (altura) da barra do modo normal; Dispositivo e Parametros deitados na horizontal no rodape, sem empilhar na vertical. Luz verde alinhada com o texto e estado renomeado para so "Pronto". Snapshot v0.19.9 antes (ECG-Snapshot-v0.19.9-antes-barra-teste-cabo.zip). So .ecgpack.
 v0.19.9: frequencia cardiaca movida para o quadrado ao lado do Status, no modo normal e no basico; demais funcoes laterais mantidas. Snapshot v0.19.8 antes (ECG-Snapshot-v0.19.8-antes-fc-status.zip). So .ecgpack.

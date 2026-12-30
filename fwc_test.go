@@ -131,8 +131,8 @@ func TestFWCFormatConfigAndUI(t *testing.T) {
 		!strings.Contains(string(pilotoHTML), "exame.fwc") {
 		t.Errorf("web sem download FWC legado")
 	}
-	if appVersion != "0.19.11" {
-		t.Errorf("appVersion = %q, quer 0.19.11", appVersion)
+	if appVersion != "0.19.12" {
+		t.Errorf("appVersion = %q, quer 0.19.12", appVersion)
 	}
 }
 
