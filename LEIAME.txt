@@ -1,3 +1,37 @@
+REQUISITOS MINIMOS
+------------------
+Computador da unidade (executavel Windows):
+- Windows 10 ou 11, 64 bits, atualizado.
+- Microsoft Edge WebView2 Runtime instalado (gratuito, da
+  Microsoft; sem ele o programa oferece abrir no navegador).
+- Processador de 2 nucleos ou mais e 4 GB de memoria RAM
+  (8 GB recomendado para uso continuo na unidade).
+- 500 MB livres em disco para o programa, mais espaco para os
+  exames salvos (.ecgpack e PDF).
+- Tela de 1280x720 ou maior (1920x1080 recomendado); a tela se
+  adapta a resolucao e a escala do Windows.
+- 1 porta USB livre para o aparelho de ECG (Dynamis, WinCardio
+  v5, v6 ou Rev 2), com o driver do aparelho instalado
+  (FTDI/CP210x/WinUSB, conforme o modelo; pacote com drivers
+  disponivel). Programa do fabricante fechado durante o exame.
+- Permissao de administrador so na instalacao do driver e no
+  ajuste de latencia, se forem necessarios; no dia a dia nao.
+- Internet NAO e necessaria para fazer e salvar o exame; so
+  para enviar a API/site configurado (sem internet, o exame
+  fica na fila e reenvia sozinho quando ela voltar).
+- Impressora opcional, para imprimir o tracado em PDF/papel.
+
+Versao web/piloto:
+- Navegador atual (Chrome/Edge) no computador do aparelho, com
+  o servico local ligado no mesmo computador; sem servico ou
+  sem aparelho, o exame fica travado.
+- Linux 64 bits atual tambem e suportado pelo pacote Linux
+  (driver ja vem no sistema; permissao USB uma unica vez, ver
+  LEIAME-LINUX.txt).
+
+Computador abaixo disso nao foi testado: pode abrir, mas sem
+garantia de desempenho no tracado ao vivo.
+
 v0.19.9: frequencia cardiaca movida para o quadrado ao lado do Status, no modo normal e no basico; demais funcoes laterais mantidas. Snapshot v0.19.8 antes (ECG-Snapshot-v0.19.8-antes-fc-status.zip). So .ecgpack.
 v0.19.8: no modo basico, frequencia cardiaca na barra do paciente, a esquerda do Status. Snapshot v0.19.7 antes (ECG-Snapshot-v0.19.7-antes-fc-basico.zip). So .ecgpack.
 v0.19.7: no modo Teste de cabo foi retirado o boneco com as marcacoes de posicao do corpo; ficam alerta Cabo danificado, botao Troca de cabo, lista Contato de eletrodos, qualidade geral e recomendacao. Snapshot v0.19.6 antes (ECG-Snapshot-v0.19.6-antes-sem-boneco.zip). Modo claro tambem em Configuracao (aba ativa clara), Novo Exame e todas as janelas/submenus; rotulos DI/DII/V1 fundo branco e nome preto no claro. Configuracao sempre abre rolada no topo. So .ecgpack.

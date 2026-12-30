@@ -7,6 +7,20 @@ traçado de 10 s, salvar em `.ecgpack`, imprimir em PDF e
 enviar para uma API configurada. Também inclui um serviço
 local que liga um site ao aparelho.
 
+## Requisitos mínimos
+
+- Windows 10/11 64 bits atualizado, Microsoft Edge WebView2
+  Runtime, processador de 2 núcleos ou mais, 4 GB de RAM
+  (8 GB recomendado), 500 MB livres mais espaço para exames,
+  tela 1280×720 ou maior (1920×1080 recomendado) e 1 porta USB
+  livre para o aparelho (Dynamis/WinCardio v5/v6/Rev 2) com o
+  driver do modelo instalado.
+- Internet só para enviar à API/site; sem internet o exame
+  fica na fila e reenvia sozinho. Impressora opcional.
+- Web/piloto: navegador atual no computador do aparelho com o
+  serviço local ligado; Linux 64 bits atual suportado.
+- Abaixo disso não foi testado.
+
 ## Comece por aqui
 
 Guia de leitura para quem está chegando, em capítulos curtos:
