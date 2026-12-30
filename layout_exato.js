@@ -107,7 +107,8 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 .ecg-params label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:#dceaff;margin:5px 0}
 .ecg-params select{background:#041e3d;color:#fff;border:1px solid #2b74b5;border-radius:5px;padding:6px 8px;font-size:14px;min-width:138px}
 .ecg-footer{display:flex;align-items:center;gap:0;margin:0 8px;background:linear-gradient(180deg,#0a3563,#052444);
- border:1px solid #17548f;border-radius:7px;padding:7px 10px;flex-wrap:wrap}
+ border:1px solid #17548f;border-radius:7px;padding:7px 10px;flex-wrap:wrap;
+ min-height:80px;box-sizing:border-box}
 .ecg-measure{padding:2px 14px;border-right:1px solid #17548f;text-align:left;min-width:74px}
 .ecg-measure .k{color:#b9cee6;font-size:13px}.ecg-measure .v{font-size:17px;font-weight:700;white-space:nowrap}
 .ecg-footer .fcbox{display:flex;align-items:center;gap:8px;padding-right:14px;border-right:1px solid #17548f}
@@ -125,7 +126,9 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 .ecg-zoom{margin-left:auto;display:flex;align-items:center;gap:6px}
 .ecg-zoom button{background:#0a3d6e;border:1px solid #2b74b5;color:#fff;border-radius:5px;
  min-width:38px;height:34px;font-size:15px;cursor:pointer;padding:0 8px}
-.ecg-ready{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding-left:14px;white-space:nowrap}
+.ecg-ready{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding-left:14px;white-space:nowrap;line-height:1}
+.ecg-ready .ecg-dot{flex:0 0 auto;margin:0;vertical-align:middle}
+.ecg-ready #ecgReadyText{display:inline-flex;align-items:center;line-height:1}
 .ecg-statusbar{display:flex;gap:16px;align-items:center;padding:5px 12px;font-size:13px;color:#b9cee6;
  background:#041e3d;border-top:1px solid #123f6e;margin-top:6px}
 .ecg-statusbar .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -175,21 +178,42 @@ html[data-theme="claro"] .ecg-basic-fc .unit{color:#486581}
 .ecg-cable-swap:hover:not(:disabled){background:rgba(0,110,55,.6)}
 .ecg-cable-swap:disabled{opacity:.55;cursor:default}
 .ecg-cable-general{margin-top:8px}.ecg-cable-rec{color:#b9cee6;font-size:13px;margin-top:8px;line-height:1.35}
-#ecgShell.ecg-cable .ecg-footer{align-items:stretch}
-#ecgShell.ecg-cable #ecgDevicePanel,#ecgShell.ecg-cable #ecgParamsPanel{
- margin-left:10px;min-width:230px;flex:0 1 280px}
-#ecgShell.ecg-cable #ecgParamsPanel select{min-width:104px}
+/* barra inferior do Teste de cabo (v0.19.10/v0.19.11): mesma
+   altura da barra do modo padrao; grupos estreitos na horizontal
+   e centrados na vertical; sem FC duplicada no rodape */
+#ecgShell.ecg-cable .ecg-footer{height:80px;min-height:80px;max-height:80px;
+ align-items:center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+ padding:6px 8px;scrollbar-width:thin;justify-content:flex-start}
 #ecgShell.ecg-cable .ecg-contact-list{display:grid;grid-template-columns:1fr 1fr}
 #ecgShell.ecg-cable .ecg-contact-list .row{padding:3px 8px;font-size:13px}
-#ecgShell.ecg-cable .ecg-footer{flex-wrap:nowrap;overflow-x:auto}
-#ecgShell.ecg-cable #ecgDevicePanel .ecg-kv{font-size:12px;padding:1px 0}
-#ecgShell.ecg-cable #ecgParamsPanel label{font-size:13px;margin:2px 0}
-#ecgShell.ecg-cable #ecgDevicePanel h3,#ecgShell.ecg-cable #ecgParamsPanel h3{margin-bottom:2px}
 #ecgShell.ecg-cable .ecg-content{grid-template-columns:minmax(0,1fr) 320px}
-#ecgShell.ecg-cable #ecgDevicePanel,#ecgShell.ecg-cable #ecgParamsPanel{min-width:205px;flex-basis:215px;margin-left:6px}
-#ecgShell.ecg-cable .ecg-measure{min-width:58px;padding:2px 8px}
-#ecgShell.ecg-cable .ecg-filters{padding:0 8px;gap:5px 8px}
-#ecgShell.ecg-cable .ecg-ready{padding-left:8px;font-size:14px}
+#ecgShell.ecg-cable .ecg-footer .fcbox{display:none}
+#ecgShell.ecg-cable .ecg-measure{min-width:36px;padding:2px 4px;flex:0 0 auto;align-self:center}
+#ecgShell.ecg-cable .ecg-measure .k{font-size:11px}
+#ecgShell.ecg-cable .ecg-measure .v{font-size:14px}
+#ecgShell.ecg-cable .ecg-filters{padding:0 5px;gap:3px 5px;font-size:11.5px;flex:0 0 auto;align-self:center}
+#ecgShell.ecg-cable .ecg-filters select{padding:3px 3px;font-size:11.5px;max-width:76px}
+#ecgShell.ecg-cable .ecg-zoom{margin-left:2px;gap:3px;flex:0 0 auto;align-self:center}
+#ecgShell.ecg-cable .ecg-zoom button{min-width:28px;height:30px;padding:0 4px;font-size:13px}
+#ecgShell.ecg-cable .ecg-ready{padding-left:6px;font-size:14px;flex:0 0 auto;align-self:center}
+#ecgShell.ecg-cable #ecgDevicePanel,#ecgShell.ecg-cable #ecgParamsPanel{
+ margin-left:6px;padding:0 0 0 8px;min-width:0;flex:0 0 auto;
+ background:transparent;border:0;border-left:1px solid #17548f;border-radius:0;
+ align-self:center}
+html[data-theme="claro"] #ecgShell.ecg-cable #ecgDevicePanel,
+html[data-theme="claro"] #ecgShell.ecg-cable #ecgParamsPanel{border-left-color:#c9d8e8}
+#ecgShell.ecg-cable #ecgDevicePanel{display:grid;
+ grid-template-columns:auto max-content max-content;grid-template-rows:auto auto;
+ align-items:center;column-gap:7px;row-gap:3px}
+#ecgShell.ecg-cable #ecgDevicePanel h3{grid-row:1/3;margin:0;font-size:13px;white-space:nowrap}
+#ecgShell.ecg-cable #ecgDevicePanel .ecg-kv{font-size:11px;padding:0;gap:4px;white-space:nowrap}
+#ecgShell.ecg-cable #ecgDevicePanel .ecg-kv .v{max-width:96px;white-space:normal;line-height:1.1}
+#ecgShell.ecg-cable #ecgParamsPanel{display:flex;align-items:center;gap:5px}
+#ecgShell.ecg-cable #ecgParamsPanel h3{margin:0;font-size:13px;white-space:nowrap}
+#ecgShell.ecg-cable #ecgParamsPanel label{flex-direction:column;align-items:flex-start;
+ justify-content:center;gap:2px;font-size:11px;margin:0;white-space:nowrap}
+#ecgShell.ecg-cable #ecgParamsPanel select{min-width:0;width:92px;padding:3px 4px;font-size:11.5px}
+#ecgShell.ecg-cable #ecgParamsPanel #ecgParamFormat{width:128px}
 #ecgShell.ecg-cable #ecgElectrodes{display:none}
 
 /* modo claro (v0.19.6): fundo claro, texto escuro, grade rosa e
@@ -819,6 +843,7 @@ function syncParamUI(){
  const dev=$('ecgDevicePanel'),par=$('ecgParamsPanel');
  if(cableOn){footer.appendChild(dev);footer.appendChild(par);}
  else{side.appendChild(dev);side.appendChild(par);}
+ const rs=$('recordStatus');if(rs){rs.style.bottom=cableOn?'124px':'118px';rs.style.maxWidth=cableOn?'520px':'640px';}
 
  const f60=$('filter_60hz'),fm=$('filter_muscular');
  if(f60)f60.checked=ECG_PARAMS.redeHz!==0&&ECG_PARAMS.notch;
@@ -1092,7 +1117,7 @@ function tick(){
  const readyNow=ready&&running;
  $('ecgReadyDot').className='ecg-dot '+(readyNow?'':running||connecting?'wait':'off');
  $('ecgReadyText').textContent=st.recalibrating?'Recalibrando…':
-   readyNow?'Pronto para registrar':
+   readyNow?'Pronto':
    running?'Preparando o aparelho':connecting?'Conectando…':'Aguardando aparelho';
  const swapBtn=$('ecgCableSwap');
  if(swapBtn)swapBtn.disabled=!!st.recalibrating||recording;

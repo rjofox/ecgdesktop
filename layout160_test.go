@@ -9,7 +9,7 @@ import (
 // v0.16.0: layout exatamente como a imagem, desktop e web, com
 // todas as funcoes visiveis nela e qualidade configuravel.
 func TestLayoutExato160(t *testing.T) {
-	if appVersion != "0.19.9" {
+	if appVersion != "0.19.11" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)
@@ -29,7 +29,7 @@ func TestLayoutExato160(t *testing.T) {
 		"PR:", "QRS:", "QT:", "QTc:", "Eixo QRS:", "Eixo T:",
 		"Filtro (rede):", "50 Hz", "60 Hz", "Muscular:", "35 Hz",
 		"Filtro automático", "Baseline:", "0,05 Hz", "Notch:", "Ativado",
-		"Pronto para registrar", "Software ECG v", "Modo: Aquisição contínua",
+		"Pronto", "Software ECG v", "Modo: Aquisição contínua",
 		"ecgMeasures", "signal_quality_enabled",
 	} {
 		if !strings.Contains(js, want) {

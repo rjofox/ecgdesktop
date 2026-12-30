@@ -82,8 +82,8 @@ func TestFWCRecordCountOffset78(t *testing.T) {
 	// post + samplecount + 12x2200 int16 + nota RTF
 	// length-prefixed + bloco final de 1 registro (107 bytes:
 	// 16 de cabecalho + 1 entrada de horario de 21 + 70 de fim)
-	if len(data) != 53657 {
-		t.Errorf("tamanho com 1 registro = %d, quer %d", len(data), 53657)
+	if len(data) != 53658 {
+		t.Errorf("tamanho com 1 registro = %d, quer %d", len(data), 53658)
 	}
 	// nota em RTF simples no invólucro length-prefixed, e a
 	// releitura devolve o texto sem o RTF cru
@@ -131,8 +131,8 @@ func TestFWCFormatConfigAndUI(t *testing.T) {
 		!strings.Contains(string(pilotoHTML), "exame.fwc") {
 		t.Errorf("web sem download FWC legado")
 	}
-	if appVersion != "0.19.9" {
-		t.Errorf("appVersion = %q, quer 0.19.9", appVersion)
+	if appVersion != "0.19.11" {
+		t.Errorf("appVersion = %q, quer 0.19.11", appVersion)
 	}
 }
 

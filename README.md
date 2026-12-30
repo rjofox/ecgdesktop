@@ -60,6 +60,27 @@ recente para o mais antigo.
 
 ---
 
+## v0.19.11: ajuste fino da barra do Teste de cabo
+
+- Snapshot da v0.19.10 antes:
+  `ECG-Snapshot-v0.19.10-antes-ajuste-barra.zip`.
+- Só a barra inferior do **Teste de cabo**: grupos mais estreitos
+  na horizontal e centrados na vertical, na mesma altura do modo
+  padrão; sem FC duplicada no rodapé (a FC fica ao lado do Status)
+  e aviso de registro sem sobrepor a barra. **Parâmetros** e
+  **Velocidade** corretos, estado só **“Pronto”**.
+
+## v0.19.10: barra do Teste de cabo na horizontal
+
+- Snapshot da v0.19.9 antes:
+  `ECG-Snapshot-v0.19.9-antes-barra-teste-cabo.zip`.
+- No modo **Teste de cabo**, a **barra inferior** fica com a
+  **mesma dimensão (altura) da barra do modo normal**:
+  **Dispositivo** e **Parâmetros** deitados na **horizontal**
+  no rodapé, sem empilhar na vertical nem esticar a barra.
+- A **luz verde** fica **alinhada** com o texto e o estado foi
+  renomeado para só **“Pronto”**. Desktop e web, claro e escuro.
+
 ## v0.19.9: FC ao lado do Status
 
 - Snapshot da v0.19.8 antes:

@@ -32,3 +32,21 @@
 Retirado o boneco com as marcações de posição do corpo do painel
 lateral do Teste de cabo. Snapshot da v0.19.6 antes:
 `ECG-Snapshot-v0.19.6-antes-sem-boneco.zip`.
+
+## v0.19.11: ajuste fino da barra inferior
+
+Só a barra inferior marcada: grupos mais estreitos na horizontal
+e centrados na vertical, mesma altura do modo padrão, sem FC
+duplicada no rodapé e aviso de registro sem sobrepor a barra.
+Parâmetros/Velocidade corretos e estado só "Pronto". Snapshot
+da v0.19.10 antes:
+`ECG-Snapshot-v0.19.10-antes-ajuste-barra.zip`.
+
+## v0.19.10: barra inferior na horizontal
+
+A barra inferior do Teste de cabo fica com a mesma dimensão
+(altura) da barra do modo normal: Dispositivo e Parâmetros
+deitados na horizontal no rodapé, sem empilhar na vertical.
+A luz verde fica alinhada com o texto e o estado é só
+"Pronto". Snapshot da v0.19.9 antes:
+`ECG-Snapshot-v0.19.9-antes-barra-teste-cabo.zip`.
