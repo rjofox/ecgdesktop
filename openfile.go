@@ -52,7 +52,7 @@ func ecgpackArgPath(args []string) string {
 // conter o nome do paciente) em log.
 func loadEcgpackPath(path string) (*ecgpackView, error) {
 	if !strings.HasSuffix(strings.ToLower(path), ".ecgpack") {
-		return nil, fmt.Errorf("esse arquivo nao e um exame .ecgpack. Clique num arquivo de exame gravado pelo ECG Desktop (termina em .ecgpack).")
+		return nil, fmt.Errorf("esse arquivo nao e um exame .ecgpack. Clique num arquivo de exame registrado pelo ECG Desktop (termina em .ecgpack).")
 	}
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {

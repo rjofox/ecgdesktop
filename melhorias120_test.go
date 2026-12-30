@@ -9,8 +9,8 @@ import (
 )
 
 func TestMelhorias120Version(t *testing.T) {
-	if appVersion != "0.16.0" {
-		t.Errorf("appVersion = %q, quer 0.16.0", appVersion)
+	if appVersion != "0.16.1" {
+		t.Errorf("appVersion = %q, quer 0.16.1", appVersion)
 	}
 }
 
@@ -84,7 +84,7 @@ func TestTelas120(t *testing.T) {
 		}
 		for _, want := range []string{
 			"Qualidade do sinal", "signalQuality", "Modo apresentação",
-			"/manual", "togglePresentation", "Ctrl+G",
+			"/manual", "togglePresentation", "Ctrl+R",
 		} {
 			if !strings.Contains(string(b), want) {
 				t.Errorf("%s sem %q", file, want)

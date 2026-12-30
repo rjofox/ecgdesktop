@@ -825,7 +825,7 @@ type dynCapture struct {
 	port         string
 	// fase da sessao do v5: procurando/conectando/calibrando/
 	// assentando/pronto; readyAt = quando o assentamento termina
-	// (gravar registro so libera depois); readyTotal = indice no
+	// (registrar tracado so libera depois); readyTotal = indice no
 	// buffer a partir do qual o tracado ja esta assentado
 	phase       string
 	readyAt     time.Time
@@ -915,7 +915,7 @@ type dynCapture struct {
 	looseCleanSince time.Time
 
 	// continuidade do buffer entre sessoes (v0.3.9): o buffer dos
-	// ultimos 60 s NAO e zerado na reconexao, para o Gravar exame nao
+	// ultimos 60 s NAO e zerado na reconexao, para o Registrar exame nao
 	// ficar sem tracado logo apos um reset. Se a janela gravada cruzar
 	// a fronteira de uma reconexao, o manifest avisa a descontinuidade.
 	lastSampleAt   time.Time
@@ -953,7 +953,7 @@ func (c *dynCapture) sampleRateLocked() int {
 	return deviceSampleRate(c.deviceLocked())
 }
 
-// pronto para gravar registro: rodando e, no v5, assentamento
+// pronto para registrar tracado: rodando e, no v5, assentamento
 // terminado (no Dynamis, rodando ja basta)
 func (c *dynCapture) readyLocked() bool {
 	if c.state != dynStateRunning {
@@ -967,7 +967,7 @@ func (c *dynCapture) readyLocked() bool {
 
 // resetLocked zera as estatisticas da sessao, mas PRESERVA o buffer
 // circular de amostras (v0.3.9): antes cada reconexao zerava os
-// ultimos 60 s e o Gravar exame logo apos um reset falhava ou gravava
+// ultimos 60 s e o Registrar exame logo apos um reset falhava ou gravava
 // so um pedaco, sem aviso claro na tela. A fronteira da sessao fica
 // registrada (gapAtTotal/gapSeconds) para o manifest avisar se a
 // janela gravada cruzar uma reconexao.
@@ -2047,7 +2047,7 @@ func handleDynamisStatus(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, dynCap.status())
 }
 
-// gravacao de exame em andamento? (o encerramento ao fechar a tela
+// registro de exame em andamento? (o encerramento ao fechar a tela
 // espera ela terminar)
 func dynRecording() bool {
 	dynCap.mu.Lock()
@@ -2250,7 +2250,7 @@ func dynReplaySession(gen int64, name string, data []byte, device string) {
 	}()
 }
 
-// ---------- gravar exame (.ecgpack) com cadastro do paciente ----------
+// ---------- registrar exame (.ecgpack) com cadastro do paciente ----------
 //
 // Cadastro simples na tela (v0.3.9, igual ao visualizador WinCardio):
 // nome, nascimento, sexo e nota do exame (medicacao/informacoes).
@@ -2308,7 +2308,7 @@ func sanitizeFileNamePart(s string) string {
 // Caminho antigo de um registro so (v0.3.9), mantido para
 // compatibilidade: captura os ultimos N segundos e ja salva o
 // .ecgpack. A tela usa o fluxo novo de varios registros
-// (records.go): Gravar registro -> lista -> Salvar exame.
+// (records.go): Registrar tracado -> lista -> Salvar exame.
 func handleDynamisRecord(w http.ResponseWriter, r *http.Request) {
 	dynCap.mu.Lock()
 	dynCap.recording++
@@ -2318,9 +2318,9 @@ func handleDynamisRecord(w http.ResponseWriter, r *http.Request) {
 		dynCap.recording--
 		dynCap.mu.Unlock()
 	}()
-	diagEvent("gravacao de exame iniciada")
+	diagEvent("registro de exame iniciado")
 	fail := func(status int, msg string) {
-		diagEvent("gravacao de exame FALHOU: %s", msg)
+		diagEvent("registro de exame FALHOU: %s", msg)
 		writeJSON(w, status, map[string]string{"error": msg})
 	}
 	var req struct {
@@ -2338,9 +2338,9 @@ func handleDynamisRecord(w http.ResponseWriter, r *http.Request) {
 		fail(500, err.Error())
 		return
 	}
-	diagEvent("gravacao de exame concluida: %.1f s, %d amostras por derivacao, %d KB salvos na pasta de exames",
+	diagEvent("registro de exame concluido: %.1f s, %d amostras por derivacao, %d KB salvos na pasta de exames",
 		snap.seconds, snap.samples, resp["package_bytes"].(int)/1024)
-	okMsg := fmt.Sprintf("Exame gravado com sucesso: %.1f segundos (%d amostras por derivacao).", snap.seconds, snap.samples)
+	okMsg := fmt.Sprintf("Exame registrado com sucesso: %.1f segundos (%d amostras por derivacao).", snap.seconds, snap.samples)
 	for _, wmsg := range snap.warnings {
 		okMsg += " Atencao: " + wmsg
 	}

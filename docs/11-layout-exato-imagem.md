@@ -3,7 +3,7 @@
 Desktop e web usam a mesma tela (`layout_exato.js`, servido em
 `/layout-exato.js`): título "ECG Manager — Eletrocardiograma de
 12 Derivações", menus Arquivo/Editar/Exame/Dispositivo/
-Relatórios/Ajuda funcionais, botões grandes Novo Exame, Gravar,
+Relatórios/Ajuda funcionais, botões grandes Novo Exame, Registrar,
 Salvar, Imprimir, Configuração e Manual, aparelho/médico/
 relógio no topo, barra paciente/exame/status, grade azul
 4×3 (DI, DII, DIII, aVR, aVL, aVF, V1–V6) com traçado branco,
@@ -36,7 +36,7 @@ da imagem de referência (paciente, médico, medidas) não são
 copiados. Filtro (rede) 50/60 Hz, Muscular 35/150 Hz, Filtro
 automático, Baseline 0,05/0,5 Hz e Notch ativado/desativado
 afetam só a exibição; a gravação continua com o sinal bruto.
-Busca, zoom e grade funcionam; "Pronto para gravar" só com o
+Busca, zoom e grade funcionam; "Pronto para registrar" só com o
 aparelho pronto.
 
 ## Paciente/exame

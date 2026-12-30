@@ -37,7 +37,7 @@ Na web/servidor: pasta de `ECG_BACKUP_DIR` ou a mesma
 padrão; `ECG_BACKUP_OFF=1` desliga. Falha de backup avisa,
 mas não desfaz o exame salvo.
 
-## Qualidade do sinal antes de gravar
+## Qualidade do sinal antes de registrar
 
 Painel no rodapé da tela ao vivo (executável e web), com
 indicador por derivação: verde bom, amarelo atenção
@@ -48,7 +48,7 @@ nome do eletrodo a conferir. Avalia os últimos ~3 s
 ## Atalhos de teclado
 
 - `Ctrl+N` novo exame
-- `Ctrl+G` gravar registro (web: gravar e enviar)
+- `Ctrl+R` registrar traçado (web: gravar e enviar)
 - `Ctrl+S` salvar exame (executável)
 - `Ctrl+P` imprimir a folha (executável, janela de salvar)
 - `Ctrl+M` manual do enfermeiro

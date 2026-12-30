@@ -17,7 +17,7 @@
 - **Atualização em massa preparada:** suporte define
   `ECG_ATUALIZACAO_VERSAO`, `ECG_ATUALIZACAO_URL` e
   `ECG_ATUALIZACAO_SHA256`; sem manifesto completo, nada é
-  empurrado. Nunca atualiza gravando exame.
+  empurrado. Nunca atualiza registrando exame.
 - **Login da unidade:** cliente loga com nome da unidade e
   senha da unidade, não por funcionário; a unidade faz o exame
   e a auditoria identifica a unidade. Médico e diretoria veem o

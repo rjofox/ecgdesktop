@@ -2,8 +2,8 @@
 
 Programa de computador que captura ECG direto de quatro
 aparelhos (Dynamis, WinCardio v5, Micromed v6 e Rev 2), sem o
-programa do fabricante: tela ao vivo das 12 derivações, gravar
-registro de 10 s, salvar em `.ecgpack`, imprimir em PDF e
+programa do fabricante: tela ao vivo das 12 derivações, registrar
+traçado de 10 s, salvar em `.ecgpack`, imprimir em PDF e
 enviar para uma API configurada. Também inclui um serviço
 local que liga um site ao aparelho.
 
@@ -23,6 +23,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 9. [Assinatura completa e treinamento](docs/09-assinatura-e-treinamento.md)
 10. [Layout da imagem e remoção do vídeo](docs/10-layout-sem-video.md)
 11. [Layout exatamente como a imagem](docs/11-layout-exato-imagem.md)
+12. [Registrar o traçado](docs/12-registrar-tracado.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -34,6 +35,18 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.16.1: Gravar virou Registrar
+
+- Snapshot da v0.16.0 antes:
+  `ECG-Snapshot-v0.16.0-antes-registrar.zip`.
+- A função de capturar o traçado chama-se **Registrar** no
+  desktop e na web: botão, menu Exame (Registrar traçado
+  (10 s); na web, e enviar), avisos, manual e documentos.
+- Atalho **Ctrl+R** (Ctrl+G continua como alias). Endereço
+  web `/registrar`, com `/gravar` aceito por compatibilidade.
+- Detalhe em [docs/12](docs/12-registrar-tracado.md). Só
+  `.ecgpack`.
 
 ## v0.16.0: layout exatamente como a imagem, com as funções dela
 

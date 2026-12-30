@@ -8,7 +8,7 @@ COMO FUNCIONA, EM UMA FRASE
 ---------------------------
 O cliente loga no site; o programa local, no computador do
 aparelho, detecta e calibra o aparelho (Dynamis, v5, v6 ou
-Rev 2), envia o tracado ao vivo para a pagina e, ao gravar, o
+Rev 2), envia o tracado ao vivo para a pagina e, ao registrar, o
 exame fica aguardando laudo na plataforma da empresa, onde
 ficam a fila e a conclusao do laudo (aqui nao ha login de
 medico). O link publico de demonstracao nao acessa USB: quem acessa
@@ -48,14 +48,14 @@ APRESENTACAO, PASSO A PASSO
    detectando, calibrando e preparando, com a contagem
    regressiva. Nos Micromed isso leva dezenas de segundos.
    O cadastro e a gravacao so liberam quando aparecer
-   "Aparelho pronto para o exame". Nao tente gravar antes.
+   "Aparelho pronto para o exame". Nao tente registrar antes.
 4. Confira o tracado ao vivo (fundo preto, linha branca) e a
    frequencia cardiaca perto de 60 bpm, igual ao simulador.
    Se o tracado estiver com ruido forte ou derivacao solta,
    confira o encaixe dos eletrodos no simulador, principalmente
    o de referencia/perna direita.
 5. Cadastre um paciente de teste (nome de teste, sem paciente
-   real) e clique em "Gravar exame (10 s) e enviar".
+   real) e clique em "Registrar tracado (10 s) e enviar".
 6. Confira em "Exames enviados" (busca por nome, CPF ou data;
    mais recentes em cima): o exame fica aguardando laudo na
    plataforma da empresa. Da para ver a folha das 12 derivacoes
@@ -75,7 +75,7 @@ pelo atalho "Abrir site ECG" do pacote. Toda informacao
 (aparelho, calibracao, tracado, erros, suporte) aparece
 unicamente no site. Em erro/sem aparelho, "Reiniciar conexao"
 no site ou no icone restabelece a comunicacao sem desligar o
-sistema e sem perder exame ja enviado; gravando, avisa e
+sistema e sem perder exame ja enviado; registrando, avisa e
 segura.
 
 SE ALGO DER ERRADO
@@ -89,7 +89,7 @@ SE ALGO DER ERRADO
   calibrar e aparecer "Aparelho pronto para o exame".
 - Aparelho visto, mas nao responde: quase sempre e o programa
   do fabricante aberto segurando o aparelho. Feche ele e
-  aguarde a nova tentativa automatica; cadastro e gravacao
+  aguarde a nova tentativa automatica; cadastro e registro
   continuam travados ate o aparelho ficar pronto.
 - Linux, sem permissao: instale a regra de permissao uma vez
   (botao Suporte, "Drivers para Linux"), desconecte e conecte

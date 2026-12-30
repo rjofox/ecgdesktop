@@ -246,7 +246,7 @@
             conecta e calibra. O exame só libera depois de
             “Aparelho pronto para o exame”.</li>
         <li>O programa local envia o traçado ao vivo para a página.</li>
-        <li>Ao gravar, o exame é enviado e fica
+        <li>Ao registrar, o exame é enviado e fica
             <strong>aguardando laudo na plataforma</strong> da empresa:
             a fila e a conclusão do laudo são lá, nesta versão não há
             login nem tela de médico.</li>
@@ -431,13 +431,13 @@ sudo udevadm control --reload-rules</code>
         <label><input type="checkbox" id="filter_muscular" checked onchange="salvarFiltros()">Filtro Muscular</label>
         <div class="mut" id="live-note">Traçado ao vivo do aparelho conectado neste computador.</div>
         <div id="signalQuality" role="status" style="width:100%;font-size:14px">Qualidade do sinal: conferindo…</div>
-        <div class="mut" style="width:100%;font-size:12px">Atalhos: Ctrl+N novo exame · Ctrl+G gravar e enviar · Ctrl+M manual</div>
+        <div class="mut" style="width:100%;font-size:12px">Atalhos: Ctrl+N novo exame · Ctrl+R registrar e enviar · Ctrl+M manual</div>
       </div>
     </div>
 
     <div class="card">
       <div style="margin-top:16px" class="row">
-        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar</button>
+        <button id="btn-record" onclick="createAndRecord()" disabled>Registrar</button>
       </div>
       <div class="mut" id="exam-lock-note" style="margin-top:10px"></div>
       <div id="client-msg"></div>
@@ -489,7 +489,7 @@ sudo udevadm control --reload-rules</code>
     <div class="config-pane hidden" id="pane-api">
       <h3 style="margin-top:0">API do site — enviar exame automaticamente</h3>
       <p class="mut" id="api-envio-status">Conferindo a integração com o site da empresa…</p>
-      <p class="mut">Ao gravar, o exame fica <strong>aguardando laudo na
+      <p class="mut">Ao registrar, o exame fica <strong>aguardando laudo na
          plataforma</strong> da empresa, com o arquivo do exame para baixar na
          lista de exames enviados. O envio automático só acontece quando quem
          instala configura o endereço da API no programa local
@@ -662,7 +662,7 @@ function enter(){
   listTimer=setInterval(loadClient,4000);
 }
 function statusBadge(s){
-  const map={rascunho:["Rascunho",""],gravando:["Gravando…","rec"],
+  const map={rascunho:["Rascunho",""],gravando:["Registrando…","rec"],
     aguardando_laudo:["Aguardando laudo na plataforma","queue"],
     laudado:["Laudado na plataforma","done"]};
   const m=map[s]||[s,""];
@@ -733,7 +733,7 @@ async function openExam(id){
     document.getElementById("exam-patient").textContent=p.name||"Paciente";
     document.getElementById("exam-meta").textContent=
       [d.exam.created_by?"Unidade "+d.exam.created_by+" em "+fmtDate(d.exam.created_at):"",
-       d.exam.recorded_at?"Gravado em "+fmtDate(d.exam.recorded_at):"",
+       d.exam.recorded_at?"Registrado em "+fmtDate(d.exam.recorded_at):"",
        p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
        p.sex,p.note?"Nota: "+p.note:"",
        d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
@@ -907,7 +907,7 @@ async function createAndRecord(){
       requesting_doctor:document.getElementById("p-doctor").value,
       indication:document.getElementById("p-indication").value}}});
     window.__ecgLastExamId=created.exam.id;
-    const rec=await api("/api/cliente/exames/"+created.exam.id+"/gravar",
+    const rec=await api("/api/cliente/exames/"+created.exam.id+"/registrar",
       {method:"POST",body:{}});
     msg("client-msg",rec.ok+" Acompanhe em Exames enviados: ele fica aguardando laudo na plataforma da empresa.",true);
     loadClient();
@@ -919,7 +919,7 @@ async function createAndRecord(){
 // igual ao executavel: cartao central destacado com fase em
 // linguagem simples, contagem regressiva grande e barra de
 // progresso; vermelho em erro/sem aparelho; "pronto" por alguns
-// segundos ao liberar. Cadastrar/gravar so depois de pronto.
+// segundos ao liberar. Cadastrar/registrar so depois de pronto.
 let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
 /* cabo solto no Dynamis: sem aviso grande central (nem na
    contagem do reset curto, nem no fallback fechar/reabrir);
@@ -981,7 +981,7 @@ function deviceNoticeFor(d){
       detail:(msg||"Confira o cabo do aparelho.")+
         " Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botão Suporte)."+
         (s.retry_in_seconds>=0?" Nova tentativa automática em "+s.retry_in_seconds+" s.":"")+
-        " Cadastro e gravação ficam travados, sem traçado sintético: o exame só libera com o aparelho pronto."};
+        " Cadastro e registro ficam travados, sem traçado sintético: o exame só libera com o aparelho pronto."};
   if(s.state==="parado"||s.state==="parando")
     return {kind:"busy",title:"Detectando aparelho…",
       detail:"Procurando o aparelho conectado neste computador."};
@@ -1024,7 +1024,7 @@ function updateDeviceNotice(d){
     box.className="ready";
     document.getElementById("deviceNoticeTitle").textContent="Aparelho pronto para o exame";
     document.getElementById("deviceNoticeDetail").textContent=
-      (s.device_name||"")+(s.port?" · "+s.port:"")+" · calibração e preparação terminadas, pode cadastrar e gravar.";
+      (s.device_name||"")+(s.port?" · "+s.port:"")+" · calibração e preparação terminadas, pode cadastrar e registrar.";
     document.getElementById("deviceNoticeCount").classList.add("hidden");
     document.getElementById("deviceNoticeBarWrap").classList.remove("hidden");
     document.getElementById("deviceNoticeBar").style.width="100%";
@@ -1044,8 +1044,8 @@ function updateExamLock(){
   btn.disabled=locked;
   btn.title=examReady?"":examLockReason;
   document.getElementById("exam-lock-note").textContent=
-    recordingNow?"Gravando e enviando o exame…"
-    :examReady?"Aparelho pronto: pode cadastrar o paciente e gravar o exame."
+    recordingNow?"Registrando e enviando o exame…"
+    :examReady?"Aparelho pronto: pode cadastrar o paciente e registrar o exame."
     :examLockReason;
 }
 async function loadLive(){
@@ -1277,7 +1277,7 @@ function drawSheet(rec){
 /* presenca da pagina: fechar o navegador/aba encerra o programa.
    Heartbeat a cada 2 s; recarregar manda beacon mas a pagina nova
    volta a mandar heartbeat dentro da margem, sem encerrar. Se o
-   fechamento foi segurado por exame gravando, o aviso aparece aqui
+   fechamento foi segurado por exame registrando, o aviso aparece aqui
    ao reabrir. */
 async function pilotoPresence(){
   try{
@@ -1334,7 +1334,7 @@ document.addEventListener("keydown",ev=>{
   if(!ev.ctrlKey&&!ev.metaKey)return;
   const k=ev.key.toLowerCase();
   if(k==="n"){ev.preventDefault();novoExame();}
-  else if(k==="g"){ev.preventDefault();const b=document.getElementById("btn-record");if(b&&!b.disabled)createAndRecord();}
+  else if(k==="r"||k==="g"){ev.preventDefault();const b=document.getElementById("btn-record");if(b&&!b.disabled)createAndRecord();}
   else if(k==="m"){ev.preventDefault();window.open('/manual','_blank');}
 });
 </script>

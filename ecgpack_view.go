@@ -1,6 +1,6 @@
 package main
 
-// Abrir exame gravado (.ecgpack) e ver o tracado na propria tela
+// Abrir exame registrado (.ecgpack) e ver o tracado na propria tela
 // (v0.4.0). O arquivo e processado so neste computador: o navegador
 // envia o .ecgpack para o servidor local (127.0.0.1), que le o
 // manifest.json e os CSV de signals/ e devolve os dados para desenhar.
@@ -93,12 +93,12 @@ func handleOpenEcgpack(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, ecgpackMaxUploadBytes)
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "nao consegui receber o arquivo. Escolha um exame .ecgpack gravado pelo ECG Desktop."})
+		writeJSON(w, 400, map[string]string{"error": "nao consegui receber o arquivo. Escolha um exame .ecgpack registrado pelo ECG Desktop."})
 		return
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		writeJSON(w, 400, map[string]string{"error": "escolha primeiro o arquivo do exame gravado (.ecgpack)."})
+		writeJSON(w, 400, map[string]string{"error": "escolha primeiro o arquivo do exame registrado (.ecgpack)."})
 		return
 	}
 	defer file.Close()
@@ -110,7 +110,7 @@ func handleOpenEcgpack(w http.ResponseWriter, r *http.Request) {
 	view, err := parseEcgpackForView(data)
 	if err != nil {
 		// sem nome de arquivo no log: ele pode conter o nome do paciente
-		diagEvent("abrir exame gravado FALHOU: %s", err.Error())
+		diagEvent("abrir exame registrado FALHOU: %s", err.Error())
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
@@ -118,7 +118,7 @@ func handleOpenEcgpack(w http.ResponseWriter, r *http.Request) {
 	for _, rec := range view.Records {
 		total += rec.SamplesPerLead
 	}
-	diagEvent("exame gravado aberto para visualizacao: %d registro(s), %d amostras por derivacao no total", len(view.Records), total)
+	diagEvent("exame registrado aberto para visualizacao: %d registro(s), %d amostras por derivacao no total", len(view.Records), total)
 	writeJSON(w, 200, map[string]any{"ok": "Exame aberto.", "exam": view})
 }
 
@@ -161,7 +161,7 @@ func handleOpenSavedEcgpack(w http.ResponseWriter, r *http.Request) {
 func parseEcgpackForView(data []byte) (*ecgpackView, error) {
 	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return nil, fmt.Errorf("esse arquivo nao e um exame .ecgpack valido. Escolha o arquivo gravado pelo botao \"Salvar exame\" (termina em .ecgpack).")
+		return nil, fmt.Errorf("esse arquivo nao e um exame .ecgpack valido. Escolha o arquivo registrado pelo botao \"Salvar exame\" (termina em .ecgpack).")
 	}
 	entries := map[string]*zip.File{}
 	for _, f := range zr.File {

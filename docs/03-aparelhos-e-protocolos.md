@@ -18,7 +18,7 @@ aparelho.
   assinatura exata da resposta do aparelho. Resposta incompleta
   não identifica nada; calibração só depois de confirmar.
 - **Calibração e assentamento**: v5/v6/Rev 2 calibram ao abrir
-  e esperam ~35 s assentando antes de liberar gravar. A tela
+  e esperam ~35 s assentando antes de liberar registrar. A tela
   mostra a contagem regressiva.
 - **Dynamis sem escala em mV**: forma e frequência estão
   certas, mas a altura em milímetros ainda não foi calibrada

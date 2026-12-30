@@ -7,7 +7,7 @@
 2. **Novo Exame**: cadastra o paciente (nome, CPF opcional,
    nascimento, sexo, nota). Se a leitura estiver parada, ele
    também inicia a leitura.
-3. **Gravar registro (10 s)**: pode gravar vários registros.
+3. **Registrar traçado (10 s)**: pode registrar vários traçados.
 4. **Salvar exame**: folha estilo WinCardio (grade rosa 3×4,
    25 mm/s, 10 mm/mV); salva **só o registro escolhido** no
    seletor, como `NomeDoPaciente_N_AAAA-MM-DD.ecgpack`.

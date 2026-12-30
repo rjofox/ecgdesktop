@@ -116,8 +116,8 @@ func TestPilotoPresencaLoginEFechamento(t *testing.T) {
 	case <-time.After(900 * time.Millisecond):
 	}
 	_, pres := pilotoDo(t, anon, "POST", ts.URL+"/api/piloto-presenca", map[string]any{})
-	if warn, _ := pres["close_warning"].(string); !strings.Contains(warn, "gravando") {
-		t.Errorf("aviso ao reabrir sem mencionar gravacao: %v", pres)
+	if warn, _ := pres["close_warning"].(string); !strings.Contains(warn, "registrando") {
+		t.Errorf("aviso ao reabrir sem mencionar registro: %v", pres)
 	}
 	// gravacao terminou e pagina fechou: volta a aguardar em
 	// segundo plano, sem encerrar (sempre ligado)

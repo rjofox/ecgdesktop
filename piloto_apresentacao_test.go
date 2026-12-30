@@ -68,7 +68,7 @@ func TestPilotoApresentacaoRoteiro(t *testing.T) {
 		"Entre como unidade",
 		"Espere o aviso destacado",
 		"Cadastre um paciente de teste",
-		"Gravar exame (10 s)",
+		"Registrar tracado (10 s) e enviar",
 		"Exames enviados",
 	}
 	ultimo := -1

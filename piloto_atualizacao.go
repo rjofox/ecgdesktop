@@ -102,7 +102,7 @@ func pilotoReplaceOlderInstances(ports []int) (sameBuild bool) {
 
 // endpoint interno de substituicao: so POST local com cabecalho
 // proprio (preflight barra pagina de outro site), recusado com
-// exame gravando/registro nao salvo. Nao e botao de desligar:
+// exame registrando/registro nao salvo. Nao e botao de desligar:
 // nao aparece na interface nem no menu da bandeja.
 func (s *pilotoServer) handlePilotoSubstituir(w http.ResponseWriter, r *http.Request) {
 	if !s.unified || r.Method != http.MethodPost ||
@@ -111,7 +111,7 @@ func (s *pilotoServer) handlePilotoSubstituir(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if s.pilotoBusy() {
-		writeJSON(w, 409, map[string]string{"error": "exame gravando: atualizacao adiada"})
+		writeJSON(w, 409, map[string]string{"error": "exame registrando: atualizacao adiada"})
 		return
 	}
 	writeJSON(w, 200, map[string]any{"ok": true, "build": pilotoBuild})

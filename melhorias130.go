@@ -266,7 +266,7 @@ func atualizacaoMassaManifesto() map[string]any {
 	return map[string]any{"versao": versao, "url": url, "sha256": hash,
 		"preparada": versao != "" && url != "" && hash != "",
 		"atual":     appVersion,
-		"nota":      "Atualizacao em massa preparada: o suporte define versao, URL e SHA-256 do pacote; cada servico confere o hash antes de trocar e nunca atualiza gravando exame."}
+		"nota":      "Atualizacao em massa preparada: o suporte define versao, URL e SHA-256 do pacote; cada servico confere o hash antes de trocar e nunca atualiza registrando exame."}
 }
 
 func (s *pilotoServer) handleAtualizacaoMassa(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {

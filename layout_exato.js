@@ -432,7 +432,7 @@ function moveBtn(existing,icon,label){
  return existing;
 }
 const ICON={novo:'🗎<span style="color:#35d07f;font-size:22px;margin-left:-12px">＋</span>',
- gravar:'<span class="rec"></span>',salvar:'💾',imprimir:'🖨',config:'⚙',manual:'📖'};
+ registrar:'<span class="rec"></span>',salvar:'💾',imprimir:'🖨',config:'⚙',manual:'📖'};
 let printBtn,saveBtnWeb;
 if(DESKTOP){
  const main=document.querySelector('main');
@@ -441,13 +441,13 @@ if(DESKTOP){
  if(card)card.classList.add('ecg-hidden-old');
  const tb=shell.querySelector('#ecgToolbar');
  tb.appendChild(moveBtn($('liveStart'),ICON.novo,'Novo Exame'));
- tb.appendChild(moveBtn($('liveCapture'),ICON.gravar,'Gravar'));
+ tb.appendChild(moveBtn($('liveCapture'),ICON.registrar,'Registrar'));
  tb.appendChild(moveBtn($('liveSave'),ICON.salvar,'Salvar'));
  printBtn=tbBtn('ecgPrint',ICON.imprimir,'Imprimir',async()=>{
    if(typeof pendingRecords!=='undefined'&&pendingRecords.length){
      openSaveExam();setTimeout(()=>printSaveSheet(),350);
    }else{const rs=$('recordStatus');if(rs){rs.className='warn';
-     rs.textContent='Ainda não há registro para imprimir. Grave um registro primeiro.';}}
+     rs.textContent='Ainda não há registro para imprimir. Registre um traçado primeiro.';}}
  });
  tb.appendChild(printBtn);
  const cfgBtn=document.querySelector('button[onclick="openConfig()"]');
@@ -465,11 +465,11 @@ if(DESKTOP){
  view.insertBefore(shell,view.firstChild);
  const tb=shell.querySelector('#ecgToolbar');
  tb.appendChild(moveBtn($('btn-new-exam'),ICON.novo,'Novo Exame'));
- tb.appendChild(moveBtn($('btn-record'),ICON.gravar,'Gravar'));
+ tb.appendChild(moveBtn($('btn-record'),ICON.registrar,'Registrar'));
  saveBtnWeb=tbBtn('ecgSaveWeb',ICON.salvar,'Salvar',()=>{
    const id=window.__ecgLastExamId||(typeof currentExam!=='undefined'&&currentExam&&currentExam.id);
    if(id)window.location='/api/cliente/exames/'+id+'/exame.ecgpack';
-   else msg('client-msg','Grave o exame primeiro; depois Salvar baixa o arquivo .ecgpack.');
+   else msg('client-msg','Registre o exame primeiro; depois Salvar baixa o arquivo .ecgpack.');
  });
  tb.appendChild(saveBtnWeb);
  printBtn=tbBtn('ecgPrint',ICON.imprimir,'Imprimir',()=>{
@@ -478,7 +478,7 @@ if(DESKTOP){
      const w=window.open('','_blank');
      if(w){w.document.write('<title>ECG</title><img style="width:100%" src="'+cv.toDataURL('image/png')+'">');
        w.document.close();w.focus();setTimeout(()=>w.print(),300);}
-   }else msg('client-msg','Abra um exame gravado em Exames enviados para imprimir a folha.');
+   }else msg('client-msg','Abra um exame registrado em Exames enviados para imprimir a folha.');
  });
  tb.appendChild(printBtn);
  const cfgBtn=document.querySelector('#cadastro-card button[onclick="openConfig()"]');
@@ -508,7 +508,7 @@ const menus=shell.querySelector('#ecgMenus');
 if(DESKTOP){
  menus.append(
   menu('Arquivo',[
-    ['Abrir exame gravado (.ecgpack)',()=>$('examFile').click()],
+    ['Abrir exame registrado (.ecgpack)',()=>$('examFile').click()],
     ['Salvar exame',()=>{if(!$('liveSave').disabled)openSaveExam();}],
     ['Imprimir traçado',()=>printBtn.click()],
     ['Abrir pasta dos exames salvos',()=>openOutput()],
@@ -521,7 +521,7 @@ if(DESKTOP){
   ]),
   menu('Exame',[
     ['Novo Exame',()=>newExam()],
-    ['Gravar registro (10 s)',()=>{if(!$('liveCapture').disabled)captureRecord();}],
+    ['Registrar traçado (10 s)',()=>{if(!$('liveCapture').disabled)captureRecord();}],
     ['Salvar exame',()=>{if(!$('liveSave').disabled)openSaveExam();}],
     ['Parar leitura',()=>liveStop()],
     ['Iniciar leitura',()=>liveStart()],
@@ -540,7 +540,7 @@ if(DESKTOP){
   ]),
   menu('Ajuda',[
     ['Manual do enfermeiro',()=>openManual()],
-    ['Atalhos: Ctrl+N novo · Ctrl+G gravar · Ctrl+S salvar · Ctrl+P imprimir · Ctrl+M manual',null],
+    ['Atalhos: Ctrl+N novo · Ctrl+R registrar · Ctrl+S salvar · Ctrl+P imprimir · Ctrl+M manual',null],
     ['Sobre: ECG Desktop v'+(lastStatus.version||''),null],
   ]));
 }else{
@@ -559,7 +559,7 @@ if(DESKTOP){
   ]),
   menu('Exame',[
     ['Novo Exame',()=>novoExame()],
-    ['Gravar exame (10 s) e enviar',()=>{const b=$('btn-record');if(b&&!b.disabled)createAndRecord();}],
+    ['Registrar traçado (10 s) e enviar',()=>{const b=$('btn-record');if(b&&!b.disabled)createAndRecord();}],
   ]),
   menu('Dispositivo',[
     ['Configuração do aparelho',()=>openConfig('aparelho')],
@@ -574,7 +574,7 @@ if(DESKTOP){
   ]),
   menu('Ajuda',[
     ['Manual do enfermeiro',()=>window.open('/manual','_blank')],
-    ['Atalhos: Ctrl+N novo · Ctrl+G gravar · Ctrl+M manual',null],
+    ['Atalhos: Ctrl+N novo · Ctrl+R registrar · Ctrl+M manual',null],
   ]));
 }
 
@@ -797,7 +797,7 @@ function tick(){
  $('ecgAxisT').textContent=(m.axisT===null?'--':m.axisT)+'°';
  const readyNow=ready&&running;
  $('ecgReadyDot').className='ecg-dot '+(readyNow?'':running||connecting?'wait':'off');
- $('ecgReadyText').textContent=readyNow?'Pronto para gravar':
+ $('ecgReadyText').textContent=readyNow?'Pronto para registrar':
    running?'Preparando o aparelho':connecting?'Conectando…':'Aguardando aparelho';
  drawMini();
 }

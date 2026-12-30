@@ -83,7 +83,7 @@ func pilotoUnifiedOptionsFromArgs(args []string) pilotoUnifiedOptions {
 	return opts
 }
 
-// pasta de dados ao lado do exe; se nao der para gravar ali
+// pasta de dados ao lado do exe; se nao der para registrar ali
 // (pasta protegida), cai para Documentos\ECGDesktop\dados-piloto
 func pilotoUnifiedDataDir(explicit string) string {
 	if explicit != "" {
@@ -445,8 +445,8 @@ func (s *pilotoServer) watchPilotoPresence(ctx context.Context) {
 			if s.pilotoBusy() {
 				s.mu.Lock()
 				if s.closeWarning == "" {
-					s.closeWarning = "O navegador foi fechado com um exame gravando. O programa foi mantido aberto para nao perder o exame; confira o resultado em Meus exames antes de fechar de novo."
-					diagEvent("piloto unificado: fechamento segurado, exame gravando")
+					s.closeWarning = "O navegador foi fechado com um exame registrando. O programa foi mantido aberto para nao perder o exame; confira o resultado em Meus exames antes de fechar de novo."
+					diagEvent("piloto unificado: fechamento segurado, exame registrando")
 				}
 				s.mu.Unlock()
 				continue
@@ -501,7 +501,7 @@ func (s *pilotoServer) handlePilotoReiniciarConexao(w http.ResponseWriter, r *ht
 		return
 	}
 	if s.pilotoBusy() {
-		writeJSON(w, 409, map[string]string{"error": "ha um exame gravando ou registro nao salvo. Aguarde terminar antes de reiniciar a conexao."})
+		writeJSON(w, 409, map[string]string{"error": "ha um exame registrando ou registro nao salvo. Aguarde terminar antes de reiniciar a conexao."})
 		return
 	}
 	if s.onRestartConnection == nil {

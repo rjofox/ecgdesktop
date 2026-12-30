@@ -13,7 +13,7 @@ PARA APRESENTAR (2 passos, so cliente)
    "Abrir site ECG" do pacote. Quem abre o site e voce.
 2. Entre como unidade:  unidade unidade1   senha unidade123
    Cadastre um paciente de teste e clique em
-   "Gravar exame (10 s) e enviar". O exame aparece em
+   "Registrar tracado (10 s) e enviar". O exame aparece em
    "Exames enviados" (mais recentes em cima, com busca por
    nome, CPF ou data), aguardando laudo na plataforma da
    empresa. A fila e a conclusao do laudo sao na plataforma
@@ -32,7 +32,7 @@ o aviso de permissao do Linux). Resumo: feche o programa do
 fabricante, conecte o aparelho e o simulador na forma 1, visor
 "1 060" (ECG normal, 60 bpm), abra o site pelo icone/atalho, logue
 como cliente e espere "Aparelho pronto para o exame" antes de
-cadastrar e gravar.
+cadastrar e registrar.
 
 Conecte o aparelho no USB deste computador (Dynamis, WinCardio v5,
 WinCardio v6 ou WinCardio Rev 2) e abra o ECGPiloto. Ele detecta o
@@ -42,7 +42,7 @@ aparelho sozinho:
 - v6 e Rev 2 sao acessados direto pelo USB, sem driver extra.
 Nos Micromed, a calibracao e o assentamento levam dezenas de
 segundos: um aviso destacado no meio da tela mostra a calibracao
-e a contagem da preparacao, e o cadastro/gravacao do exame so
+e a contagem da preparacao, e o cadastro/registro do exame so
 liberam depois que aparece "Aparelho pronto para o exame".
 
 PERMISSAO DO APARELHO (uma vez so, na instalacao)
@@ -63,7 +63,7 @@ em vez de fingir que nao ha aparelho.
 SEM APARELHO: EXAME TRAVADO
 ----------------------------
 Se nenhum aparelho for conectado/identificado, o sistema NAO
-funciona para exame: cadastro e gravacao ficam travados, a tela
+funciona para exame: cadastro e registro ficam travados, a tela
 mostra o erro e o que conferir, e ele faz nova tentativa
 automatica. Nao ha tracado sintetico na demonstracao: ela e com
 aparelho real ligado no simulador de paciente. Confira: aparelho
@@ -87,7 +87,7 @@ navegador NAO fecha o programa: ele volta a aguardar em
 segundo plano. Em erro/sem aparelho, use "Reiniciar conexao"
 no site ou no icone perto do relogio: reinicia so a
 conexao/agente, sem desligar o sistema e sem perder exame ja
-enviado; gravando, ele avisa e segura.
+enviado; registrando, ele avisa e segura.
 
 SUPORTE (programa + drivers, sem logar)
 ---------------------------------------
@@ -116,7 +116,7 @@ aparelho esta conectado. E assim:
    conecta e calibra. O exame so libera depois de "Aparelho
    pronto para o exame".
 3. O programa local envia o tracado ao vivo para a pagina.
-4. Ao gravar, o exame e enviado e fica aguardando laudo na
+4. Ao registrar, o exame e enviado e fica aguardando laudo na
    plataforma da empresa (fila e conclusao do laudo sao la).
 5. Na lista de exames enviados da para ver o tracado e baixar
    o arquivo do exame (.ecgpack). Envio automatico para o
@@ -140,7 +140,7 @@ aparelho sem desligar o sistema.
 
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------
-  unidade1 / unidade123   (unidade: cadastra, grava e envia o exame)
+  unidade1 / unidade123   (unidade: cadastra, registra e envia o exame)
   unidade2 / unidade123   (segunda unidade: uma nao ve exame da outra)
   Nao ha login de medico nesta versao.
 
@@ -180,7 +180,7 @@ encontrado"? Provavelmente o servico antigo continua rodando.
 Rode "./atualizar-servico-ecg.sh" deste pacote: ele encerra
 somente o servico antigo (ECGPiloto) e sobe o novo em segundo
 plano. Nas proximas versoes, abrir o executavel novo ja
-substitui o antigo sozinho (gravando exame, ele espera
+substitui o antigo sozinho (registrando exame, ele espera
 terminar). No uso normal continua sem botao desligar/sair.
 
 

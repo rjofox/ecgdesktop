@@ -75,7 +75,7 @@ func appWndProc(hwnd, msg, wp, lp uintptr) uintptr {
 	if msg == wmClose && (dynRecording() || pendingCount() > 0) {
 		text := "Ha registro(s) capturado(s) ainda nao salvo(s). Fechar agora perde esses registros.\n\nFechar o programa mesmo assim?"
 		if dynRecording() {
-			text = "Ha uma gravacao de exame em andamento. Fechar agora pode perder esse exame.\n\nFechar o programa mesmo assim?"
+			text = "Ha uma registro de exame em andamento. Fechar agora pode perder esse exame.\n\nFechar o programa mesmo assim?"
 		}
 		if messageBox(text, windowTitle, mbYesNo|mbIconWarning) != idYes {
 			return 0 // nao fecha

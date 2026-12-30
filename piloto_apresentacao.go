@@ -95,7 +95,7 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 		case ready:
 			itens = append(itens, pilotoConferenciaItem{
 				ID: "aparelho", Titulo: "Aparelho detectado e pronto", Estado: "ok",
-				Detalhe: name + " conectado, calibracao e preparacao terminadas. Pode cadastrar o paciente de teste e gravar."})
+				Detalhe: name + " conectado, calibracao e preparacao terminadas. Pode cadastrar o paciente de teste e registrar."})
 		case state == dynStateRunning || state == dynStateConnecting:
 			itens = append(itens, pilotoConferenciaItem{
 				ID: "aparelho", Titulo: "Aparelho detectado, preparando", Estado: "aguardando",
@@ -108,7 +108,7 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 		case state == dynStateError && strings.HasPrefix(msg, "nenhum aparelho encontrado"):
 			itens = append(itens, pilotoConferenciaItem{
 				ID: "aparelho", Titulo: "Nenhum aparelho encontrado: exame travado", Estado: "erro",
-				Detalhe: "Nenhum aparelho foi conectado/identificado neste computador. Cadastro e gravacao ficam travados, sem tracado sintetico, e o sistema faz nova tentativa automatica.",
+				Detalhe: "Nenhum aparelho foi conectado/identificado neste computador. Cadastro e registro ficam travados, sem tracado sintetico, e o sistema faz nova tentativa automatica.",
 				Acao:    "Confira: aparelho conectado no USB e ligado, cabos no simulador de paciente, programa do fabricante fechado e drivers instalados (botao Suporte)."})
 		case state == dynStateError:
 			onde := presenca.descricao()
@@ -151,7 +151,7 @@ func pilotoConferencia(agent *pilotoAgent, presenca pilotoPresenca) []pilotoConf
 	default:
 		itens = append(itens, pilotoConferenciaItem{
 			ID: "aparelho", Titulo: "Nenhum aparelho visto: exame travado", Estado: "erro",
-			Detalhe: "Nao foi visto Dynamis, WinCardio v5, WinCardio v6 nem WinCardio Rev 2 neste computador. Sem aparelho, cadastro e gravacao ficam travados, sem tracado sintetico: a demonstracao e com aparelho real.",
+			Detalhe: "Nao foi visto Dynamis, WinCardio v5, WinCardio v6 nem WinCardio Rev 2 neste computador. Sem aparelho, cadastro e registro ficam travados, sem tracado sintetico: a demonstracao e com aparelho real.",
 			Acao:    "Conecte o aparelho no USB, feche o programa do fabricante (WinCardio ou Dynamis), confira os drivers no Suporte e aperte \"Conferir aparelho agora\" de novo. Ao logar, o sistema tenta detectar de novo automaticamente."})
 	}
 	return append(itens, pilotoConferenciaSimuladorItem())

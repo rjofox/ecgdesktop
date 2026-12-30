@@ -309,8 +309,8 @@ func TestPilotoReiniciarConexao(t *testing.T) {
 		Status: pilotoStatusRec, CreatedAt: time.Now().Format(time.RFC3339)}
 	server.mu.Unlock()
 	if code, out := pilotoDo(t, anon, "POST", ts.URL+"/api/suporte/reiniciar-conexao", map[string]any{}); code != 409 ||
-		!strings.Contains(out["error"].(string), "gravando") {
-		t.Errorf("reiniciar gravando: %d %v, quer 409 gravando", code, out)
+		!strings.Contains(out["error"].(string), "registrando") {
+		t.Errorf("reiniciar registrando: %d %v, quer 409 registrando", code, out)
 	}
 	select {
 	case <-reiniciou:

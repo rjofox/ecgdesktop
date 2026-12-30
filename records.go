@@ -1,7 +1,7 @@
 package main
 
 // Captura com varios registros estilo WinCardio: o enfermeiro
-// clica em "Gravar registro" quantas vezes quiser (Registro 1, 2,
+// clica em "Registrar tracado" quantas vezes quiser (Registro 1, 2,
 // 3...), confere na folha da janela de Salvar exame e escolhe UM
 // registro no seletor: so esse entra no .ecgpack (v0.5.6). Os
 // outros sao descartados apos salvar com sucesso; se salvar
@@ -119,7 +119,7 @@ func captureSnapshot(seconds int) (*pendingRecord, error) {
 	if dynCap.state == dynStateRunning && !dynCap.readyLocked() {
 		left := int(time.Until(dynCap.readyAt).Seconds()) + 1
 		dynCap.mu.Unlock()
-		return nil, fmt.Errorf("o %s ainda esta preparando (assentando o tracado, faltam %d s). Espere ficar pronto e clique em Gravar registro de novo.", deviceDisplayName(device), left)
+		return nil, fmt.Errorf("o %s ainda esta preparando (assentando o tracado, faltam %d s). Espere ficar pronto e clique em Registrar tracado de novo.", deviceDisplayName(device), left)
 	}
 	n := dynCap.count
 	want := seconds * rate
@@ -139,7 +139,7 @@ func captureSnapshot(seconds int) (*pendingRecord, error) {
 	if n < rate {
 		buffered := float64(n) / float64(rate)
 		dynCap.mu.Unlock()
-		return nil, fmt.Errorf("ainda nao ha tracado suficiente para gravar o registro (buffer com %.1f s). Espere a leitura rodar alguns segundos e clique de novo.", buffered)
+		return nil, fmt.Errorf("ainda nao ha tracado suficiente para registrar o tracado (buffer com %.1f s). Espere a leitura rodar alguns segundos e clique de novo.", buffered)
 	}
 	samples, rawPkts := dynCap.lastLocked(n)
 	port := dynCap.port
@@ -152,7 +152,7 @@ func captureSnapshot(seconds int) (*pendingRecord, error) {
 	dynCap.mu.Unlock()
 	n = len(samples)
 	if n < rate {
-		return nil, fmt.Errorf("ainda nao ha tracado suficiente para gravar o registro. Espere a leitura rodar alguns segundos e clique de novo.")
+		return nil, fmt.Errorf("ainda nao ha tracado suficiente para registrar o tracado. Espere a leitura rodar alguns segundos e clique de novo.")
 	}
 	secs := float64(n) / float64(rate)
 
@@ -234,12 +234,12 @@ func handleCaptureRecord(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	if pendingCount() >= dynMaxPendingRecords {
-		writeJSON(w, 400, map[string]string{"error": fmt.Sprintf("ja ha %d registros capturados. Salve o exame ou exclua registros ruins antes de gravar outro.", dynMaxPendingRecords)})
+		writeJSON(w, 400, map[string]string{"error": fmt.Sprintf("ja ha %d registros capturados. Salve o exame ou exclua registros ruins antes de registrar outro.", dynMaxPendingRecords)})
 		return
 	}
 	snap, err := captureSnapshot(req.Seconds)
 	if err != nil {
-		diagEvent("gravar registro FALHOU: %s", err.Error())
+		diagEvent("registrar tracado FALHOU: %s", err.Error())
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
@@ -254,7 +254,7 @@ func handleCaptureRecord(w http.ResponseWriter, r *http.Request) {
 	pendingCountAtomic.Store(int64(count))
 	diagEvent("registro %d capturado (%.1f s, %d amostras por derivacao); %d registro(s) aguardando salvar", snap.number, snap.seconds, snap.samples, count)
 	writeJSON(w, 200, map[string]any{
-		"ok":      fmt.Sprintf("Registro %d capturado (%.1f s). Grave outro registro ou clique em Salvar exame.", snap.number, snap.seconds),
+		"ok":      fmt.Sprintf("Registro %d capturado (%.1f s). Registre outro tracado ou clique em Salvar exame.", snap.number, snap.seconds),
 		"record":  snap.summary(),
 		"records": pendingSummaries(),
 	})
@@ -736,7 +736,7 @@ func handleSaveExam(w http.ResponseWriter, r *http.Request) {
 	pending.mu.Unlock()
 
 	if total == 0 {
-		fail(400, "ainda nao ha nenhum registro capturado. Clique em Gravar registro com o tracado bom e depois em Salvar exame.")
+		fail(400, "ainda nao ha nenhum registro capturado. Clique em Registrar tracado com o tracado bom e depois em Salvar exame.")
 		return
 	}
 	if chosen == nil {

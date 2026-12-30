@@ -13,7 +13,7 @@ pastas quebraria imports e scripts sem ganho imediato.
 | Detecção | `autodetect.go`, `ports_*.go`, `scan.go` | Acha o aparelho conectado pela assinatura exata, sem chutar |
 | Aparelhos | `dynamis.go`, `wincardio.go`, `v6.go`, `rev2.go`, `serial_*.go`, `usb_linux.go` | Protocolo de cada aparelho (capítulo 3) |
 | Captura ao vivo | `session.go`, `live_filter.go` | Buffer, filtros 60 Hz/muscular da tela, FC, derivação solta |
-| Registros e exame | `records.go`, `ecgpack_view.go`, `openfile.go`, `assoc_*.go` | Gravar 10 s, salvar `.ecgpack`, abrir exame, associação de arquivo |
+| Registros e exame | `records.go`, `ecgpack_view.go`, `openfile.go`, `assoc_*.go` | Registrar 10 s, salvar `.ecgpack`, abrir exame, associação de arquivo |
 | Impressão | `print_pdf.go`, `pdf_embed.go` | PDF A4 paisagem de uma folha, grade rosa 3×4 |
 | API do site | `api_envio.go`, `api_secret_*.go` | Envio automático ao salvar, chave protegida |
 | Piloto/serviço | `piloto*.go`, `piloto.html` | Serviço local sempre ligado, ponte site↔aparelho, bandeja, autostart, suporte |

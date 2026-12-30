@@ -36,7 +36,7 @@ Mesmo sinal, um aparelho por vez, simulador em **1 060**
 
 | Aparelho | Nosso programa | Programa original | Conferir |
 |---|---|---|---|
-| Dynamis | gravar 10 s, salvar `.ecgpack` | exame do mesmo sinal | FC, amplitude, derivações, eletrodo solto |
+| Dynamis | registrar 10 s, salvar `.ecgpack` | exame do mesmo sinal | FC, amplitude, derivações, eletrodo solto |
 | WinCardio v5 | idem | idem | idem + assentamento |
 | Micromed v6 | idem | idem | idem |
 | Rev 2 | idem | idem | idem |

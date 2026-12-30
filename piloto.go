@@ -3,7 +3,7 @@ package main
 // Piloto da plataforma web de ECG (projeto piloto para apresentacao).
 //
 // A administracao quer: cliente loga no website, roda o exame direto
-// dele, grava e envia; a fila e a conclusao do laudo ficam na
+// dele, registra e envia; a fila e a conclusao do laudo ficam na
 // plataforma que a empresa ja tem (esta versao e so do cliente, sem
 // login/fila/laudo de medico). O navegador nao fala com
 // os aparelhos, entao o desenho e:
@@ -556,7 +556,7 @@ func (s *pilotoServer) agentOnlineLocked() *pilotoAgent {
 
 // aparelho pronto para exame: so depois de detectar, calibrar e
 // assentar. Sem aparelho conectado/identificado, cadastro e
-// gravacao ficam travados: demonstracao real nao usa tracado
+// registro ficam travados: demonstracao real nao usa tracado
 // sintetico. Simulador interno so com a flag explicita de
 // desenvolvimento --simulador, fora da experiencia normal. A
 // trava vale no servidor, nao so nos botoes da pagina.
@@ -734,7 +734,7 @@ func (s *pilotoServer) handleClientExams(w http.ResponseWriter, r *http.Request,
 	writeJSON(w, 200, map[string]any{"exam": pilotoExamSummary(exam)})
 }
 
-// /api/cliente/exames/{id}/gravar | /ver | /exame.ecgpack | /reenviar
+// /api/cliente/exames/{id}/registrar (alias antigo /gravar) | /ver | /exame.ecgpack | /reenviar
 func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/cliente/exames/"), "/"), "/")
 	if len(parts) != 2 {
@@ -751,7 +751,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		return
 	}
 	switch action {
-	case "gravar":
+	case "registrar", "gravar":
 		if r.Method != http.MethodPost {
 			writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
 			return
@@ -770,7 +770,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		}
 		if exam.Status == pilotoStatusRec {
 			s.mu.Unlock()
-			writeJSON(w, 409, map[string]string{"error": "este exame ja esta gravando. Aguarde terminar."})
+			writeJSON(w, 409, map[string]string{"error": "este exame ja esta registrando. Aguarde terminar."})
 			return
 		}
 		exam.Status = pilotoStatusRec
@@ -782,8 +782,8 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 			Type: "gravar", ExamID: exam.ID, Seconds: 10, Patient: exam.Patient})
 		s.saveExamsLocked()
 		s.mu.Unlock()
-		pilotoLog("exame %s: gravacao pedida ao agente %s", exam.ID, agent.Name)
-		writeJSON(w, 200, map[string]any{"ok": "Gravando 10 segundos no aparelho e enviando o exame…",
+		pilotoLog("exame %s: registro pedido ao agente %s", exam.ID, agent.Name)
+		writeJSON(w, 200, map[string]any{"ok": "Registrando 10 segundos no aparelho e enviando o exame…",
 			"exam": pilotoExamSummary(exam)})
 	case "ver":
 		s.writeExamView(w, exam)
@@ -792,7 +792,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		file := exam.Ecgpack
 		s.mu.Unlock()
 		if file == "" {
-			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
+			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi registrado."})
 			return
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
@@ -809,7 +809,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		file := exam.Wxml
 		s.mu.Unlock()
 		if file == "" {
-			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .WXML gravado."})
+			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .WXML registrado."})
 			return
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
@@ -826,7 +826,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 		file := exam.Fwc
 		s.mu.Unlock()
 		if file == "" {
-			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .FWC gravado."})
+			writeJSON(w, 409, map[string]string{"error": "este exame antigo nao tem arquivo .FWC registrado."})
 			return
 		}
 		data, err := os.ReadFile(filepath.Join(s.dir, "exames", filepath.Base(file)))
@@ -844,7 +844,7 @@ func (s *pilotoServer) handleClientExamAction(w http.ResponseWriter, r *http.Req
 			return
 		}
 		if exam.Ecgpack == "" && exam.Wxml == "" && exam.Fwc == "" {
-			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi gravado."})
+			writeJSON(w, 409, map[string]string{"error": "o exame ainda nao foi registrado."})
 			return
 		}
 		if s.envioURL == "" {
@@ -1176,7 +1176,7 @@ func (s *pilotoServer) handleAgentUpload(w http.ResponseWriter, r *http.Request,
 	exam := s.exams[examID]
 	if exam == nil || exam.AgentID != agent.ID || exam.Status != pilotoStatusRec {
 		s.mu.Unlock()
-		writeJSON(w, 409, map[string]string{"error": "este exame nao esta aguardando gravacao deste agente."})
+		writeJSON(w, 409, map[string]string{"error": "este exame nao esta aguardando registro deste agente."})
 		return
 	}
 	totalBytes := 0
@@ -1247,7 +1247,7 @@ func (s *pilotoServer) handleAgentError(w http.ResponseWriter, r *http.Request, 
 		exam.Status = pilotoStatusDraft
 		exam.LastError = cleanPatientField(req.Error, 300)
 		s.saveExamsLocked()
-		pilotoLog("exame %s: agente relatou erro na gravacao", exam.ID)
+		pilotoLog("exame %s: agente relatou erro no registro", exam.ID)
 	}
 	s.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"ok": true})

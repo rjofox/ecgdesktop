@@ -134,7 +134,7 @@ func handleBackupStatus(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ---------- qualidade do sinal antes de gravar ----------
+// ---------- qualidade do sinal antes de registrar ----------
 
 type leadQuality struct {
 	Lead       string  `json:"lead"`
@@ -221,13 +221,13 @@ func signalQuality() map[string]any {
 		leads = append(leads, q)
 	}
 	msg := map[string]string{
-		"bom":       "Qualidade boa: pode gravar.",
-		"atencao":   "Qualidade com atencao: confira contato, pele e ruido antes de gravar.",
-		"solto":     "Eletrodo solto ou saturado: confira o eletrodo indicado antes de gravar.",
+		"bom":       "Qualidade boa: pode registrar.",
+		"atencao":   "Qualidade com atencao: confira contato, pele e ruido antes de registrar.",
+		"solto":     "Eletrodo solto ou saturado: confira o eletrodo indicado antes de registrar.",
 		"sem_sinal": "Sem sinal suficiente para avaliar a qualidade.",
 	}[overall]
 	if m := looseMessage(looseNames); m != "" && overall == "solto" {
-		msg = m + ". Nao grave assim."
+		msg = m + ". Nao registre assim."
 	}
 	// v0.16.0 painel da imagem: escore, eletrodos, ruido de rede,
 	// artefatos e contato, tudo medido do buffer (sem inventar)

@@ -287,7 +287,7 @@ func pilotoCaptureReady(simulated bool) (bool, string) {
 
 func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand) {
 	fail := func(msg string) {
-		a.logf("Agente: gravacao falhou: %s", msg)
+		a.logf("Agente: registro falhou: %s", msg)
 		_ = a.postJSON("/api/agente/erro", map[string]any{"exam_id": cmd.ExamID, "error": msg}, nil)
 	}
 	seconds := cmd.Seconds
@@ -316,7 +316,7 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 			if err != nil {
 				fail(err.Error())
 			} else {
-				fail("o tracado ainda nao encheu os 10 segundos. Confira o aparelho e tente gravar de novo.")
+				fail("o tracado ainda nao encheu os 10 segundos. Confira o aparelho e tente registrar de novo.")
 			}
 			return
 		}
@@ -391,7 +391,7 @@ func (a *pilotoAgentClient) executeRecord(ctx context.Context, cmd pilotoCommand
 		fail("servidor recusou o exame: " + e.Error)
 		return
 	}
-	a.logf("Agente: exame gravado e enviado (%d KB, formato %s).", totalBytes/1024, normalizeExamFormat(cfg.ExamFormat))
+	a.logf("Agente: exame registrado e enviado (%d KB, formato %s).", totalBytes/1024, normalizeExamFormat(cfg.ExamFormat))
 }
 
 // ---------- simulador interno de teste ----------

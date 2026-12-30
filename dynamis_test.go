@@ -849,8 +849,8 @@ func TestGravarExamePontaAPonta(t *testing.T) {
 		dynCap.diagMu.Lock()
 		logText := strings.Join(dynCap.diagLines, "\n")
 		dynCap.diagMu.Unlock()
-		if !strings.Contains(logText, "gravacao de exame concluida") {
-			t.Fatalf("%s: log sem registro da gravacao", tc.capture)
+		if !strings.Contains(logText, "registro de exame concluido") {
+			t.Fatalf("%s: log sem registro do exame", tc.capture)
 		}
 		if strings.Contains(logText, "Paciente Teste") || strings.Contains(logText, "medicacao de teste") {
 			t.Fatalf("%s: log de diagnostico vazou dado de paciente", tc.capture)

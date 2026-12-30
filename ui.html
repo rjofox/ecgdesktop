@@ -232,9 +232,9 @@
     <div class="livebar">
       <button id="liveStart" onclick="newExam()">Novo Exame</button>
       <button id="liveStop" class="secondary" onclick="liveStop()" disabled>Parar</button>
-      <button id="liveCapture" onclick="captureRecord()" disabled>Gravar</button>
+      <button id="liveCapture" onclick="captureRecord()" disabled>Registrar</button>
       <button id="liveSave" onclick="openSaveExam()" disabled>Salvar</button>
-      <button id="openExam" class="secondary" onclick="document.getElementById('examFile').click()">Abrir exame gravado</button>
+      <button id="openExam" class="secondary" onclick="document.getElementById('examFile').click()">Abrir exame registrado</button>
       <input type="file" id="examFile" accept=".ecgpack" class="hidden" onchange="openRecordedExam(this)">
       <button class="secondary" onclick="openConfig()">Configuração</button>
       <button class="secondary" id="btnManual" onclick="openManual()">Manual</button>
@@ -247,17 +247,17 @@
     <p id="recordStatus"></p>
     <p id="recordsCounter">Registros capturados: 0</p>
     <canvas id="liveCanvas" width="1040" height="760" title="Clique numa derivação para ver maior"></canvas>
-    <div id="signalQuality" role="status" aria-label="Qualidade do sinal antes de gravar" style="font-size:14px;margin-top:6px">Qualidade do sinal: conferindo…</div>
+    <div id="signalQuality" role="status" aria-label="Qualidade do sinal antes de registrar" style="font-size:14px;margin-top:6px">Qualidade do sinal: conferindo…</div>
     <p id="liveStatus" class="muted">Iniciando a captura automaticamente…</p>
-    <p class="muted" style="font-size:12px;margin:2px 0 0">Atalhos: Ctrl+N novo exame · Ctrl+G gravar registro · Ctrl+S salvar exame · Ctrl+P imprimir · Ctrl+M manual</p>
+    <p class="muted" style="font-size:12px;margin:2px 0 0">Atalhos: Ctrl+N novo exame · Ctrl+R registrar traçado · Ctrl+S salvar exame · Ctrl+P imprimir · Ctrl+M manual</p>
   </section>
 
   <section class="card hidden" id="examView">
     <div class="row" style="align-items:center;justify-content:space-between">
-      <h2 style="margin:0">Exame gravado</h2>
+      <h2 style="margin:0">Exame registrado</h2>
       <button class="secondary" onclick="closeRecordedExam()">Fechar visualização</button>
     </div>
-    <p class="muted">A captura ao vivo continua rodando enquanto você vê o exame gravado. O arquivo é aberto só neste computador.</p>
+    <p class="muted">A captura ao vivo continua rodando enquanto você vê o exame registrado. O arquivo é aberto só neste computador.</p>
     <!-- cadastro visivel no topo, acima dos tracados, como no site de leitura -->
     <div class="exam-patient">
       <div class="field"><small>Nome do paciente</small><strong id="examPatientName">—</strong></div>
@@ -933,7 +933,7 @@ function drawPreview(preview){
     ctx.stroke();
   });
 }
-// ---------- abrir exame gravado (.ecgpack) ----------
+// ---------- abrir exame registrado (.ecgpack) ----------
 // Nao para nem atrapalha a captura ao vivo: a visualizacao e uma
 // secao separada e o poll da tela ao vivo continua rodando.
 let recordedExam=null;
@@ -957,13 +957,13 @@ async function openRecordedExam(input){
   const status=$('examViewStatus');
   if(!input.files.length)return;
   const fd=new FormData();fd.append('file',input.files[0]);
-  status.className='muted';status.textContent='Abrindo o exame gravado…';
+  status.className='muted';status.textContent='Abrindo o exame registrado…';
   try{
     const j=await api('/api/ecgpack/open',{method:'POST',body:fd});
     recordedExam=j.exam;
     closeSaveExam();
     showRecordedExam();
-    status.className='ok';status.textContent='✔ Exame gravado aberto abaixo. A captura ao vivo continua rodando.';
+    status.className='ok';status.textContent='✔ Exame registrado aberto abaixo. A captura ao vivo continua rodando.';
     $('examView').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){
     recordedExam=null;
@@ -1044,7 +1044,7 @@ function drawRecordedExam(){
   const rec=ex.records[Number($('examRecordSelect').value||0)]||ex.records[0];
   if(!rec)return;
   $('examViewInfo').textContent=
-    (rec.captured_at_br?'Registro capturado em '+rec.captured_at_br+' · ':(ex.created_at_br?'Gravado em '+ex.created_at_br+' · ':''))+
+    (rec.captured_at_br?'Registro capturado em '+rec.captured_at_br+' · ':(ex.created_at_br?'Registrado em '+ex.created_at_br+' · ':''))+
     'registro '+rec.index+' · '+rec.duration_seconds.toFixed(1)+' s · '+
     rec.samples_per_lead+' amostras por derivação a '+rec.sampling_rate_hz+' Hz'+
     (rec.heart_rate?' · FC '+rec.heart_rate:'')+
@@ -1152,7 +1152,7 @@ async function liveReplay(){
   }catch(e){$('liveStatus').textContent=e.message;$('liveStatus').className='warn';liveSetState('parado');}
 }
 // ---------- varios registros estilo WinCardio ----------
-// Gravar registro captura os ultimos 10 s para a lista (Registro 1,
+// Registrar traçado captura os ultimos 10 s para a lista (Registro 1,
 // 2, 3...), sem salvar ainda. Salvar exame grava UM .ecgpack so com
 // o registro escolhido no seletor; os outros sao descartados.
 let pendingRecords=[], capturingNow=false, savingNow=false;
@@ -1295,7 +1295,7 @@ async function captureRecord(){
   if(capturingNow)return;
   capturingNow=true;
   const btn=$('liveCapture');btn.disabled=true;
-  const rs=$('recordStatus');rs.className='muted';rs.textContent='Gravando registro…';
+  const rs=$('recordStatus');rs.className='muted';rs.textContent='Registrando traçado…';
   try{
     const j=await api('/api/dynamis/records/capture',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({seconds:10})});
@@ -1305,7 +1305,7 @@ async function captureRecord(){
     rs.textContent='✔ '+j.ok+'\nQuando terminar, clique em Salvar exame para conferir os registros e salvar.';
   }catch(e){
     rs.className='warn';
-    rs.textContent='✖ Não consegui gravar o registro: '+e.message;
+    rs.textContent='✖ Não consegui registrar o traçado: '+e.message;
   }finally{
     capturingNow=false;
     btn.disabled=false;
@@ -1329,7 +1329,7 @@ function deleteSelectedRecord(){
   if(rec)deleteRecord(rec.id);
 }
 async function viewPendingRecord(id){
-  // reaproveita a visualizacao do exame gravado, com o cadastro do
+  // reaproveita a visualizacao do exame registrado, com o cadastro do
   // Novo Exame no topo (nome/CPF/nascimento/sexo/nota)
   const status=$('examViewStatus');
   try{
@@ -1378,7 +1378,7 @@ async function printSaveSheet(){
   if(printingNow)return;
   const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
   const rs=$('saveStatus');
-  if(!rec){rs.className='warn';rs.textContent='✖ Ainda não há registro para imprimir. Grave um registro primeiro.';return;}
+  if(!rec){rs.className='warn';rs.textContent='✖ Ainda não há registro para imprimir. Registre um traçado primeiro.';return;}
   printingNow=true;
   // abre a aba ja no clique (senao o navegador bloqueia a abertura
   // depois da espera); se der erro, ela e fechada e o aviso fica
@@ -1431,7 +1431,7 @@ async function saveExam(){
   const rs=$('saveStatus');
   if(!pendingRecords.length){
     rs.className='warn';
-    rs.textContent='✖ Ainda não há nenhum registro capturado. Clique em Gravar registro com o traçado bom e depois em Salvar exame.';
+    rs.textContent='✖ Ainda não há nenhum registro capturado. Clique em Registrar traçado com o traçado bom e depois em Salvar exame.';
     return;
   }
   // so o registro escolhido no seletor e salvo; esse e o que fica
@@ -1530,7 +1530,7 @@ function deviceNoticeFor(st){
       noticeSettleTotal=Math.max(noticeSettleTotal,left);
       return {kind:'busy',title:'Preparando o aparelho para o exame',seconds:left,
         progress:noticeSettleTotal>0?(noticeSettleTotal-left)/noticeSettleTotal:undefined,
-        detail:name+port+' · o traçado está enquadrando. Gravar registro libera quando a contagem zerar.'};
+        detail:name+port+' · o traçado está enquadrando. Registrar traçado libera quando a contagem zerar.'};
     }
     return {kind:'busy',title:'Preparando o aparelho para o exame',detail:msg};
   }
@@ -1581,7 +1581,7 @@ function updateDeviceNotice(st){
     box.className='ready';
     $('deviceNoticeTitle').textContent='Aparelho pronto para o exame';
     $('deviceNoticeDetail').textContent=(st.device_name||'')+(st.port?' · '+st.port:'')+
-      ' · pode gravar o registro.';
+      ' · pode registrar o traçado.';
     $('deviceNoticeCount').classList.add('hidden');
     $('deviceNoticeBarWrap').classList.remove('hidden');
     $('deviceNoticeBar').style.width='100%';
@@ -1782,7 +1782,7 @@ async function livePollLoop(){
             ?' · Reconectando automaticamente em '+st.auto_reconnect_in_seconds+' s'+
               (st.auto_reconnect_attempt?' (tentativa '+(st.auto_reconnect_attempt+1)+')':'')+
               (st.next_discharge_pause_seconds?' · pausa de descarga de '+st.next_discharge_pause_seconds+' s':'')+
-              (st.auto_reconnect_deferred?' — aguardando a gravação terminar':'')
+              (st.auto_reconnect_deferred?' — aguardando o registro terminar':'')
             :'')+
           (st.detect_note?' · '+st.detect_note:'');
       }else if(st.state==='erro'){
@@ -1912,7 +1912,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual&&$('updateStatus'))$('updateStatus').textContent='Não consegui conferir agora.'; }
 }
 async function analyzeDynamisCalibration(){
-  const st=$('calibStatus');st.textContent='Analisando o último registro gravado…';
+  const st=$('calibStatus');st.textContent='Analisando o último registro registrado…';
   try{
     const j=await api('/api/calibracao/dynamis/analisar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({amplitude_mv:1})});
     st.textContent='Amplitude medida: '+j.peak_to_peak_counts.toFixed(1)+' contagens = '+j.counts_per_mv.toFixed(2)+' contagens/mV (ainda não aplicado).\nRelatório: '+j.report_path+'\nAgora, sem mexer no simulador/cabos, faça o mesmo exame no programa do fabricante e envie os dois.';
@@ -1956,7 +1956,7 @@ document.addEventListener('keydown',ev=>{
   const typing=tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT';
   const k=ev.key.toLowerCase();
   if(k==='n'){ev.preventDefault();newExam();}
-  else if(k==='g'){ev.preventDefault();if(!$('liveCapture').disabled)captureRecord();}
+  else if(k==='r'||k==='g'){ev.preventDefault();if(!$('liveCapture').disabled)captureRecord();}
   else if(k==='s'){ev.preventDefault();if(!$('saveOverlay').classList.contains('hidden'))saveExam();else if(!$('liveSave').disabled)openSaveExam();}
   else if(k==='p'){ev.preventDefault();if(!$('saveOverlay').classList.contains('hidden'))printSaveSheet();}
   else if(k==='m'&&!typing){ev.preventDefault();openManual();}

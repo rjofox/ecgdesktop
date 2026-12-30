@@ -83,5 +83,5 @@ define nome e senha de cada unidade.
   `Treinamento-Unidades-ECG.mp4` + roteiro
   `ROTEIRO-TREINAMENTO-UNIDADES.txt`, incluídos nos pacotes.
 - Capítulos: antes de começar, eletrodos, qualidade do
-  sinal, novo exame, gravar, salvar/enviar e problemas
+  sinal, novo exame, registrar, salvar/enviar e problemas
   comuns. Não interpreta ECG; laudo é do médico.

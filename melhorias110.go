@@ -239,7 +239,7 @@ func handleDynamisCalibrationAnalyze(w http.ResponseWriter, r *http.Request) {
 	}
 	pending.mu.Unlock()
 	if last == nil {
-		writeJSON(w, 400, map[string]string{"error": "grave um registro primeiro (simulador forma 2, visor 2 075, amplitude 100 = 1 mV) e clique de novo, sem salvar ainda."})
+		writeJSON(w, 400, map[string]string{"error": "registre um tracado primeiro (simulador forma 2, visor 2 075, amplitude 100 = 1 mV) e clique de novo, sem salvar ainda."})
 		return
 	}
 	if last.device != deviceDynamis {
@@ -249,7 +249,7 @@ func handleDynamisCalibrationAnalyze(w http.ResponseWriter, r *http.Request) {
 	// DII = indice 1 na ordem dynLeadNames
 	pp := robustPeakToPeak(last.values[1])
 	if pp <= 0 {
-		writeJSON(w, 400, map[string]string{"error": "nao medi amplitude no registro; confira o simulador/cabos e grave de novo."})
+		writeJSON(w, 400, map[string]string{"error": "nao medi amplitude no registro; confira o simulador/cabos e registre de novo."})
 		return
 	}
 	countsPerMV := pp / req.AmplitudeMV

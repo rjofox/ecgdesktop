@@ -36,7 +36,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.16.0"
+const appVersion = "0.16.1"
 
 const (
 	// sem heartbeat da tela por este tempo, encerra o programa.
@@ -111,7 +111,7 @@ func (p *uiPresence) closed(now time.Time) {
 }
 
 // motivo para encerrar o programa agora, ou "" para continuar.
-// Nunca durante gravacao de exame nem com registro capturado ainda
+// Nunca durante registro de exame nem com registro capturado ainda
 // nao salvo (busy): perder o exame do paciente por timeout de tela
 // e pior que ficar aberto; reabrir o exe reaproveita esta instancia
 // com os registros intactos.
@@ -183,7 +183,7 @@ func shutdownProgram(reason string) {
 
 // POST /api/shutdown {"force":bool}: caminho garantido de fechamento
 // para quem usa na unidade (sem console para fechar na mao). Com
-// gravacao de exame em andamento e sem force, responde 409 para a
+// registro de exame em andamento e sem force, responde 409 para a
 // tela confirmar com a pessoa antes de fechar mesmo assim.
 func handleShutdown(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -196,7 +196,7 @@ func handleShutdown(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	if dynRecording() && !req.Force {
 		writeJSON(w, 409, map[string]any{
-			"error":     "Ha uma gravacao de exame em andamento. Fechar agora pode perder esse exame.",
+			"error":     "Ha uma registro de exame em andamento. Fechar agora pode perder esse exame.",
 			"recording": true,
 		})
 		return

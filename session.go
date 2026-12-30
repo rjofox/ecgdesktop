@@ -184,7 +184,7 @@ func settleWatcher(gen int64, deviceName, port string, countsPerMV int) {
 			dynCap.readyTotal = dynCap.total
 			dynCap.message = fmt.Sprintf("%s pronto na %s (calibrado, %d contagens/mV).", deviceName, port, countsPerMV)
 			dynCap.mu.Unlock()
-			diagEvent("%s: assentamento terminado na %s, pronto para gravar", deviceName, port)
+			diagEvent("%s: assentamento terminado na %s, pronto para registrar", deviceName, port)
 			return
 		}
 		dynCap.message = fmt.Sprintf("Preparando o %s… o tracado enquadra em %d s.", deviceName, int(left.Seconds())+1)
@@ -273,7 +273,7 @@ func handleDeviceSwitch(w http.ResponseWriter, r *http.Request) {
 }
 
 // POST /api/device/latency: pede a confirmacao de administrador do
-// Windows para gravar a latencia de 8 ms na porta atual do v5. So
+// Windows para registrar a latencia de 8 ms na porta atual do v5. So
 // roda com clique do usuario; nada e gravado sem a confirmacao.
 func handleApplyLatency(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {

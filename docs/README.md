@@ -25,3 +25,4 @@ O histórico detalhado de cada versão continua no
 9. [Assinatura completa e treinamento](09-assinatura-e-treinamento.md)
 10. [Layout da imagem e remoção do vídeo](10-layout-sem-video.md)
 11. [Layout exatamente como a imagem](11-layout-exato-imagem.md)
+12. [Registrar o traçado](12-registrar-tracado.md)

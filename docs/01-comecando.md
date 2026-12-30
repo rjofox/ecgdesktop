@@ -10,7 +10,7 @@ aparelhos, sem o programa do fabricante:
 - Micromed v6 (Rev 1)
 - Micromed Rev 2 (aparelho "versão 11")
 
-Ele mostra as 12 derivações ao vivo, grava registros de 10 s,
+Ele mostra as 12 derivações ao vivo, registra traçados de 10 s,
 salva o exame no formato próprio `.ecgpack`, imprime em PDF de
 uma folha e pode enviar o exame para uma API configurada.
 
