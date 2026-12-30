@@ -7,12 +7,12 @@ import (
 	"time"
 )
 
-// v0.19.12: contagem regressiva da calibracao/assentamento do
+// v0.19.14: contagem regressiva da calibracao/assentamento do
 // WinCardio bate com a espera real. Antes o status mostrava o
 // caminho rapido (minimo+estabilidade, ~7 s) e travava em 0
 // enquanto o aviso so sumia no teto de 35 s sem estabilizar.
 func TestContagemCalibracao1912(t *testing.T) {
-	if appVersion != "0.19.12" {
+	if appVersion != "0.19.14" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	ui, _ := os.ReadFile("ui.html")

@@ -10,7 +10,7 @@ import (
 // (Configuracao, Novo Exame, Salvar, confirmacao, ampliada), aba
 // ativa clara e rotulos DI/DII/V1 fundo branco com nome preto.
 func TestTema196(t *testing.T) {
-	if appVersion != "0.19.12" {
+	if appVersion != "0.19.14" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	c := Config{}
@@ -58,7 +58,7 @@ func TestTema196(t *testing.T) {
 	}
 	web, _ := os.ReadFile("piloto.html")
 	for _, want := range []string{`id="cfg_theme_mode"`, "theme_mode:P.theme",
-		`ecgThemeLight())?"#ffffff":"#073763"`, `ctx.fillStyle="#000"`,
+		`ecgThemeLight())?"#ffffff":"#073763"`, `ctx.fillStyle="#111"`,
 		`getElementById("configPanel").scrollTop=0`} {
 		if !strings.Contains(string(web), want) {
 			t.Errorf("web sem %q", want)

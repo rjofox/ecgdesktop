@@ -474,7 +474,7 @@ sudo udevadm control --reload-rules</code>
         <button id="detailSendAPI" class="hidden" onclick="enviarExameDetalhe()">Enviar exame</button>
         <span class="mut" id="detailSendAPIStatus"></span>
       </div>
-      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px;cursor:zoom-in" title="Clique numa derivação para ver maior"></canvas>
+      <canvas id="sheet" width="3000" height="2080" style="margin-top:14px;cursor:zoom-in" title="Clique numa derivação para ver maior"></canvas>
     </div>
   </section>
 
@@ -1505,43 +1505,50 @@ function drawSheet(rec){
     ". Desmarque os dois para ver o bruto; o arquivo não é alterado.";
   const cv=document.getElementById("sheet"),ctx=cv.getContext("2d");
   const W=cv.width,H=cv.height;
-  ctx.fillStyle="#fff7f7";ctx.fillRect(0,0,W,H);
-  const cellW=W/3,cellH=H/4;
-  const pxPerMm=Math.min(cellH/30,cellW/(25*2.5)); // 2,5 s por celula a 25 mm/s
+  // Mesma folha da impressao (v0.19.13, estilo WinCardio): 258 mm
+  // de largura no papel, 25 mm/s, 10 mm/mV, grade pontilhada de
+  // 1 mm, linhas de 5 mm, rotulo simples e um terco sequencial do
+  // registro por coluna (~3,33 s num registro de 10 s).
+  const pxPerMm=W/258;
   const pxPerCount=pxPerMm*10/(rec.counts_per_mv||200);
-  const rate=rec.view_rate_hz||300,seg=Math.floor(2.5*rate);
-  ctx.font="bold 24px system-ui";
+  const rate=rec.view_rate_hz||rec.sampling_rate_hz||300;
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#dcb4b4";
+  for(let x=0;x<=W;x+=pxPerMm)
+    for(let y=0;y<=H;y+=pxPerMm)
+      ctx.fillRect(x-1,y-1,2.2,2.2);
+  ctx.strokeStyle="#e7bcbc";ctx.lineWidth=1.2;ctx.beginPath();
+  for(let x=0;x<=W;x+=pxPerMm*5){ctx.moveTo(x,0);ctx.lineTo(x,H);}
+  for(let y=0;y<=H;y+=pxPerMm*5){ctx.moveTo(0,y);ctx.lineTo(W,y);}
+  ctx.stroke();
+  const cellW=W/3,cellH=H/4;
+  ctx.strokeStyle="#d9a0a0";ctx.lineWidth=2;ctx.beginPath();
+  for(let c=1;c<3;c++){ctx.moveTo(c*cellW,0);ctx.lineTo(c*cellW,H);}
+  for(let r=1;r<4;r++){ctx.moveTo(0,r*cellH);ctx.lineTo(W,r*cellH);}
+  ctx.stroke();
+  ctx.strokeStyle="#c98f8f";ctx.lineWidth=2.4;ctx.strokeRect(1,1,W-2,H-2);
+  function median(vals){const a=vals.slice().sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0;}
   for(let row=0;row<4;row++)for(let col=0;col<3;col++){
     const lead=CELLS[row][col],x0=col*cellW,y0=row*cellH,mid=y0+cellH/2;
-    ctx.save();ctx.beginPath();ctx.rect(x0,y0,cellW,cellH);ctx.clip();ctx.lineWidth=1;
-    for(let x=x0,i=0;x<=x0+cellW;x+=pxPerMm,i++){
-      ctx.strokeStyle=i%5===0?"#ee8fa8":"#f6c9d4";
-      ctx.beginPath();ctx.moveTo(x+0.5,y0);ctx.lineTo(x+0.5,y0+cellH);ctx.stroke();
-    }
-    for(let y=mid,i=0;y>=y0-pxPerMm;y-=pxPerMm,i++){
-      ctx.strokeStyle=i%5===0?"#ee8fa8":"#f6c9d4";
-      ctx.beginPath();ctx.moveTo(x0,y+0.5);ctx.lineTo(x0+cellW,y+0.5);ctx.stroke();
-      if(y!==mid){ctx.beginPath();ctx.moveTo(x0,2*y0+cellH-y+0.5);ctx.lineTo(x0+cellW,2*y0+cellH-y+0.5);ctx.stroke();}
-    }
-    ctx.restore();
-    const all=filterSavedLead(rec.leads[lead]||[],
-      rec.view_rate_hz||rec.sampling_rate_hz,
+    const all=filterSavedLead(rec.leads[lead]||[],rate,
       document.getElementById("detailFilter60").checked,
       document.getElementById("detailFilterMuscular").checked);
-    let vals=all;
-    if(all.length>=seg*3)vals=all.slice(col*seg,col*seg+seg);
-    if(vals.length){
+    const segStart=Math.floor(col*all.length/3);
+    const vals=all.slice(segStart,Math.floor((col+1)*all.length/3));
+    if(vals.length>1){
+      const base=median(vals);
       ctx.save();ctx.beginPath();ctx.rect(x0,y0,cellW,cellH);ctx.clip();
-      ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();
+      ctx.strokeStyle="#000";ctx.lineWidth=2.3;ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
       vals.forEach((v,i)=>{
-        const x=x0+i/rate*25*pxPerMm;
-        let y=mid-v*pxPerCount;
-        y=Math.max(y0+4,Math.min(y0+cellH-4,y));
+        const x=x0+pxPerMm*1.2+i/rate*25*pxPerMm;
+        let y=mid-(v-base)*pxPerCount;
+        y=Math.max(y0+3,Math.min(y0+cellH-3,y));
         i?ctx.lineTo(x,y):ctx.moveTo(x,y);
       });
       ctx.stroke();ctx.restore();
     }
-    if(window.ecgThemeLight&&ecgThemeLight()){ctx.fillStyle="#ffffff";ctx.fillRect(x0+4,y0+6,52,30);ctx.fillStyle="#000";}else{ctx.fillStyle="#be123c";}ctx.fillText(LABELS[lead],x0+10,y0+30);
+    ctx.fillStyle="#111";ctx.font="bold 32px system-ui";
+    ctx.fillText(LABELS[lead]+"  10",x0+pxPerMm*1.5,y0+pxPerMm*4.2);
   }
 }
 /* presenca da pagina: fechar o navegador/aba encerra o programa.

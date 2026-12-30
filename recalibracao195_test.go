@@ -14,7 +14,7 @@ import (
 // Troca de cabo no Teste de cabo, aviso so no rodape, liberacao por
 // estabilidade sem esperar 35 s.
 func TestRecalibracao195(t *testing.T) {
-	if appVersion != "0.19.12" {
+	if appVersion != "0.19.14" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

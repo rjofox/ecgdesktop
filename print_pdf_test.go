@@ -23,15 +23,15 @@ import (
 	"time"
 )
 
-// desenha uma folha 1500x1040 parecida com a da tela (fundo
+// desenha uma folha 3000x2080 parecida com a da tela (fundo
 // #fff7f7, grade rosa, 12 derivacoes 3x4) a partir de valores
 // reais, so para alimentar o gerador de PDF no teste. No programa,
 // quem desenha a folha e a tela (canvas) e manda o PNG.
 func sheetPNGFromValues(t *testing.T, values [][]float64) []byte {
 	t.Helper()
-	const W, H = 1500, 1040
+	const W, H = 3000, 2080
 	img := image.NewRGBA(image.Rect(0, 0, W, H))
-	bg := color.RGBA{255, 247, 247, 255}
+	bg := color.RGBA{255, 255, 255, 255}
 	fine := color.RGBA{244, 194, 194, 255}
 	strong := color.RGBA{232, 130, 130, 255}
 	ink := color.RGBA{20, 20, 20, 255}
@@ -40,18 +40,18 @@ func sheetPNGFromValues(t *testing.T, values [][]float64) []byte {
 			img.Set(x, y, bg)
 		}
 	}
-	for x := 0; x < W; x += 10 {
+	for x := 0; x < W; x += 12 {
 		c := fine
-		if x%50 == 0 {
+		if x%60 == 0 {
 			c = strong
 		}
 		for y := 0; y < H; y++ {
 			img.Set(x, y, c)
 		}
 	}
-	for y := 0; y < H; y += 10 {
+	for y := 0; y < H; y += 12 {
 		c := fine
-		if y%50 == 0 {
+		if y%60 == 0 {
 			c = strong
 		}
 		for x := 0; x < W; x++ {
@@ -150,6 +150,14 @@ func pdfStreams(t *testing.T, pdf []byte) [][]byte {
 func TestPrintPDFUmaPaginaPaisagemRealV5(t *testing.T) {
 	rec := realV5Record(t)
 	sheet := sheetPNGFromValues(t, rec.values)
+	if folha := os.Getenv("ECG_PRINT_SHEET_PNG"); folha != "" {
+		// folha real desenhada pela tela (conferencia visual)
+		raw, err := os.ReadFile(folha)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sheet = raw
+	}
 
 	pending.mu.Lock()
 	old := pending.records
@@ -200,8 +208,8 @@ func TestPrintPDFUmaPaginaPaisagemRealV5(t *testing.T) {
 	if !bytes.Contains(pdf, []byte("/MediaBox [0 0 841.89 595.28]")) {
 		t.Error("MediaBox nao e A4 paisagem (841.89 x 595.28)")
 	}
-	if !bytes.Contains(pdf, []byte("/Subtype /Image /Width 1500 /Height 1040")) {
-		t.Error("imagem da folha nao embutida em 1500x1040")
+	if !bytes.Contains(pdf, []byte("/Subtype /Image /Width 3000 /Height 2080")) {
+		t.Error("imagem da folha nao embutida em 3000x2080")
 	}
 	streams := pdfStreams(t, pdf)
 	if len(streams) != 2 {
@@ -209,8 +217,8 @@ func TestPrintPDFUmaPaginaPaisagemRealV5(t *testing.T) {
 	}
 	// imagem: RGB cru 1500x1040 com grade rosa e tracado escuro
 	rgb := streams[0]
-	if len(rgb) != 1500*1040*3 {
-		t.Fatalf("imagem crua %d bytes, esperado %d", len(rgb), 1500*1040*3)
+	if len(rgb) != 3000*2080*3 {
+		t.Fatalf("imagem crua %d bytes, esperado %d", len(rgb), 3000*2080*3)
 	}
 	rosa, escuro := 0, 0
 	for i := 0; i+2 < len(rgb); i += 3 {
@@ -222,10 +230,10 @@ func TestPrintPDFUmaPaginaPaisagemRealV5(t *testing.T) {
 			escuro++
 		}
 	}
-	if rosa < 50000 {
+	if rosa < 100000 {
 		t.Errorf("grade rosa fraca na imagem embutida: %d pixels", rosa)
 	}
-	if escuro < 3000 {
+	if escuro < 6000 {
 		t.Errorf("tracado fraco na imagem embutida: %d pixels escuros", escuro)
 	}
 	// conteudo: cabecalho + desenho da imagem numa pagina so

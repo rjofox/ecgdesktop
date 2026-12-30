@@ -352,7 +352,7 @@
       <label style="display:inline-flex;gap:5px;align-items:center;margin:0;font-size:14px;color:var(--text)"><input type="checkbox" id="saveFilterMuscular" onchange="drawSaveSheet()">Filtro Muscular</label>
       <span class="muted">Desmarque os dois para ver o bruto. Só visualização; o exame salvo continua bruto.</span>
     </div>
-    <canvas id="saveSheetCanvas" width="1500" height="1040" title="Clique numa derivação para ver maior" style="cursor:zoom-in"></canvas>
+    <canvas id="saveSheetCanvas" width="3000" height="2080" title="Clique numa derivação para ver maior" style="cursor:zoom-in"></canvas>
     <p id="saveRecordWarn"></p>
     <p id="saveStatus"></p>
     <div class="actions">
@@ -1255,7 +1255,7 @@ function drawRecordedExam(){
   const cw=cv.width/cols,ch=gridH/rows;
   function median(vals){const s=vals.slice().sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0;}
   function trace(name,ox,oy,w,h){
-    const vals=filterSavedLead(rec.leads[name]||[],rec.sampling_rate_hz,
+    const vals=filterSavedLead(rec.leads[name]||[],rec.view_rate_hz||rec.sampling_rate_hz,
       $('examFilter60').checked,$('examFilterMuscular').checked);
     ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
     ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#0033aa';ctx.fillRect(ox,oy,44,20);
@@ -1393,7 +1393,7 @@ async function drawSaveSheet(){
   const cv=$('saveSheetCanvas'),ctx=cv.getContext('2d');
   const rec=pendingRecords.find(r=>r.id===saveSheetRecordId);
   if(!rec){
-    ctx.fillStyle='#fff7f7';ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
     $('saveSheetFC').value='—';$('saveSheetInfo').textContent='';
     return;
   }
@@ -1417,46 +1417,62 @@ async function drawSaveSheet(){
     (view.captured_at_br?' · '+view.captured_at_br.replace(' ',' - '):'');
   const cols=3,rows=4,cw=cv.width/cols,ch=cv.height/rows;
   const dur=view.duration_seconds||10;
-  const pxPerSec=cw/dur, pxPerMm=pxPerSec/25; // 25 mm/s
-  ctx.fillStyle='#fff7f7';ctx.fillRect(0,0,cv.width,cv.height);
-  // grade rosa continua na folha inteira: 1 mm fina, 5 mm forte
-  ctx.strokeStyle='#f6caca';ctx.lineWidth=1;ctx.beginPath();
-  for(let x=0;x<=cv.width;x+=pxPerMm){ctx.moveTo(x,0);ctx.lineTo(x,cv.height);}
-  for(let y=0;y<=cv.height;y+=pxPerMm){ctx.moveTo(0,y);ctx.lineTo(cv.width,y);}
-  ctx.stroke();
-  ctx.strokeStyle='#e88f8f';ctx.lineWidth=1;ctx.beginPath();
+  // Escala fisica da folha impressa (v0.19.13, estilo WinCardio):
+  // a imagem e desenhada no PDF com 258 mm de largura, logo
+  // pxPerMm abaixo faz 25 mm/s e 10 mm/mV valerem no papel.
+  // Cada coluna mostra um terco sequencial do registro (~3,33 s
+  // num registro de 10 s), como na folha do WinCardio; antes os
+  // 10 s inteiros eram espremidos em cada celula e o tracado
+  // impresso saia bem menor que o do programa original.
+  const pxPerMm=cv.width/258;
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
+  // grade pontilhada leve de 1 mm (leitura melhor no papel e na
+  // impressora preto e branco) e linhas de 5 mm um pouco mais fortes
+  ctx.fillStyle='#dcb4b4';
+  for(let x=0;x<=cv.width;x+=pxPerMm)
+    for(let y=0;y<=cv.height;y+=pxPerMm)
+      ctx.fillRect(x-1,y-1,2.2,2.2);
+  ctx.strokeStyle='#e7bcbc';ctx.lineWidth=1.2;ctx.beginPath();
   for(let x=0;x<=cv.width;x+=pxPerMm*5){ctx.moveTo(x,0);ctx.lineTo(x,cv.height);}
   for(let y=0;y<=cv.height;y+=pxPerMm*5){ctx.moveTo(0,y);ctx.lineTo(cv.width,y);}
   ctx.stroke();
-  ctx.strokeStyle='#d97b7b';ctx.lineWidth=1.4;ctx.beginPath();
+  ctx.strokeStyle='#d9a0a0';ctx.lineWidth=2;ctx.beginPath();
   for(let c=1;c<cols;c++){ctx.moveTo(c*cw,0);ctx.lineTo(c*cw,cv.height);}
   for(let r=1;r<rows;r++){ctx.moveTo(0,r*ch);ctx.lineTo(cv.width,r*ch);}
   ctx.stroke();
+  ctx.strokeStyle='#c98f8f';ctx.lineWidth=2.4;ctx.strokeRect(1,1,cv.width-2,cv.height-2);
   const gain=parseFloat($('liveGain').value)||1;
   // px por contagem: calibrado a 10 mm/mV (200 ou 384 contagens/mV);
-  // Dynamis, meia celula = 600/ganho contagens (ganho da tela)
-  const pxPerCount=calibrated?(pxPerMm*10/(view.counts_per_mv||200)):((ch/2-8)/(600/gain));
+  // Dynamis, meia celula = 600/ganho contagens (ganho da tela),
+  // sem inventar mV
+  const pxPerCount=calibrated?(pxPerMm*10/(view.counts_per_mv||200)):((ch/2-16)/(600/gain));
+  // taxa das amostras EXIBIDAS (view_rate_hz): o servidor reduz
+  // o registro para ~300 Hz; usar sampling_rate_hz (1200 no
+  // Dynamis) encolhia o tracado a 1/4 da celula (v0.19.14)
+  const rate=view.view_rate_hz||view.sampling_rate_hz||300;
   function median(vals){const s2=vals.slice().sort((a,b)=>a-b);return s2.length?s2[Math.floor(s2.length/2)]:0;}
   sheetRows.forEach((row,r)=>row.forEach((name,c)=>{
-    const ox=c*cw,oy=r*ch,vals=filterSavedLead((view.leads||{})[name]||[],
-      view.sampling_rate_hz||view.view_rate_hz,
-      $('saveFilter60').checked,$('saveFilterMuscular').checked);
-    const label=sheetLabels[name]+(calibrated?' 10':' (contagens)');
-    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#0033aa';ctx.fillRect(ox+4,oy+4,calibrated?52:118,20);
-    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#000':'#fff';ctx.font='bold 14px system-ui';ctx.fillText(label,ox+10,oy+19);
+    const ox=c*cw,oy=r*ch,all=filterSavedLead((view.leads||{})[name]||[],
+      rate,$('saveFilter60').checked,$('saveFilterMuscular').checked);
+    // rotulo simples preto, como no WinCardio ("V1  10"), sem caixa
+    // azul/preta atras, que pesava na impressao
+    const label=sheetLabels[name]+(calibrated?'  10':'  (contagens)');
+    ctx.fillStyle='#111';ctx.font='bold 32px system-ui';
+    ctx.fillText(label,ox+pxPerMm*1.5,oy+pxPerMm*4.2);
+    if(all.length<2)return;
+    const segStart=Math.floor(c*all.length/cols);
+    const vals=all.slice(segStart,Math.floor((c+1)*all.length/cols));
     if(vals.length<2)return;
     const base=median(vals);
-    const stride=Math.max(1,Math.floor(vals.length/cw));
-    ctx.strokeStyle='#111';ctx.lineWidth=1.3;ctx.beginPath();
-    let first=true;
-    for(let i=0;i<vals.length;i+=stride){
-      const x=ox+6+(cw-12)*i/(vals.length-1);
-      let y=oy+ch/2-(vals[i]-base)*pxPerCount;
-      y=Math.max(oy+2,Math.min(oy+ch-2,y));
-      first?ctx.moveTo(x,y):ctx.lineTo(x,y);
-      first=false;
-    }
-    ctx.stroke();
+    ctx.save();ctx.beginPath();ctx.rect(ox,oy,cw,ch);ctx.clip();
+    ctx.strokeStyle='#000';ctx.lineWidth=2.3;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+    vals.forEach((v,i)=>{
+      const x=ox+pxPerMm*1.2+i/rate*25*pxPerMm;
+      let y=oy+ch/2-(v-base)*pxPerCount;
+      y=Math.max(oy+3,Math.min(oy+ch-3,y));
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();ctx.restore();
   }));
 }
 // Janela sobreposta do Salvar exame: cadastro resumido + folha com
@@ -1894,7 +1910,7 @@ function closeLeadZoom(){
 function openSavedLeadZoom(name,rec,filter60Id,filterMuscularId){
   if(!rec||!rec.leads||!rec.leads[name])return;
   const f60=$(filter60Id).checked,fm=$(filterMuscularId).checked;
-  const rate=rec.sampling_rate_hz||rec.view_rate_hz||300;
+  const rate=rec.view_rate_hz||rec.sampling_rate_hz||300; // amostras exibidas, nao a taxa bruta
   savedLeadZoom={name:name,rate:rate,f60:f60,fMuscular:fm,
     calibrated:!!rec.calibrated,countsPerMV:rec.counts_per_mv||200,
     duration:rec.duration_seconds||((rec.leads[name]||[]).length/rate),

@@ -10,7 +10,7 @@ import (
 // esconde painel lateral e rodape de medidas/filtros e o
 // tracado cobre toda a area. Desligado por padrao, persistido.
 func TestModoBasico193(t *testing.T) {
-	if appVersion != "0.19.12" {
+	if appVersion != "0.19.14" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

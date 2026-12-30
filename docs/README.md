@@ -36,3 +36,4 @@ O histórico detalhado de cada versão continua no
 20. [Modo básico](20-modo-basico.md)
 21. [Teste de cabo](21-teste-de-cabo.md)
 22. [Recalibração curta entre pacientes](22-recalibracao-entre-pacientes.md)
+23. [Impressão estilo WinCardio](23-impressao-estilo-wincardio.md)

@@ -8,7 +8,7 @@ package main
 // retrato, com "3 folhas de papel" (cabecalho numa pagina, folha
 // quebrada nas seguintes). Em vez de insistir em CSS, o programa
 // gera o PDF pronto no servidor local: a tela manda a imagem da
-// folha rosa ja desenhada (canvas 1500x1040, o mesmo desenho da
+// folha ja desenhada (canvas 3000x2080, o mesmo desenho da
 // janela de Salvar exame) e o servidor embute essa imagem numa
 // pagina A4 paisagem com o cabecalho enxuto em texto. O botao abre
 // o PDF numa nova aba (visualizador de PDF do navegador), onde a
@@ -57,7 +57,7 @@ const (
 	pdfPageH = 595.28
 )
 
-// limites da imagem da folha aceita da tela (canvas e 1500x1040)
+// limites da imagem da folha aceita da tela (canvas e 3000x2080)
 const (
 	printMaxImageBytes = 12 << 20 // PNG em base64 ja decodificado
 	printMaxDimension  = 4000
@@ -298,27 +298,34 @@ func buildPrintPDFInternal(patient Patient, rec *pendingRecord, img image.Image,
 		logoObj = 11
 	}
 
-	// geometria: margem de 24 pt (~8,5 mm); cabecalho no topo;
-	// imagem encaixada no espaco restante mantendo a proporcao.
-	const margin = 24.0
-	// titulo (16 pt) + linhas de 14 pt + separador, com folga para
-	// a folha nao encostar na ultima linha do cabecalho
-	headerH := 54.0 + 14.0*float64(len(lines))
-	availW := pdfPageW - 2*margin
-	availH := pdfPageH - margin - headerH
-	scale := math.Min(availW/float64(iw), availH/float64(ih))
-	drawW := float64(iw) * scale
-	drawH := float64(ih) * scale
-	drawX := margin + (availW-drawW)/2
-	drawY := margin + (availH-drawH)/2 // origem do PDF e embaixo
+	// Geometria com escala fisica fixa (v0.19.13, estilo
+	// WinCardio): a folha e desenhada com 258 mm de largura no
+	// papel A4 paisagem, sempre no mesmo tamanho, para a grade
+	// de 1 mm, os 25 mm/s e os 10 mm/mV desenhados na tela
+	// (pxPerMm = largura/258) valerem na impressao. Antes a
+	// imagem era encaixada no espaco que sobrava e cada celula
+	// levava os 10 s inteiros: o tracado impresso saia bem
+	// menor e mais apertado que o do WinCardio.
+	const margin = 18.0 // ~6,4 mm
+	const sheetMMW = 258.0
+	drawW := sheetMMW * 72 / 25.4
+	drawH := drawW * float64(ih) / float64(iw)
+	if drawH > pdfPageH-2*margin-52 { // imagem fora do padrao: encaixa
+		scale := math.Min((pdfPageW-2*margin)/float64(iw),
+			(pdfPageH-2*margin-52)/float64(ih))
+		drawW = float64(iw) * scale
+		drawH = float64(ih) * scale
+	}
+	drawX := (pdfPageW - drawW) / 2
+	drawY := margin // origem do PDF e embaixo
 
 	var content bytes.Buffer
 	// titulo + linhas do cabecalho (origem embaixo: y cresce p/ cima)
-	y := pdfPageH - margin - 16
-	fmt.Fprintf(&content, "BT /F2 16 Tf %.2f %.2f Td (%s) Tj ET\n", margin, y, pdfText(title))
+	y := pdfPageH - margin - 14
+	fmt.Fprintf(&content, "BT /F2 14 Tf %.2f %.2f Td (%s) Tj ET\n", margin, y, pdfText(title))
 	for _, line := range lines {
-		y -= 14
-		fmt.Fprintf(&content, "BT /F1 10.5 Tf %.2f %.2f Td (%s) Tj ET\n", margin, y, pdfText(line))
+		y -= 12
+		fmt.Fprintf(&content, "BT /F1 10 Tf %.2f %.2f Td (%s) Tj ET\n", margin, y, pdfText(line))
 	}
 	// linha fina separando cabecalho da folha
 	y -= 6

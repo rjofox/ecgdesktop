@@ -60,6 +60,34 @@ recente para o mais antigo.
 
 ---
 
+## v0.19.14: folha do registro preenchendo a célula
+
+- Snapshot da v0.19.13 antes:
+  `ECG-Snapshot-v0.19.13-antes-folha-registro.zip`.
+- Correção da visualização do registro antes de enviar/imprimir:
+  a folha usava a taxa bruta do aparelho (1200 Hz no Dynamis)
+  sobre amostras já reduzidas a ~300 Hz pelo servidor, e o
+  traçado ocupava só 1/4 da largura da célula, com o resto
+  vazio. Agora usa a taxa das amostras exibidas
+  (`view_rate_hz`) e o terço do registro preenche a célula a
+  25 mm/s, na escala de leitura do WinCardio. Mesmo acerto na
+  derivação ampliada salva e no filtro do exame registrado.
+  A web já estava certa. Só `.ecgpack`.
+
+## v0.19.13: impressão estilo WinCardio
+
+- Snapshot da v0.19.12 antes:
+  `ECG-Snapshot-v0.19.12-antes-impressao-wincardio.zip`.
+- Folha de impressão redesenhada a partir das fotos da nossa
+  impressão e da do WinCardio: **escala física fixa no papel**
+  (258 mm de largura no A4 paisagem), **um terço sequencial do
+  registro por coluna** (~3,33 s), grade **pontilhada leve de
+  1 mm** com linhas de 5 mm, fundo branco, **rótulo simples
+  preto** ("V1  10") sem caixa azul/preta e traçado preto fino
+  em alta resolução (3000x2080). Assim **25 mm/s e 10 mm/mV
+  valem impressos**; antes os 10 s inteiros eram espremidos em
+  cada célula. Desktop e web; Dynamis segue em contagens.
+
 ## v0.19.12: contagem da calibração bate com a espera real
 
 - Snapshot da v0.19.11 antes:
