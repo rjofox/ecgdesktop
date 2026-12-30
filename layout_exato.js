@@ -136,6 +136,15 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 #ecgShell.ecg-basic .ecg-side,#ecgShell.ecg-basic .ecg-footer{display:none!important}
 #ecgShell.ecg-basic .ecg-content{grid-template-columns:minmax(0,1fr)}
 #ecgShell.ecg-basic .ecg-patientbar{grid-template-columns:minmax(0,1fr)}
+/* FC no modo basico (v0.19.8): frequencia cardiaca na barra do
+   paciente, a esquerda do Status, so no modo basico */
+.ecg-basic-fc{display:none}
+#ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:minmax(360px,1.15fr) minmax(330px,1fr) 170px 215px}
+#ecgShell.ecg-basic .ecg-basic-fc{display:flex;align-items:center;justify-content:center;gap:8px}
+.ecg-basic-fc .heart{color:#e53935;font-size:30px;line-height:1}
+.ecg-basic-fc .num{font-size:36px;font-weight:800;line-height:1}
+.ecg-basic-fc .unit{font-size:15px;color:#b9cee6}
+html[data-theme="claro"] .ecg-basic-fc .unit{color:#486581}
 /* teste de cabo (v0.19.4): lateral so Qualidade do Sinal/cabo,
    FC lateral fora, Dispositivo/Parametros no rodape; derivações
    e layout principal preservados ao desabilitar */
@@ -289,6 +298,7 @@ body.ecg-exact main{padding:0!important;max-width:none!important;margin:0!import
 body.ecg-exact header{display:none!important}
 @media(max-width:1250px){
  .ecg-patient-main{grid-template-columns:1fr 1fr 190px}
+ #ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:1fr 1fr 140px 190px}
  .ecg-toolbar button.tb-btn{min-width:92px;min-height:64px;font-size:13px}
  .ecg-devbox{min-width:190px}.ecg-clock{font-size:14px}
 }
@@ -299,6 +309,7 @@ body.ecg-exact header{display:none!important}
  .ecg-toolbar button.tb-btn{min-width:78px;min-height:58px}
  .ecg-patientbar{grid-template-columns:1fr}
  .ecg-patient-main{grid-template-columns:1fr}
+ #ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:1fr}
  .ecg-patient-main>div{border-right:0;border-bottom:1px solid #17548f}
  .ecg-content{grid-template-columns:1fr}
  .ecg-canvaswrap{height:56dvh;min-height:340px}
@@ -465,6 +476,9 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
      <span class="lbl">Data/Hora:</span><span class="v" id="ecgExamAt">--</span>
      <span class="lbl">Médico Solicitante:</span><span class="v" id="ecgReqDoctor">--</span>
      <span class="lbl">Indicação:</span><span class="v" id="ecgIndication">--</span>
+   </div>
+   <div class="ecg-basic-fc" id="ecgBasicFCBox" aria-label="Frequência cardíaca">
+     <span class="heart">♥</span><span class="num" id="ecgFCBasic">--</span><span class="unit">bpm</span>
    </div>
    <div class="ecg-statusbox">
      <div class="row"><span>✔ Status:</span><strong id="ecgAcqStatus">Parado</strong></div>
@@ -1073,6 +1087,7 @@ function tick(){
  if(st.heart_rate>0&&ready)fc=Math.round(st.heart_rate);
  else if(m.fc&&ready)fc=m.fc;
  $('ecgFC').textContent=fc||'--';$('ecgFCFooter').textContent=fc||'--';
+ const fcb=$('ecgFCBasic');if(fcb)fcb.textContent=fc||'--';
  $('ecgRhythm').innerHTML='Ritmo: não classificado<br>Regularidade: '+
    (m.regular===null?'--':m.regular?'Regular':'Irregular');
  const set=(id,v,unit)=>{$(id).textContent=(v===null||v===undefined?'--':v)+' '+unit;};

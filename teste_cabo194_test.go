@@ -11,7 +11,7 @@ import (
 // basico. Habilitado: lateral Qualidade/cabo, sem FC lateral,
 // Dispositivo/Parametros no rodape. Desabilitado: layout principal.
 func TestTesteCabo194(t *testing.T) {
-	if appVersion != "0.19.7" {
+	if appVersion != "0.19.8" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

@@ -46,6 +46,15 @@ recente para o mais antigo.
 
 ---
 
+## v0.19.8: FC no modo básico
+
+- Snapshot da v0.19.7 antes:
+  `ECG-Snapshot-v0.19.7-antes-fc-basico.zip`.
+- No **modo básico**, a **frequência cardíaca** aparece na barra
+  do paciente, **à esquerda do Status** (coração, número e bpm),
+  já que o painel lateral e o rodapé somem nesse modo. Fora do
+  modo básico, nada muda. Desktop e web, claro e escuro.
+
 ## v0.19.7: Teste de cabo sem o boneco
 
 - Snapshot da v0.19.6 antes:

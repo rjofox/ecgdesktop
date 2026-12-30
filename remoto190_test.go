@@ -10,8 +10,8 @@ import (
 // iniciar com o Windows e conectar vendo a area de trabalho
 // inteira (RustDesk), tudo na pagina de suporte/Gestao.
 func TestRemotoPresencaEConectar190(t *testing.T) {
-	if appVersion != "0.19.7" {
-		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
+	if appVersion != "0.19.8" {
+		t.Errorf("appVersion = %q, quer 0.19.8", appVersion)
 	}
 	html := string(gestaoHTML)
 	for _, trecho := range []string{

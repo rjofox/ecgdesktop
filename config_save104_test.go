@@ -9,8 +9,8 @@ import (
 // v0.10.4: clicar em Salvar configuracoes salva e volta
 // automaticamente para a tela principal (executavel e web).
 func TestSalvarConfiguracoesVolta104(t *testing.T) {
-	if appVersion != "0.19.7" {
-		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
+	if appVersion != "0.19.8" {
+		t.Errorf("appVersion = %q, quer 0.19.8", appVersion)
 	}
 	ui, err := os.ReadFile("ui.html")
 	if err != nil {
