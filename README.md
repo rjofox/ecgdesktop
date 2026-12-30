@@ -31,6 +31,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 17. [Filtro no exame registrado](docs/17-filtro-exame-registrado.md)
 18. [Unidade no topo, filtro padrão, derivação ampliada e impressora](docs/18-unidade-filtro-zoom-impressora.md)
 19. [Enviar exame, paciente aberto e cadastro da unidade com logotipo](docs/19-enviar-exame-paciente-unidade-logo.md)
+20. [Modo básico](docs/20-modo-basico.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -42,6 +43,20 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.19.3: Modo básico
+
+- Snapshot da v0.19.2 antes:
+  `ECG-Snapshot-v0.19.2-antes-modo-basico.zip`.
+- **Modo básico em Configuração** (executável e web da Unidade,
+  Opções avançadas), desligado por padrão e persistido: esconde
+  o painel lateral (Qualidade do Sinal, FC, Dispositivo e
+  Parâmetros) e o rodapé de medidas/filtros; o **traçado cobre
+  toda a área** dos dois. Só exibição; exame só em `.ecgpack`.
+- **Instância única**: abrir de novo com o programa já aberto
+  (minimizado, ocupando a porta) não tenta a porta de novo:
+  restaura e traz a janela existente para frente, com aviso
+  "já está aberto" na tela.
 
 ## v0.19.2: Enviar exame, paciente aberto e logotipo da unidade
 

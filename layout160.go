@@ -133,6 +133,9 @@ func applyDisplayParams(d *Config) {
 	if d.SignalQualityEnabled != nil {
 		cfg.SignalQualityEnabled = d.SignalQualityEnabled
 	}
+	if d.BasicModeEnabled != nil {
+		cfg.BasicModeEnabled = d.BasicModeEnabled
+	}
 	if strings.TrimSpace(d.DoctorName) != "" {
 		cfg.DoctorName = d.DoctorName
 	}

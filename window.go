@@ -22,6 +22,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 )
 
 // preenchido pela janela do Windows; nil sem janela (teste/headless)
@@ -46,11 +47,18 @@ func handleShowWindow(w http.ResponseWriter, r *http.Request) {
 	showWindowMu.Lock()
 	fn := showWindowFn
 	showWindowMu.Unlock()
-	if fn == nil || !fn() {
+	shown := fn != nil && fn()
+	// sem janela propria, mas com a tela aberta no navegador: o
+	// aviso aparece nela pelo heartbeat, sem abrir outra aba
+	ui.mu.Lock()
+	tabAlive := ui.seen && time.Since(ui.lastPing) < uiHeartbeatTimeout
+	ui.mu.Unlock()
+	if !shown && !tabAlive {
 		writeJSON(w, 409, map[string]string{"error": "esta instancia nao tem janela do programa"})
 		return
 	}
-	diagEvent("segunda abertura: janela existente trazida para frente")
+	markAlreadyOpenNotice()
+	diagEvent("segunda abertura: janela existente trazida para frente, aviso ja aberto")
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
 

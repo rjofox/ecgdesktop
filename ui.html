@@ -427,6 +427,11 @@
     <div id="apiQueue"></div>
     </div>
     <div class="config-pane hidden" id="pane-avancadas">
+    <label>Modo básico</label>
+    <label style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--text)">
+      <input type="checkbox" id="basic_mode_enabled" onchange="saveConfig()">
+      Habilitar o modo básico: esconde o painel lateral e o rodapé de medidas/filtros, e o traçado cobre toda a área
+    </label>
     <label>Qualidade do Sinal (painel lateral)</label>
     <label style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--text)">
       <input type="checkbox" id="signal_quality_enabled" checked onchange="saveConfig()">
@@ -846,6 +851,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('filter_muscular').checked=c.filter_muscular!==false;
   $('backup_enabled').checked=c.backup_enabled!==false;
   $('signal_quality_enabled').checked=c.signal_quality_enabled!==false;
+  $('basic_mode_enabled').checked=!!c.basic_mode_enabled;
   $('kiosk_enabled').checked=!!c.kiosk_enabled; aplicarQuiosque(!!c.kiosk_enabled);
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
@@ -872,7 +878,7 @@ async function saveConfig(voltar){
     body.display_format=ECG_PARAMS.format;body.filter_rede_hz=ECG_PARAMS.redeHz;
     body.filter_muscular_hz=ECG_PARAMS.muscularHz;body.baseline_hz=ECG_PARAMS.baselineHz;
     body.notch_enabled=ECG_PARAMS.notch;body.auto_filter=ECG_PARAMS.autoFilter;
-    body.grid_enabled=ECG_PARAMS.grid;body.zoom_pct=ECG_PARAMS.zoom;body.signal_quality_enabled=$('signal_quality_enabled').checked;}
+    body.grid_enabled=ECG_PARAMS.grid;body.zoom_pct=ECG_PARAMS.zoom;body.signal_quality_enabled=$('signal_quality_enabled').checked;body.basic_mode_enabled=$('basic_mode_enabled').checked;}
   body.exam_format='ecgpack';
   if(unitLogoDataURL)body.unit_logo_data_url=unitLogoDataURL;
   if(unitLogoClear)body.unit_logo_clear=true;
@@ -2189,7 +2195,13 @@ livePollLoop(); // a captura ja comeca sozinha ao abrir o programa
 // (nada fica rodando escondido). Recarregar (F5) nao mata: a pagina
 // nova volta a mandar heartbeat na hora.
 let programClosed=false;
-function heartbeat(){if(!programClosed)fetch('/api/heartbeat',{method:'POST',keepalive:true}).catch(()=>{});}
+let alreadyOpenTimer=null;
+function heartbeat(){if(programClosed)return;
+  fetch('/api/heartbeat',{method:'POST',keepalive:true}).then(r=>r.json()).then(j=>{
+    if(j&&j.already_open_notice){const n=$('alreadyOpenNotice');
+      if(n){n.style.display='block';clearTimeout(alreadyOpenTimer);
+        alreadyOpenTimer=setTimeout(()=>{n.style.display='none';},10000);}}
+  }).catch(()=>{});}
 heartbeat();
 setInterval(heartbeat,2000);
 function sendClosedBeacon(){
@@ -2269,5 +2281,6 @@ document.addEventListener('keydown',ev=>{
 });
 </script>
 <script src="/layout-exato.js"></script>
+<div id="alreadyOpenNotice" role="status" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:18px;z-index:80;background:rgba(4,30,61,.96);border:1px solid #2b74b5;border-radius:10px;padding:12px 18px;color:#eaf3ff;font-size:16px;box-shadow:0 12px 30px rgba(0,0,0,.5)">✔ O ECG Desktop já está aberto — esta é a janela que já estava aberta. Não foi aberta outra cópia.</div>
 </body>
 </html>

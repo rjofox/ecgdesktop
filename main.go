@@ -101,6 +101,9 @@ type Config struct {
 	// painel Qualidade do Sinal: so mostra se habilitado em
 	// Configuracao (nil = habilitado, como na imagem); persistido
 	SignalQualityEnabled *bool `json:"signal_quality_enabled,omitempty"`
+	// modo basico (v0.19.3): esconde painel lateral e rodape de
+	// medidas/filtros; o tracado cobre toda a area. nil = desligado
+	BasicModeEnabled *bool `json:"basic_mode_enabled,omitempty"`
 }
 
 type Patient struct {
@@ -321,8 +324,9 @@ func main() {
 	// dois cliques num .ecgpack: o Windows passa o caminho clicado
 	// como argumento; o exame abre ja na visualizacao
 	examArg := ecgpackArgPath(os.Args[1:])
-	// instancia unica: se ja estiver rodando, traz a janela existente
-	// para frente e sai, sem duplicar a leitura
+	// instancia unica: se ja estiver rodando (inclusive minimizado),
+	// traz a janela existente para frente, avisa que ja esta aberto
+	// e sai, sem tentar a porta de novo nem duplicar a leitura
 	ln, existingURL, err := listenLocal()
 	if existingURL != "" {
 		diagEvent("segunda abertura: instancia existente reaproveitada em %s; esta copia sai sem duplicar", existingURL)

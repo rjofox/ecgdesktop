@@ -11,7 +11,7 @@ const DESKTOP=!!document.getElementById('liveCanvas');
 const $=id=>document.getElementById(id);
 window.ecgLeadLabel=n=>({D1:'DI',D2:'DII',D3:'DIII',AVR:'aVR',AVL:'aVL',AVF:'aVF'})[n]||n;
 window.ECG_PARAMS={speed:25,gain:10,format:'3x4-d2',redeHz:60,muscularHz:35,
-  baselineHz:0.05,notch:true,autoFilter:true,grid:true,zoom:100,quality:true};
+  baselineHz:0.05,notch:true,autoFilter:true,grid:true,zoom:100,quality:true,basic:false};
 let examNumber='',examAt=null,acqStart=null,qualityData=null,lastStatus={};
 
 const css=`
@@ -130,6 +130,12 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
  background:#041e3d;border-top:1px solid #123f6e;margin-top:6px}
 .ecg-statusbar .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 .ecg-hidden-old{display:none!important}
+/* modo basico (v0.19.3): some o painel lateral (Qualidade do
+   Sinal, FC, Dispositivo, Parametros) e o rodape de medidas/
+   filtros; o tracado cobre toda a regiao dos dois */
+#ecgShell.ecg-basic .ecg-side,#ecgShell.ecg-basic .ecg-footer{display:none!important}
+#ecgShell.ecg-basic .ecg-content{grid-template-columns:minmax(0,1fr)}
+#ecgShell.ecg-basic .ecg-patientbar{grid-template-columns:minmax(0,1fr)}
 body.ecg-exact main{padding:0!important;max-width:none!important;margin:0!important}
 body.ecg-exact header{display:none!important}
 @media(max-width:1250px){
@@ -604,12 +610,15 @@ function syncParamUI(){
  $('ecgScaleBar').innerHTML=ECG_PARAMS.gain+' mm/mV&nbsp;&nbsp;'+
    String(ECG_PARAMS.speed).replace('.',',')+' mm/s';
  $('ecgQualityPanel').style.display=ECG_PARAMS.quality?'':'none';
+ shell.classList.toggle('ecg-basic',!!ECG_PARAMS.basic);
 
  const f60=$('filter_60hz'),fm=$('filter_muscular');
  if(f60)f60.checked=ECG_PARAMS.redeHz!==0&&ECG_PARAMS.notch;
  if(fm)fm.checked=ECG_PARAMS.muscularHz!==0;
  const cq=$('cfg_signal_quality_enabled');if(cq)cq.checked=!!ECG_PARAMS.quality;
  const sq=$('signal_quality_enabled');if(sq)sq.checked=!!ECG_PARAMS.quality;
+ const bm=$('basic_mode_enabled');if(bm)bm.checked=!!ECG_PARAMS.basic;
+ const cbm=$('cfg_basic_mode_enabled');if(cbm)cbm.checked=!!ECG_PARAMS.basic;
 }
 function redraw(){try{drawLive();}catch(e){}try{drawLeadZoom();}catch(e){}}
 let saveTimer=null;
@@ -628,7 +637,7 @@ function persistParams(){
          filter_muscular_hz:ECG_PARAMS.muscularHz,baseline_hz:ECG_PARAMS.baselineHz,
          notch_enabled:ECG_PARAMS.notch,auto_filter:ECG_PARAMS.autoFilter,
          grid_enabled:ECG_PARAMS.grid,zoom_pct:ECG_PARAMS.zoom,
-         signal_quality_enabled:ECG_PARAMS.quality}};
+         signal_quality_enabled:ECG_PARAMS.quality,basic_mode_enabled:ECG_PARAMS.basic}};
      fetch('/api/cliente/filtros',{method:'POST',headers:{'Content-Type':'application/json','X-Piloto':'1'},
        body:JSON.stringify(body)}).catch(()=>{});
    }
@@ -653,6 +662,8 @@ window.ecgApplyConfigParams=function(c){
  if(c.zoom_pct)ECG_PARAMS.zoom=c.zoom_pct;
  if(c.signal_quality_enabled!==undefined&&c.signal_quality_enabled!==null)
    ECG_PARAMS.quality=!!c.signal_quality_enabled;
+ if(c.basic_mode_enabled!==undefined&&c.basic_mode_enabled!==null)
+   ECG_PARAMS.basic=!!c.basic_mode_enabled;
  syncParamUI();redraw();
 };
 $('ecgParamSpeed').onchange=e=>{ECG_PARAMS.speed=parseFloat(e.target.value);persistParams();};
@@ -680,6 +691,12 @@ const cq=$('cfg_signal_quality_enabled');
 if(cq)cq.onchange=()=>{ECG_PARAMS.quality=cq.checked;persistParams();};
 const sq=$('signal_quality_enabled');
 if(sq)sq.addEventListener('change',()=>{ECG_PARAMS.quality=sq.checked;syncParamUI();redraw();});
+const bm=$('basic_mode_enabled');
+if(bm)bm.addEventListener('change',()=>{ECG_PARAMS.basic=bm.checked;syncParamUI();
+ requestAnimationFrame(redraw);});
+const cbm=$('cfg_basic_mode_enabled');
+if(cbm)cbm.addEventListener('change',()=>{ECG_PARAMS.basic=cbm.checked;syncParamUI();
+ requestAnimationFrame(redraw);});
 if(!DESKTOP){
  try{const saved=JSON.parse(localStorage.getItem('ecg-params')||'null');
    if(saved)Object.assign(ECG_PARAMS,saved);}catch(e){}
@@ -740,7 +757,7 @@ function renderQuality(){
  }
 }
 async function fetchQuality(){
- if(!ECG_PARAMS.quality)return;
+ if(!ECG_PARAMS.quality||ECG_PARAMS.basic)return;
  try{
    const r=await fetch(DESKTOP?'/api/qualidade':'/api/cliente/qualidade',
      {headers:{'X-Piloto':'1'}});

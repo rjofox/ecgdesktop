@@ -33,6 +33,7 @@ var (
 	procShowWindow      = user32DLL.NewProc("ShowWindow")
 	procSetForeground   = user32DLL.NewProc("SetForegroundWindow")
 	procIsIconic        = user32DLL.NewProc("IsIconic")
+	procBringToTop      = user32DLL.NewProc("BringWindowToTop")
 )
 
 const (
@@ -44,6 +45,7 @@ const (
 	wmClose         = 0x0010
 	gwlpWndProc     = -4
 	swRestore       = 9
+	swShow          = 5
 	windowTitle     = "ECG Desktop"
 	windowIconResID = 1 // icone.rc: 1 ICON "icone.ico"
 )
@@ -133,9 +135,13 @@ func runAppWindow(url string) (bool, bool) {
 	// segunda abertura traz esta janela para frente
 	registerShowWindow(func() bool {
 		w.Dispatch(func() {
+			// minimizado: restaura; depois traz para frente
 			if iconic, _, _ := procIsIconic.Call(hwnd); iconic != 0 {
 				_, _, _ = procShowWindow.Call(hwnd, swRestore)
+			} else {
+				_, _, _ = procShowWindow.Call(hwnd, swShow)
 			}
+			_, _, _ = procBringToTop.Call(hwnd)
 			_, _, _ = procSetForeground.Call(hwnd)
 		})
 		return true

@@ -36,7 +36,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.19.2"
+const appVersion = "0.19.3"
 
 const (
 	// sem heartbeat da tela por este tempo, encerra o programa.
@@ -153,7 +153,10 @@ func (p *uiPresence) shouldExit(now time.Time, busy bool) bool {
 
 func handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	ui.ping(time.Now())
-	writeJSON(w, 200, map[string]bool{"ok": true})
+	// segunda abertura: a tela mostra o aviso "ja esta aberto"
+	writeJSON(w, 200, map[string]any{
+		"ok": true, "already_open_notice": takeAlreadyOpenNotice(),
+	})
 }
 
 func handleUIClosed(w http.ResponseWriter, r *http.Request) {
@@ -176,6 +179,7 @@ var (
 func shutdownProgram(reason string) {
 	shutdownOnce.Do(func() {
 		diagEvent("encerrando o programa: %s", reason)
+		removeInstanceFile()
 		dynShutdown()
 		exitProcess(0)
 	})
@@ -245,11 +249,19 @@ func instanceRunning(port int) bool {
 // houver uma instancia nossa rodando: nesse caso quem chamou so abre a
 // tela existente e sai, sem segunda copia.
 func listenLocal() (net.Listener, string, error) {
+	// instancia unica (v0.19.3): primeiro procura quem ja esta
+	// aberto (inclusive minimizado ocupando a porta) e reaproveita,
+	// SEM tentar abrir a porta de novo.
+	if existing := findExistingInstance(); existing != "" {
+		return nil, existing, nil
+	}
 	if portEnv := os.Getenv("ECG_DESKTOP_PORT"); portEnv != "" {
 		ln, err := net.Listen("tcp", "127.0.0.1:"+portEnv)
 		if err == nil {
+			writeInstanceFile(ln.Addr().(*net.TCPAddr).Port)
 			return ln, "", nil
 		}
+		// corrida: outra copia abriu entre a sondagem e agora
 		if port, convErr := strconv.Atoi(portEnv); convErr == nil && instanceRunning(port) {
 			return nil, fmt.Sprintf("http://127.0.0.1:%d/", port), nil
 		}
@@ -258,6 +270,7 @@ func listenLocal() (net.Listener, string, error) {
 	for port := defaultLocalPort; port < defaultLocalPort+localPortTries; port++ {
 		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 		if err == nil {
+			writeInstanceFile(port)
 			return ln, "", nil
 		}
 		if instanceRunning(port) {
@@ -266,6 +279,9 @@ func listenLocal() (net.Listener, string, error) {
 		// porta ocupada por outro programa: tenta a proxima
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err == nil {
+		writeInstanceFile(ln.Addr().(*net.TCPAddr).Port)
+	}
 	return ln, "", err
 }
 

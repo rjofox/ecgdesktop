@@ -11,8 +11,8 @@ import (
 // paciente em Salvar exame invisiveis). Este teste trava as
 // regras de contraste em todas as janelas.
 func TestContraste181(t *testing.T) {
-	if appVersion != "0.19.2" {
-		t.Errorf("appVersion = %q, quer 0.19.2", appVersion)
+	if appVersion != "0.19.3" {
+		t.Errorf("appVersion = %q, quer 0.19.3", appVersion)
 	}
 	ui := string(uiHTML)
 	for _, trecho := range []string{

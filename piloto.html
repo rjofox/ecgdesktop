@@ -521,6 +521,9 @@ sudo udevadm control --reload-rules</code>
          e os filtros da tela ao vivo (também ficam no rodapé, ao lado da FC).</p>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 14px 12px 0;cursor:pointer"><input type="checkbox" id="cfg_filter_60hz" checked>Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px;cursor:pointer"><input type="checkbox" id="cfg_filter_muscular" checked>Filtro Muscular</label>
+      <h3>Modo básico</h3>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_basic_mode_enabled">
+      Habilitar o modo básico: esconde o painel lateral e o rodapé de medidas/filtros, e o traçado cobre toda a área — a escolha fica salva</label>
       <h3>Qualidade do Sinal</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_signal_quality_enabled" checked>
       Mostrar o painel Qualidade do Sinal na tela principal — desmarque para esconder; a escolha fica salva</label>
@@ -934,6 +937,8 @@ async function salvarFiltros(){
   const P=window.ECG_PARAMS||{};
   if(document.getElementById("cfg_signal_quality_enabled"))
     P.quality=document.getElementById("cfg_signal_quality_enabled").checked;
+  if(document.getElementById("cfg_basic_mode_enabled"))
+    P.basic=document.getElementById("cfg_basic_mode_enabled").checked;
   const body={filter_60hz:document.getElementById("filter_60hz").checked,
               filter_muscular:document.getElementById("filter_muscular").checked,
               backup_enabled:document.getElementById("cfg_backup_enabled").checked,
@@ -943,7 +948,7 @@ async function salvarFiltros(){
                 filter_muscular_hz:P.muscularHz,baseline_hz:P.baselineHz,
                 notch_enabled:P.notch,auto_filter:P.autoFilter,
                 grid_enabled:P.grid,zoom_pct:P.zoom,
-                signal_quality_enabled:P.quality}};
+                signal_quality_enabled:P.quality,basic_mode_enabled:P.basic}};
   if(unitConfigLoaded)body.unit_name=document.getElementById("cfg_unit_name").value.trim();
   if(unitLogoDataURL)body.unit_logo_data_url=unitLogoDataURL;
   if(unitLogoClear)body.unit_logo_clear=true;
