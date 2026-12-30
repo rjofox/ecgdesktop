@@ -12,8 +12,8 @@ import (
 // rodape, ao lado da FC estimada. Recuperacao curta da v0.10.0
 // inalterada; detectar/calibrar/erro continuam com aviso grande.
 func TestDynamisCaboSoltoSemAvisoGrande(t *testing.T) {
-	if appVersion != "0.19.3" {
-		t.Errorf("appVersion = %q, quer 0.19.3", appVersion)
+	if appVersion != "0.19.7" {
+		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
 	}
 	b, err := os.ReadFile("ui.html")
 	if err != nil {

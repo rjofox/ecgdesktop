@@ -10,7 +10,7 @@ import (
 // clique numa derivacao amplia ao vivo (passando) e no salvo, e
 // Configuracao lista/escolhe/testa a impressora do tracado.
 func TestUnidadeFiltroZoomImpressora191(t *testing.T) {
-	if appVersion != "0.19.3" {
+	if appVersion != "0.19.7" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	layout := string(layoutExatoJS)

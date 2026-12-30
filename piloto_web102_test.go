@@ -13,8 +13,8 @@ import (
 // Diagnostico dentro de Configuracao, fora da tela principal
 // (executavel e web).
 func TestPilotoWebIgualExecutavel102(t *testing.T) {
-	if appVersion != "0.19.3" {
-		t.Errorf("appVersion = %q, quer 0.19.3", appVersion)
+	if appVersion != "0.19.7" {
+		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
 	}
 	data, err := os.ReadFile("piloto.html")
 	if err != nil {
@@ -26,14 +26,14 @@ func TestPilotoWebIgualExecutavel102(t *testing.T) {
 		"Exame Eletrocardiograma — <span id=\"examState\">Parado</span>",
 		"\"Em Execução\"", "\"Parado\"",
 		"onclick=\"novoExame()\">Novo Exame</button>",
-		"liveState!==\"rodando\"&&liveState!==\"conectando\"", // Novo Exame inicia se parado
+		`ecgRecalibrar("novo-exame")`, // Novo Exame recalibra entre pacientes
 		`id="filter_60hz" checked onchange="salvarFiltros()">Filtro 60Hz`,
 		`id="filter_muscular" checked onchange="salvarFiltros()">Filtro Muscular`,
 		"/api/cliente/filtros",
 		"25 mm/s", "10 mm/mV", "grade 1/5 mm",
 		"LIVE_ORDER", "traceLead", "i/LIVE_RATE*P.speed*pxPerMm", // rolando preenchendo
-		`ctx.fillStyle="#073763"`, `ctx.strokeStyle="#fff"`, // fundo azul, tracado branco
-		`ctx.fillStyle=saturated?"#aa0000":"#073763"`, // rotulo na grade / solto vermelho
+		`#fff7f7`, `#073763`, // claro rosa / escuro azul
+		`ecgThemeLight`, // tema claro/escuro no tracado
 		"ctx.globalAlpha=saturated?0.65:1",
 		"openLeadZoom", "drawLeadZoom", "leadZoomCanvas", // derivacao ampliada com leitura
 		"dynamisLooseRecovery", // cabo solto sem aviso grande

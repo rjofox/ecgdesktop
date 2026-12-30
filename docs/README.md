@@ -34,3 +34,5 @@ O histórico detalhado de cada versão continua no
 18. [Unidade no topo, filtro padrão, derivação ampliada e impressora](18-unidade-filtro-zoom-impressora.md)
 19. [Enviar exame, paciente aberto e cadastro da unidade com logotipo](19-enviar-exame-paciente-unidade-logo.md)
 20. [Modo básico](20-modo-basico.md)
+21. [Teste de cabo](21-teste-de-cabo.md)
+22. [Recalibração curta entre pacientes](22-recalibracao-entre-pacientes.md)

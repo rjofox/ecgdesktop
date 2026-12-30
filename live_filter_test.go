@@ -67,8 +67,8 @@ func TestLiveBrancoEFiltrosNaTela(t *testing.T) {
 	html := string(data)
 	for _, want := range []string{"Filtro 60Hz", "Filtro Muscular",
 		`id="filter_60hz" checked`, `id="filter_muscular" checked`,
-		"ctx.strokeStyle='#fff';ctx.lineWidth=1.4",
-		"ctx.strokeStyle='#fff';ctx.lineWidth=2", "ctx.clip()",
+		"ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=1.4",
+		"ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=2", "ctx.clip()",
 		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)", "25 mm/s", "10 mm/mV"} {
 		if !strings.Contains(html, want) {
 			t.Errorf("tela ao vivo sem %q", want)

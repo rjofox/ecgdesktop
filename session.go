@@ -168,26 +168,78 @@ func wcStartSession(gen int64, preferred string) {
 	go settleWatcher(gen, "WinCardio v5", port, 200)
 }
 
-// contagem do assentamento (v5 e v6): ao terminar, libera gravar
+// assentamento apos calibrar (v5, v6 e Rev 2): libera assim que o
+// tracado estabiliza (v0.19.5, minimo + estabilidade, sem esperar
+// os 35 s fixos); sem estabilizar, o teto continua sendo o tempo
+// de assentamento configurado. Aviso so no rodape quando e
+// recalibracao entre pacientes/troca de cabo.
 func settleWatcher(gen int64, deviceName, port string, countsPerMV int) {
-	ticker := time.NewTicker(250 * time.Millisecond)
+	ticker := time.NewTicker(settleWatcherPeriod)
 	defer ticker.Stop()
 	for {
+		now := time.Now()
 		dynCap.mu.Lock()
 		if dynCap.gen != gen || dynCap.state != dynStateRunning {
 			dynCap.mu.Unlock()
 			return
 		}
 		left := time.Until(dynCap.readyAt)
-		if left <= 0 {
+		early := false
+		if left > 0 && !dynCap.startedAt.IsZero() &&
+			now.Sub(dynCap.startedAt) >= settleFastMin {
+			if dynCap.settleStableLocked() {
+				if dynCap.settleStableSince.IsZero() {
+					dynCap.settleStableSince = now
+				}
+				early = now.Sub(dynCap.settleStableSince) >= settleStableFor
+			} else {
+				dynCap.settleStableSince = time.Time{}
+			}
+		}
+		if left <= 0 || early {
 			dynCap.phase = "pronto"
-			dynCap.readyTotal = dynCap.total
-			dynCap.message = fmt.Sprintf("%s pronto na %s (calibrado, %d contagens/mV).", deviceName, port, countsPerMV)
+			dynCap.readyAt = now
+			dynCap.settleReleasedEarly = early
+			if early {
+				// a janela estavel ja conta como tracado assentado
+				rate := int64(dynCap.sampleRateLocked())
+				dynCap.readyTotal = dynCap.total - int64(settleStableWindow.Seconds())*rate
+				if dynCap.readyTotal < dynCap.gapAtTotal {
+					dynCap.readyTotal = dynCap.gapAtTotal
+				}
+			} else {
+				dynCap.readyTotal = dynCap.total
+			}
+			wasRecal := dynCap.recalibrating
+			dynCap.recalibrating = false
+			if wasRecal {
+				dynCap.message = fmt.Sprintf("%s recalibrado e pronto na %s (%d contagens/mV).", deviceName, port, countsPerMV)
+			} else {
+				dynCap.message = fmt.Sprintf("%s pronto na %s (calibrado, %d contagens/mV).", deviceName, port, countsPerMV)
+			}
 			dynCap.mu.Unlock()
-			diagEvent("%s: assentamento terminado na %s, pronto para registrar", deviceName, port)
+			if early {
+				diagEvent("%s: tracado estavel, liberado sem esperar o assentamento completo na %s", deviceName, port)
+			} else {
+				diagEvent("%s: assentamento terminado na %s, pronto para registrar", deviceName, port)
+			}
 			return
 		}
-		dynCap.message = fmt.Sprintf("Preparando o %s… o tracado enquadra em %d s.", deviceName, int(left.Seconds())+1)
+		if dynCap.recalibrating {
+			fast := dynCap.settleFastSecondsLeftLocked(now)
+			if fast > 0 {
+				dynCap.message = fmt.Sprintf("Recalibrando o %s para o próximo paciente… libera assim que o traçado estabilizar (cerca de %d s).", deviceName, fast)
+			} else {
+				dynCap.message = fmt.Sprintf("Recalibrando o %s… aguardando o traçado estabilizar.", deviceName)
+			}
+		} else {
+			fast := dynCap.settleFastSecondsLeftLocked(now)
+			if fast > 0 {
+				dynCap.message = fmt.Sprintf("Preparando o %s… libera assim que o traçado estabilizar (cerca de %d s).", deviceName, fast)
+			} else {
+				dynCap.message = fmt.Sprintf("Preparando o %s… aguardando o traçado estabilizar.", deviceName)
+			}
+		}
 		dynCap.mu.Unlock()
 		<-ticker.C
 	}

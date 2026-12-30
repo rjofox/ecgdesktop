@@ -25,6 +25,9 @@ import (
 // baseline 0,05 Hz, notch ligado, filtro automatico ligado,
 // grade ligada, zoom 100%).
 func normalizeDisplayConfig(c *Config) {
+	if c.ThemeMode != "claro" {
+		c.ThemeMode = "escuro" // azul atual e o padrao
+	}
 	if c.DisplaySpeedMMs != 12.5 && c.DisplaySpeedMMs != 25 && c.DisplaySpeedMMs != 50 {
 		c.DisplaySpeedMMs = 25
 	}
@@ -135,6 +138,12 @@ func applyDisplayParams(d *Config) {
 	}
 	if d.BasicModeEnabled != nil {
 		cfg.BasicModeEnabled = d.BasicModeEnabled
+	}
+	if d.CableTestEnabled != nil {
+		cfg.CableTestEnabled = d.CableTestEnabled
+	}
+	if d.ThemeMode != "" {
+		cfg.ThemeMode = d.ThemeMode
 	}
 	if strings.TrimSpace(d.DoctorName) != "" {
 		cfg.DoctorName = d.DoctorName

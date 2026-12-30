@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-// v0.19.3: modo basico em Configuracao (executavel e web):
+// v0.19.7: modo basico em Configuracao (executavel e web):
 // esconde painel lateral e rodape de medidas/filtros e o
 // tracado cobre toda a area. Desligado por padrao, persistido.
 func TestModoBasico193(t *testing.T) {
-	if appVersion != "0.19.3" {
+	if appVersion != "0.19.7" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

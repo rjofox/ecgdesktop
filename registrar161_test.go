@@ -9,7 +9,7 @@ import (
 // v0.19.0: a funcao de capturar o tracado chama-se Registrar
 // (antes Gravar), no desktop e na web, com atalho Ctrl+R.
 func TestRegistrar161(t *testing.T) {
-	if appVersion != "0.19.3" {
+	if appVersion != "0.19.7" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	for _, f := range []string{"ui.html", "piloto.html", "layout_exato.js", "manual-enfermeiro.html"} {

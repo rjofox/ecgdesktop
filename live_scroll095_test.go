@@ -39,7 +39,7 @@ func TestLiveRolaPreenchendoLargura095(t *testing.T) {
 		"Filtro 60Hz", "Filtro Muscular",
 		`<h2>Exame Eletrocardiograma — <span id="examState">Parado</span></h2>`,
 		"$('examState').textContent=(state==='rodando'||state==='conectando')?'Em Execução':'Parado';",
-		"ctx.strokeStyle='#fff';ctx.lineWidth=1.4",
+		"ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=1.4",
 		// fechar a aba/janela do navegador pede confirmacao se
 		// gravando ou com registro nao salvo
 		"if(pendingRecords.length||capturingNow){ev.preventDefault();ev.returnValue='';}",

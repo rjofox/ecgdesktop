@@ -11,7 +11,7 @@ const DESKTOP=!!document.getElementById('liveCanvas');
 const $=id=>document.getElementById(id);
 window.ecgLeadLabel=n=>({D1:'DI',D2:'DII',D3:'DIII',AVR:'aVR',AVL:'aVL',AVF:'aVF'})[n]||n;
 window.ECG_PARAMS={speed:25,gain:10,format:'3x4-d2',redeHz:60,muscularHz:35,
-  baselineHz:0.05,notch:true,autoFilter:true,grid:true,zoom:100,quality:true,basic:false};
+  baselineHz:0.05,notch:true,autoFilter:true,grid:true,zoom:100,quality:true,basic:false,cable:false,theme:'escuro'};
 let examNumber='',examAt=null,acqStart=null,qualityData=null,lastStatus={};
 
 const css=`
@@ -136,6 +136,155 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 #ecgShell.ecg-basic .ecg-side,#ecgShell.ecg-basic .ecg-footer{display:none!important}
 #ecgShell.ecg-basic .ecg-content{grid-template-columns:minmax(0,1fr)}
 #ecgShell.ecg-basic .ecg-patientbar{grid-template-columns:minmax(0,1fr)}
+/* teste de cabo (v0.19.4): lateral so Qualidade do Sinal/cabo,
+   FC lateral fora, Dispositivo/Parametros no rodape; derivações
+   e layout principal preservados ao desabilitar */
+#ecgCableBox{display:none}
+#ecgShell.ecg-cable #ecgCableBox{display:block}
+#ecgShell.ecg-cable #ecgFCPanel{display:none!important}
+#ecgShell.ecg-cable .ecg-side{overflow:auto}
+#ecgShell.ecg-cable #ecgQualityPanel{flex:1}
+.ecg-cable-alert{border:1px solid #ff8a65;background:rgba(120,20,10,.55);
+ border-radius:7px;padding:9px 11px;margin:8px 0}
+.ecg-cable-alert.ok{border-color:#35d07f;background:rgba(0,80,40,.35)}
+.ecg-cable-alert .t{font-weight:800;font-size:16px}
+.ecg-cable-alert .lead{font-size:24px;font-weight:900;line-height:1.1}
+.ecg-cable-alert .sub{color:#ffd9d2;font-size:13px}
+.ecg-cable-alert.ok .sub{color:#c8f5dc}
+.ecg-contact-list{margin:6px 0;border:1px solid #17548f;border-radius:7px;overflow:hidden}
+.ecg-contact-list .row{display:flex;justify-content:space-between;padding:5px 9px;font-size:14px}
+.ecg-contact-list .row.bad{background:rgba(180,30,30,.45);font-weight:700}
+.ecg-contact-list .bom{color:#35d07f;font-weight:700}.ecg-contact-list .ruim{color:#ff8a80;font-weight:800}
+.ecg-contact-list .regular{color:#ffb020;font-weight:700}.ecg-contact-list .sem{color:#9db8d6}
+ border:1px solid #17548f;border-radius:7px;color:#dceaff;font-size:12px}
+ border:2px solid rgba(185,206,230,.75);border-radius:50%}
+ border:2px solid rgba(185,206,230,.55);border-radius:48px 48px 18px 18px}
+.ecg-cable-swap{width:100%;margin-top:10px;padding:10px 12px;border-radius:8px;
+ border:1px solid #35d07f;background:rgba(0,80,40,.45);color:#eafff2;
+ font-size:15px;font-weight:700;cursor:pointer}
+.ecg-cable-swap:hover:not(:disabled){background:rgba(0,110,55,.6)}
+.ecg-cable-swap:disabled{opacity:.55;cursor:default}
+.ecg-cable-general{margin-top:8px}.ecg-cable-rec{color:#b9cee6;font-size:13px;margin-top:8px;line-height:1.35}
+#ecgShell.ecg-cable .ecg-footer{align-items:stretch}
+#ecgShell.ecg-cable #ecgDevicePanel,#ecgShell.ecg-cable #ecgParamsPanel{
+ margin-left:10px;min-width:230px;flex:0 1 280px}
+#ecgShell.ecg-cable #ecgParamsPanel select{min-width:104px}
+#ecgShell.ecg-cable .ecg-contact-list{display:grid;grid-template-columns:1fr 1fr}
+#ecgShell.ecg-cable .ecg-contact-list .row{padding:3px 8px;font-size:13px}
+#ecgShell.ecg-cable .ecg-footer{flex-wrap:nowrap;overflow-x:auto}
+#ecgShell.ecg-cable #ecgDevicePanel .ecg-kv{font-size:12px;padding:1px 0}
+#ecgShell.ecg-cable #ecgParamsPanel label{font-size:13px;margin:2px 0}
+#ecgShell.ecg-cable #ecgDevicePanel h3,#ecgShell.ecg-cable #ecgParamsPanel h3{margin-bottom:2px}
+#ecgShell.ecg-cable .ecg-content{grid-template-columns:minmax(0,1fr) 320px}
+#ecgShell.ecg-cable #ecgDevicePanel,#ecgShell.ecg-cable #ecgParamsPanel{min-width:205px;flex-basis:215px;margin-left:6px}
+#ecgShell.ecg-cable .ecg-measure{min-width:58px;padding:2px 8px}
+#ecgShell.ecg-cable .ecg-filters{padding:0 8px;gap:5px 8px}
+#ecgShell.ecg-cable .ecg-ready{padding-left:8px;font-size:14px}
+#ecgShell.ecg-cable #ecgElectrodes{display:none}
+
+/* modo claro (v0.19.6): fundo claro, texto escuro, grade rosa e
+   tracado escuro; o escuro azul continua sendo o padrao */
+html[data-theme="claro"]{color-scheme:light}
+html[data-theme="claro"] body{background:#eef3f8!important;color:#102a43}
+html[data-theme="claro"] #ecgShell{background:linear-gradient(180deg,#f7fafc,#e8eff6);color:#102a43}
+html[data-theme="claro"] .ecg-titlebar{background:#ffffff;border-bottom-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .ecg-menubar{background:#eef3f8}
+html[data-theme="claro"] .ecg-menu>button{color:#102a43}
+html[data-theme="claro"] .ecg-menu>button:hover,html[data-theme="claro"] .ecg-menu.open>button{background:#dbeafe}
+html[data-theme="claro"] .ecg-dropdown{background:#fff;border-color:#bcd7f2}
+html[data-theme="claro"] .ecg-dropdown button{color:#102a43}
+html[data-theme="claro"] .ecg-dropdown button:hover:not(:disabled){background:#dbeafe}
+html[data-theme="claro"] .ecg-dropdown button:disabled{color:#486581}
+html[data-theme="claro"] .ecg-toolbar{background:linear-gradient(180deg,#ffffff,#eef3f8);border-bottom-color:#c9d8e8}
+html[data-theme="claro"] #ecgShell .ecg-toolbar button.tb-btn{background:linear-gradient(180deg,#ffffff,#e3edf7);border-color:#bcd7f2;color:#0b4f8a}
+html[data-theme="claro"] .ecg-toolbar button.tb-btn:hover:not(:disabled){background:linear-gradient(180deg,#eaf4ff,#dbeafe)}
+html[data-theme="claro"] .ecg-toolbar button.tb-btn:disabled{color:#7d97b5}
+html[data-theme="claro"] .ecg-devbox{border-left-color:#c9d8e8}
+html[data-theme="claro"] .ecg-devbox .sub,html[data-theme="claro"] .ecg-patientbar .lbl,
+html[data-theme="claro"] .ecg-q-sub,html[data-theme="claro"] .ecg-kv .k,
+html[data-theme="claro"] .ecg-measure .k,html[data-theme="claro"] .ecg-statusbar,
+html[data-theme="claro"] .ecg-cable-rec{color:#486581}
+html[data-theme="claro"] .ecg-patient-main{background:#ffffff;border-color:#c9d8e8}
+html[data-theme="claro"] .ecg-patient-main>div{border-right-color:#e3edf7}
+html[data-theme="claro"] .ecg-canvaswrap{background:#fff7f7;border-color:#efc9c9}
+html[data-theme="claro"] .ecg-canvaswrap canvas{background:#fff7f7}
+html[data-theme="claro"] .ecg-rhythm-label{color:#486581;text-shadow:none}
+html[data-theme="claro"] .ecg-panel{background:#ffffff;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .ecg-q-bar i{background:#e3edf7}
+html[data-theme="claro"] .ecg-mini-bar{background:#e3edf7}
+html[data-theme="claro"] .ecg-fc-unit,html[data-theme="claro"] .ecg-rhythm{color:#486581}
+html[data-theme="claro"] #ecgMiniTrace{background:#fff7f7}
+html[data-theme="claro"] .ecg-params label,html[data-theme="claro"] .ecg-filters{color:#102a43}
+html[data-theme="claro"] .ecg-params select,html[data-theme="claro"] .ecg-filters select{background:#fff;color:#102a43;border-color:#bcd7f2}
+html[data-theme="claro"] .ecg-footer{background:#ffffff;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .ecg-measure{border-right-color:#e3edf7}
+html[data-theme="claro"] .ecg-footer .fcbox{border-right-color:#e3edf7}
+html[data-theme="claro"] .ecg-switch i{background:#c9d8e8}
+html[data-theme="claro"] .ecg-zoom button{background:#fff;border-color:#bcd7f2;color:#0b4f8a}
+html[data-theme="claro"] .ecg-statusbar{background:#ffffff;border-top-color:#c9d8e8}
+html[data-theme="claro"] .ecg-contact-list{border-color:#c9d8e8}
+html[data-theme="claro"] .ecg-contact-list .sem{color:#7d97b5}
+html[data-theme="claro"] .ecg-cable-alert .sub{color:#7a1f14}
+html[data-theme="claro"] .ecg-cable-alert.ok .sub{color:#0e5c34}
+html[data-theme="claro"] .ecg-cable-swap{background:#e6f7ee;color:#0e5c34;border-color:#35d07f}
+html[data-theme="claro"] .card{background:#ffffff;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] input[type=text],html[data-theme="claro"] input[type=date],
+html[data-theme="claro"] input[type=number],html[data-theme="claro"] input[type=password],
+html[data-theme="claro"] input,html[data-theme="claro"] select,html[data-theme="claro"] textarea{background:#fff;color:#102a43;border-color:#bcd7f2}
+html[data-theme="claro"] select option{background:#fff;color:#102a43}
+html[data-theme="claro"] .config-tab{background:#eef3f8;color:#102a43;border-color:#c9d8e8}
+html[data-theme="claro"] .config-tab.active{background:#ffffff;color:#0b4f8a;border-color:#7fb3e0;box-shadow:inset 0 -3px 0 #0b5fae}
+html[data-theme="claro"] .muted,html[data-theme="claro"] .mut,html[data-theme="claro"] label{color:#486581}
+html[data-theme="claro"] #leadZoomPanel{background:#f7fafc;color:#102a43}
+html[data-theme="claro"] #leadZoomCanvas{background:#fff7f7;border-color:#efc9c9}
+html[data-theme="claro"] .exam-patient .field{background:#eef3f8;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .tag,html[data-theme="claro"] .badge{background:#dbeafe;color:#0b4f8a}
+html[data-theme="claro"] .support-box{background:#eef3f8;border-color:#c9d8e8;color:#102a43}
+
+/* v0.19.7 modo claro em todas as janelas/submenus: Configuracao,
+   Novo Exame (paciente), Salvar, avancadas, diagnostico, confirmacao
+   e derivacao ampliada claras; aba ativa clara (sem bloco azul) */
+html[data-theme="claro"]{--text:#102a43;--txt:#102a43;--muted:#486581;--line:#bcd7f2;--card:#ffffff;--bg:#eef3f8;--accent:#0b4f8a;--acc:#0b4f8a}
+html[data-theme="claro"] #configPanel,html[data-theme="claro"] #patientPanel,
+html[data-theme="claro"] #savePanel,html[data-theme="claro"] #advancedPanel,
+html[data-theme="claro"] #diagPanel,html[data-theme="claro"] #confirmPanel,
+html[data-theme="claro"] #leadZoomPanel{background:#ffffff;color:#102a43;border:1px solid #c9d8e8;box-shadow:0 18px 48px rgba(16,42,67,.22)}
+html[data-theme="claro"] #configOverlay,html[data-theme="claro"] #saveOverlay,
+html[data-theme="claro"] #patientOverlay,html[data-theme="claro"] #advancedOverlay,
+html[data-theme="claro"] #diagOverlay,html[data-theme="claro"] #confirmOverlay,
+html[data-theme="claro"] #leadZoomOverlay{background:rgba(72,101,129,.45)}
+html[data-theme="claro"] #configPanel h2,html[data-theme="claro"] #patientPanel h2,
+html[data-theme="claro"] #savePanel h2,html[data-theme="claro"] #advancedPanel h2,
+html[data-theme="claro"] #diagPanel h2,html[data-theme="claro"] #confirmPanel h2,
+html[data-theme="claro"] #leadZoomTitle{color:#102a43}
+html[data-theme="claro"] #leadZoomInfo{color:#486581}
+html[data-theme="claro"] .config-tabs{border-bottom-color:#c9d8e8}
+html[data-theme="claro"] button{background:#dbeafe;color:#0b4f8a;border:1px solid #7fb3e0}
+html[data-theme="claro"] button:hover:not(:disabled){background:#bfdbfe}
+html[data-theme="claro"] button.secondary{background:#ffffff;color:#102a43;border:1px solid #bcd7f2}
+html[data-theme="claro"] button.secondary:hover:not(:disabled){background:#eef3f8}
+html[data-theme="claro"] button:disabled{background:#eef3f8;color:#7d97b5;border-color:#d7e3ef}
+html[data-theme="claro"] .step,html[data-theme="claro"] .record-row,
+html[data-theme="claro"] .exam-patient .field{background:#f7fafc;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .exam-patient .field small{color:#486581}
+html[data-theme="claro"] .exam-patient .field strong{color:#102a43}
+html[data-theme="claro"] td,html[data-theme="claro"] th{border-bottom-color:#d7e3ef;color:#102a43}
+html[data-theme="claro"] a{color:#0b5fae}
+html[data-theme="claro"] input::placeholder,html[data-theme="claro"] textarea::placeholder{color:#7d97b5}
+html[data-theme="claro"] input:-webkit-autofill{-webkit-text-fill-color:#102a43;-webkit-box-shadow:0 0 0 40px #ffffff inset}
+html[data-theme="claro"] #heartRateBox,html[data-theme="claro"] #heartRateBox.empty{background:#ffffff;border-color:#c9d8e8}
+html[data-theme="claro"] header{background:#ffffff;border-bottom-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] .live-footer,html[data-theme="claro"] #signalQuality{background:#ffffff;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] #deviceStatus,html[data-theme="claro"] #patientSummary,
+html[data-theme="claro"] #recordsCounter,html[data-theme="claro"] #liveStatus{background:#ffffff;border-color:#c9d8e8;color:#102a43}
+html[data-theme="claro"] #liveCanvas,html[data-theme="claro"] #examViewCanvas,
+html[data-theme="claro"] #leadZoomCanvas{background:#fff7f7;border-color:#efc9c9}
+html[data-theme="claro"] #deviceNotice{background:#ffffff;color:#102a43;border-color:#7fb3e0}
+html[data-theme="claro"] #deviceNoticeDetail{color:#486581}
+html[data-theme="claro"] #deviceNotice.error{background:#fff1f0;color:#7a1f14;border-color:#f0a49c}
+html[data-theme="claro"] #deviceNotice.error #deviceNoticeDetail{color:#7a1f14}
+html[data-theme="claro"] #deviceNotice.ready{background:#e6f7ee;color:#0e5c34;border-color:#35d07f}
+html[data-theme="claro"] #deviceNotice.ready #deviceNoticeDetail{color:#0e5c34}
 body.ecg-exact main{padding:0!important;max-width:none!important;margin:0!important}
 body.ecg-exact header{display:none!important}
 @media(max-width:1250px){
@@ -339,22 +488,33 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
        <div class="ecg-kv"><span class="k">Ruído de rede:</span><span class="v" id="ecgQNetwork">Indisponível</span></div>
        <div class="ecg-kv"><span class="k">Artefatos:</span><span class="v" id="ecgQArtifacts">Indisponível</span></div>
        <div class="ecg-kv"><span class="k">Contato de eletrodos:</span><span class="v" id="ecgQContact">Indisponível</span></div>
+       <div id="ecgCableBox">
+         <div class="ecg-cable-alert" id="ecgCableAlert"><div class="t">⚠ Cabo danificado</div>
+           <div class="lead" id="ecgCableLead">—</div><div class="sub" id="ecgCableSub">verificar</div></div>
+                  <button type="button" class="ecg-cable-swap" id="ecgCableSwap">Troca de cabo</button>
+         <div class="ecg-cable-rec">Trocou o cabo? Clique em Troca de cabo: recalibra na hora, sem fechar o programa, e o aviso fica só no rodapé.</div>
+         <h3>Contato de eletrodos</h3><div class="ecg-contact-list" id="ecgContactList"></div>
+         <div class="ecg-cable-general"><strong>Qualidade geral</strong>
+           <div class="ecg-q-bar" id="ecgCableBar"></div>
+           <div class="ecg-kv"><span class="k" id="ecgCableOk">— derivações OK</span><span class="v" id="ecgCableScore">--%</span></div></div>
+         <div class="ecg-cable-rec" id="ecgCableRec">Recomenda-se verificar o cabo e o contato do eletrodo antes de finalizar o exame.</div>
+       </div>
      </div>
-     <div class="ecg-panel">
+     <div class="ecg-panel" id="ecgFCPanel">
        <h3>FC (Frequência Cardíaca)</h3>
        <div class="ecg-fc"><div class="ecg-heart">♥</div>
          <div><span class="ecg-fc-num" id="ecgFC">--</span> <span class="ecg-fc-unit">bpm</span>
          <div class="ecg-rhythm" id="ecgRhythm">Ritmo: não classificado<br>Regularidade: --</div></div></div>
        <canvas id="ecgMiniTrace" width="520" height="104"></canvas>
      </div>
-     <div class="ecg-panel">
+     <div class="ecg-panel" id="ecgDevicePanel">
        <h3>Dispositivo</h3>
        <div class="ecg-kv"><span class="k">Bateria</span><span class="v" id="ecgBattery">indisponível</span></div>
        <div class="ecg-kv"><span class="k">Conexão USB</span><span class="v" id="ecgUSB">—</span></div>
        <div class="ecg-kv"><span class="k">Memória</span><span class="v" id="ecgDisk">indisponível</span></div>
        <div class="ecg-kv"><span class="k">Calibração</span><span class="v" id="ecgCalib">10 mm/mV</span></div>
      </div>
-     <div class="ecg-panel ecg-params">
+     <div class="ecg-panel ecg-params" id="ecgParamsPanel">
        <h3>Parâmetros</h3>
        <label>Velocidade: <select id="ecgParamSpeed">
          <option value="12.5">12,5 mm/s</option><option value="25" selected>25 mm/s</option>
@@ -369,7 +529,7 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
      </div>
    </aside>
  </div>
- <div class="ecg-footer">
+ <div class="ecg-footer" id="ecgFooter">
    <div class="fcbox"><span>FC:</span><span class="heart">♥</span>
      <span class="num" id="ecgFCFooter">--</span><span>bpm</span></div>
    <div class="ecg-measure"><div class="k">PR:</div><div class="v" id="ecgPR">-- ms</div></div>
@@ -426,6 +586,7 @@ shell.querySelector('#ecgQualitySlot').appendChild(shell.querySelector('#ecgQual
 })();
 const qbar=shell.querySelector('#ecgQBar');
 for(let i=0;i<20;i++)qbar.appendChild(document.createElement('i'));
+const cbar=shell.querySelector('#ecgCableBar');for(let i=0;i<20;i++)cbar.appendChild(document.createElement('i'));
 
 /* botoes/menus por modo, reaproveitando as funcoes existentes */
 function tbBtn(id,icon,label,onclick){
@@ -593,8 +754,39 @@ if(DESKTOP){
   ]));
 }
 
+/* recalibracao curta entre pacientes / troca de cabo (v0.19.5):
+   dispara calibracao completa sem fechar o programa; aviso so no
+   rodape (ecgReadyText), sem cartao grande no centro. */
+window.ecgRecalibrar=async function(motivo){
+ const ready=$('ecgReadyText');if(ready)ready.textContent='Recalibrando…';
+ const btn=$('ecgCableSwap');if(btn)btn.disabled=true;
+ try{
+  const r=await fetch(DESKTOP?'/api/dynamis/recalibrar':'/api/cliente/recalibrar',
+   {method:'POST',headers:{'Content-Type':'application/json','X-Piloto':'1'},
+    body:JSON.stringify({motivo:motivo||'novo-exame'})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'nao consegui recalibrar agora.');
+  if(ready)ready.textContent='Recalibrando…';
+  return j;
+ }catch(e){
+  if(ready)ready.textContent=e.message;
+  if(btn)btn.disabled=false;
+  throw e;
+ }
+};
+const cableSwapBtn=$('ecgCableSwap');
+if(cableSwapBtn)cableSwapBtn.onclick=()=>{window.ecgRecalibrar('troca-de-cabo').catch(()=>{});};
+
 /* ---------- parametros/filtros ---------- */
+window.ecgThemeLight=()=>ECG_PARAMS.theme==='claro';
+function applyTheme(){
+ document.documentElement.dataset.theme=ECG_PARAMS.theme==='claro'?'claro':'escuro';
+ document.body.classList.toggle('ecg-light',ECG_PARAMS.theme==='claro');
+ const tm=$('theme_mode');if(tm)tm.value=ECG_PARAMS.theme;
+ const ctm=$('cfg_theme_mode');if(ctm)ctm.value=ECG_PARAMS.theme;
+}
 function syncParamUI(){
+ applyTheme();
  $('ecgParamSpeed').value=String(ECG_PARAMS.speed);
  $('ecgParamGain').value=String(ECG_PARAMS.gain);
  $('ecgParamFormat').value=ECG_PARAMS.format;
@@ -609,8 +801,16 @@ function syncParamUI(){
    '<br>'+String(ECG_PARAMS.speed).replace('.',',')+' mm/s&nbsp;&nbsp;'+ECG_PARAMS.gain+' mm/mV';
  $('ecgScaleBar').innerHTML=ECG_PARAMS.gain+' mm/mV&nbsp;&nbsp;'+
    String(ECG_PARAMS.speed).replace('.',',')+' mm/s';
- $('ecgQualityPanel').style.display=ECG_PARAMS.quality?'':'none';
- shell.classList.toggle('ecg-basic',!!ECG_PARAMS.basic);
+ const cableOn=!!ECG_PARAMS.cable;
+ // teste de cabo tem prioridade visual sobre modo basico;
+ // desabilitado, paineis voltam exatamente ao layout principal
+ shell.classList.toggle('ecg-cable',cableOn);
+ shell.classList.toggle('ecg-basic',!!ECG_PARAMS.basic&&!cableOn);
+ $('ecgQualityPanel').style.display=(ECG_PARAMS.quality||cableOn)?'':'none';
+ const side=shell.querySelector('.ecg-side'),footer=$('ecgFooter');
+ const dev=$('ecgDevicePanel'),par=$('ecgParamsPanel'),fcP=$('ecgFCPanel');
+ if(cableOn){footer.appendChild(dev);footer.appendChild(par);}
+ else{side.appendChild(fcP);side.appendChild(dev);side.appendChild(par);}
 
  const f60=$('filter_60hz'),fm=$('filter_muscular');
  if(f60)f60.checked=ECG_PARAMS.redeHz!==0&&ECG_PARAMS.notch;
@@ -619,6 +819,12 @@ function syncParamUI(){
  const sq=$('signal_quality_enabled');if(sq)sq.checked=!!ECG_PARAMS.quality;
  const bm=$('basic_mode_enabled');if(bm)bm.checked=!!ECG_PARAMS.basic;
  const cbm=$('cfg_basic_mode_enabled');if(cbm)cbm.checked=!!ECG_PARAMS.basic;
+ const ct=$('cable_test_enabled');if(ct)ct.checked=!!ECG_PARAMS.cable;
+ const tm=$('theme_mode');
+if(tm)tm.addEventListener('change',()=>{ECG_PARAMS.theme=tm.value;syncParamUI();redraw();});
+const ctm=$('cfg_theme_mode');
+if(ctm)ctm.addEventListener('change',()=>{ECG_PARAMS.theme=ctm.value;syncParamUI();redraw();});
+const cct=$('cfg_cable_test_enabled');if(cct)cct.checked=!!ECG_PARAMS.cable;
 }
 function redraw(){try{drawLive();}catch(e){}try{drawLeadZoom();}catch(e){}}
 let saveTimer=null;
@@ -637,7 +843,7 @@ function persistParams(){
          filter_muscular_hz:ECG_PARAMS.muscularHz,baseline_hz:ECG_PARAMS.baselineHz,
          notch_enabled:ECG_PARAMS.notch,auto_filter:ECG_PARAMS.autoFilter,
          grid_enabled:ECG_PARAMS.grid,zoom_pct:ECG_PARAMS.zoom,
-         signal_quality_enabled:ECG_PARAMS.quality,basic_mode_enabled:ECG_PARAMS.basic}};
+         signal_quality_enabled:ECG_PARAMS.quality,basic_mode_enabled:ECG_PARAMS.basic,cable_test_enabled:ECG_PARAMS.cable,theme_mode:ECG_PARAMS.theme}};
      fetch('/api/cliente/filtros',{method:'POST',headers:{'Content-Type':'application/json','X-Piloto':'1'},
        body:JSON.stringify(body)}).catch(()=>{});
    }
@@ -664,6 +870,9 @@ window.ecgApplyConfigParams=function(c){
    ECG_PARAMS.quality=!!c.signal_quality_enabled;
  if(c.basic_mode_enabled!==undefined&&c.basic_mode_enabled!==null)
    ECG_PARAMS.basic=!!c.basic_mode_enabled;
+ if(c.cable_test_enabled!==undefined&&c.cable_test_enabled!==null)
+   ECG_PARAMS.cable=!!c.cable_test_enabled;
+ if(c.theme_mode)ECG_PARAMS.theme=c.theme_mode==='claro'?'claro':'escuro';
  syncParamUI();redraw();
 };
 $('ecgParamSpeed').onchange=e=>{ECG_PARAMS.speed=parseFloat(e.target.value);persistParams();};
@@ -697,6 +906,12 @@ if(bm)bm.addEventListener('change',()=>{ECG_PARAMS.basic=bm.checked;syncParamUI(
 const cbm=$('cfg_basic_mode_enabled');
 if(cbm)cbm.addEventListener('change',()=>{ECG_PARAMS.basic=cbm.checked;syncParamUI();
  requestAnimationFrame(redraw);});
+const ct=$('cable_test_enabled');
+if(ct)ct.addEventListener('change',()=>{ECG_PARAMS.cable=ct.checked;syncParamUI();
+ requestAnimationFrame(redraw);fetchQuality();});
+const cct=$('cfg_cable_test_enabled');
+if(cct)cct.addEventListener('change',()=>{ECG_PARAMS.cable=cct.checked;syncParamUI();
+ requestAnimationFrame(redraw);fetchQuality();});
 if(!DESKTOP){
  try{const saved=JSON.parse(localStorage.getItem('ecg-params')||'null');
    if(saved)Object.assign(ECG_PARAMS,saved);}catch(e){}
@@ -729,14 +944,14 @@ function drawMini(){
  ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();
  if(vals.length<2)return;
  const med=median(vals),amp=Math.max(30,percentile(vals,0.995)-med);
- ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();
+ ctx.strokeStyle=ECG_PARAMS.theme==='claro'?'#111':'#fff';ctx.lineWidth=2;ctx.beginPath();
  vals.forEach((v,i)=>{const x=i/(vals.length-1)*w;
    let y=h/2-(v-med)/amp*(h/2-6);y=Math.max(3,Math.min(h-3,y));
    i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
  ctx.stroke();
 }
 function renderQuality(){
- if(!ECG_PARAMS.quality)return;
+ if(!ECG_PARAMS.quality&&!ECG_PARAMS.cable)return;
  const q=qualityData;
  const label=$('ecgQLabel'),sub=$('ecgQSub'),check=$('ecgQCheck');
  if(!q){label.textContent='Sem sinal';label.className='ecg-q-label bad';
@@ -755,9 +970,41 @@ function renderQuality(){
    $('ecgQArtifacts').textContent=q.artifacts||'Indisponível';
    $('ecgQContact').textContent=q.contact||'Indisponível';
  }
+ renderCable(q);
+}
+function renderCable(q){
+ if(!ECG_PARAMS.cable)return;
+ const alert=$('ecgCableAlert'),lead=$('ecgCableLead'),sub=$('ecgCableSub');
+ const suspects=(q&&q.cable_leads)||[];
+ const names=suspects.map(n=>window.ecgLeadLabel(n)).join(', ');
+ if(q&&q.cable_status==='suspeito'){
+   alert.className='ecg-cable-alert';alert.querySelector('.t').textContent='⚠ Cabo danificado';
+   lead.textContent=names;sub.textContent='verificar cabo e eletrodo';
+ }else if(q&&q.cable_status==='sem_suspeita'){
+   alert.className='ecg-cable-alert ok';alert.querySelector('.t').textContent='✓ Teste de cabo';
+   lead.textContent='Sem suspeita';sub.textContent='nenhuma derivação isolada ruim';
+ }else{
+   alert.className='ecg-cable-alert';alert.querySelector('.t').textContent='⚠ Teste de cabo';
+   lead.textContent='Sem sinal';sub.textContent='aguardando aparelho para avaliar';
+ }
+ const stTxt={bom:['Bom','bom','✓'],atencao:['Regular','regular','!'],
+   solto:['Ruim','ruim','✕'],sem_sinal:['Sem sinal','sem','•']};
+ const electrodes=(q&&q.electrodes)||['RA','LA','LL','RL','V1','V2','V3','V4','V5','V6']
+   .map(name=>({name,status:'sem_sinal'}));
+ $('ecgContactList').innerHTML=electrodes.map(e=>{
+   const t=stTxt[e.status]||stTxt.sem_sinal;
+   return '<div class="row'+(e.status==='solto'?' bad':'')+'"><span>'+t[2]+' '+esc(e.name)+
+     '</span><span class="'+t[1]+'">'+t[0]+'</span></div>';}).join('');
+ const score=q?(q.score||0):0,ok=q?(q.leads||[]).filter(x=>x.status==='bom').length:0;
+ $('ecgCableScore').textContent=q?score+'%':'--%';
+ $('ecgCableOk').textContent=q?ok+' de 12 derivações OK':'— derivações OK';
+ const bars=cbar.children,on=Math.round(score/5);
+ for(let i=0;i<bars.length;i++)bars[i].className=i<on?'on':'';
+ $('ecgCableRec').textContent=(q&&q.cable_message)||
+   'Sem sinal suficiente para testar o cabo.';
 }
 async function fetchQuality(){
- if(!ECG_PARAMS.quality||ECG_PARAMS.basic)return;
+ if((!ECG_PARAMS.quality&&!ECG_PARAMS.cable)||(ECG_PARAMS.basic&&!ECG_PARAMS.cable))return;
  try{
    const r=await fetch(DESKTOP?'/api/qualidade':'/api/cliente/qualidade',
      {headers:{'X-Piloto':'1'}});
@@ -811,7 +1058,7 @@ function tick(){
  $('ecgExamAt').textContent=p.at?fmtClock(new Date(p.at)):'--';
  $('ecgReqDoctor').textContent=p.doctor||doc||'--';
  $('ecgIndication').textContent=p.indication||'--';
- $('ecgAcqStatus').textContent=running?(ready?'Em aquisição':'Preparando'):
+ $('ecgAcqStatus').textContent=st.recalibrating?'Recalibrando':running?(ready?'Em aquisição':'Preparando'):
    connecting?'Conectando':state==='erro'?'Erro':'Parado';
  const recording=DESKTOP?(typeof capturingNow!=='undefined'&&capturingNow):
    (typeof recordingNow!=='undefined'&&recordingNow);
@@ -835,8 +1082,11 @@ function tick(){
  $('ecgAxisT').textContent=(m.axisT===null?'--':m.axisT)+'°';
  const readyNow=ready&&running;
  $('ecgReadyDot').className='ecg-dot '+(readyNow?'':running||connecting?'wait':'off');
- $('ecgReadyText').textContent=readyNow?'Pronto para registrar':
+ $('ecgReadyText').textContent=st.recalibrating?'Recalibrando…':
+   readyNow?'Pronto para registrar':
    running?'Preparando o aparelho':connecting?'Conectando…':'Aguardando aparelho';
+ const swapBtn=$('ecgCableSwap');
+ if(swapBtn)swapBtn.disabled=!!st.recalibrating||recording;
  drawMini();
 }
 syncParamUI();tick();

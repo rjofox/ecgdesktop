@@ -335,8 +335,41 @@ func signalQuality() map[string]any {
 			contact = "Regular"
 		}
 	}
+	// Teste de cabo: suspeita (nao confirmacao) quando poucas
+	// derivacoes estao saturadas/planas/muito ruidosas e as demais
+	// estao boas. Pode ser cabo, contato ou eletrodo.
+	cableLeads := []string{}
+	cableStatus := "indisponivel"
+	if overall != "sem_sinal" {
+		noises := []float64{}
+		good := 0
+		for _, q := range leads {
+			noises = append(noises, q.Noise)
+			if q.Status == "bom" { good++ }
+		}
+		for i := 0; i < len(noises); i++ {
+			for j := i + 1; j < len(noises); j++ {
+				if noises[j] < noises[i] { noises[i], noises[j] = noises[j], noises[i] }
+			}
+		}
+		medNoise := noises[len(noises)/2]
+		for _, q := range leads {
+			isolated := q.Saturation > 20 || q.Amplitude < 5 ||
+				(q.Noise > 25 && q.Noise > 3*math.Max(medNoise, 1))
+			if isolated && good >= 8 { cableLeads = append(cableLeads, q.Lead) }
+		}
+		if len(cableLeads) > 0 { cableStatus = "suspeito" } else { cableStatus = "sem_suspeita" }
+	}
+	cableMessage := "Sem suspeita de cabo danificado nas derivações avaliadas."
+	if cableStatus == "suspeito" {
+		cableMessage = "Suspeita de cabo danificado ou mau contato: verificar cabo e eletrodo da derivação indicada. Não é confirmação."
+	} else if cableStatus == "indisponivel" {
+		cableMessage = "Sem sinal suficiente para testar o cabo."
+	}
 	return map[string]any{
 		"overall": overall, "message": msg, "leads": leads,
+		"cable_status": cableStatus, "cable_leads": cableLeads,
+		"cable_message": cableMessage,
 		"seconds": float64(n) / float64(rate),
 		"score":   score, "label": label, "electrodes": electrodes,
 		"network_noise": networkLevel, "network_ratio": networkRatio,

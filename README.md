@@ -32,6 +32,8 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 18. [Unidade no topo, filtro padrão, derivação ampliada e impressora](docs/18-unidade-filtro-zoom-impressora.md)
 19. [Enviar exame, paciente aberto e cadastro da unidade com logotipo](docs/19-enviar-exame-paciente-unidade-logo.md)
 20. [Modo básico](docs/20-modo-basico.md)
+21. [Teste de cabo](docs/21-teste-de-cabo.md)
+22. [Recalibração curta entre pacientes](docs/22-recalibracao-entre-pacientes.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -43,6 +45,54 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.19.7: Teste de cabo sem o boneco
+
+- Snapshot da v0.19.6 antes:
+  `ECG-Snapshot-v0.19.6-antes-sem-boneco.zip`.
+- No modo **Teste de cabo**, retirado o boneco com as marcações
+  de posição do corpo (RA/LA/LL/RL/V1–V6 no desenho). Ficam o
+  alerta de cabo danificado, o botão Troca de cabo, a lista
+  Contato de eletrodos, a qualidade geral e a recomendação.
+  Layout principal e demais modos sem alteração. Só exibição;
+  exame só em `.ecgpack`.
+- **Modo claro em todas as janelas/submenus**: Configuração
+  (aba ativa clara, sem bloco azul), Novo Exame, Salvar,
+  Opções avançadas, Diagnóstico, confirmação e derivação
+  ampliada claras, desktop e web. Rótulos das derivações
+  (DI, DII, V1…) com **fundo branco e nome preto** no modo
+  claro (solto continua vermelho de alerta).
+- **Configuração sempre abre rolada no topo**, desktop e web.
+
+## v0.19.5: Recalibração curta entre pacientes
+
+- Snapshot da v0.19.4 antes:
+  `ECG-Snapshot-v0.19.4-antes-recalibracao.zip`.
+- **Novo Exame recalibra sempre** entre um paciente e outro, sem
+  fechar o programa: limpa trava/buffer do cabo anterior e refaz
+  handshake + calibração completa (Dynamis reinicia a sessão).
+  Corrige o defeito que persistia após trocar o cabo e só sumia
+  fechando/reabrindo.
+- **Botão Troca de cabo** no modo Teste de cabo dispara a mesma
+  recalibração curta.
+- **Aviso só no rodapé** ("Recalibrando…"), sem cartão grande.
+- Liberação por estabilidade: mínimo de 5 s + 2 s de traçado
+  estável após calibrar, sem esperar os 35 s fixos; sem
+  estabilizar, teto de 35 s e aviso de qualidade continua.
+
+## v0.19.4: Teste de cabo
+
+- Snapshot da v0.19.3 antes:
+  `ECG-Snapshot-v0.19.3-antes-teste-cabo.zip`.
+- **Teste de cabo em Configuração** (junto ao modo básico,
+  executável e web da Unidade), desligado por padrão e
+  persistido. Desabilitado, **layout principal preservado**.
+  Habilitado: lateral só Qualidade do Sinal com alerta de cabo
+  danificado, contato/posição dos eletrodos e qualidade geral;
+  FC lateral fora; Dispositivo e Parâmetros no rodapé;
+  derivações como estavam. Suspeita por derivação isolada
+  saturada/plana/ruidosa — verificar cabo e contato, não é
+  confirmação. Só exibição; exame só em `.ecgpack`.
 
 ## v0.19.3: Modo básico
 

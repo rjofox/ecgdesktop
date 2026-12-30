@@ -831,6 +831,11 @@ type dynCapture struct {
 	readyAt     time.Time
 	readyTotal  int64
 	calibration *wcCalibration
+	// recalibracao entre pacientes/troca de cabo (v0.19.5): aviso
+	// so no rodape, sem cartao grande; liberacao por estabilidade
+	recalibrating       bool
+	settleStableSince   time.Time
+	settleReleasedEarly bool
 	// latencia FTDI da porta do v5 (alvo 8 ms) e instancia do
 	// registro para o caminho elevado de aplicar
 	latencyMS       int
@@ -1583,9 +1588,16 @@ func (c *dynCapture) status() map[string]any {
 	// v5: contagem do assentamento, latencia e calibracao
 	phaseLeft := -1
 	if deviceCalibrated(c.deviceLocked()) && !c.readyAt.IsZero() && time.Now().Before(c.readyAt) {
-		phaseLeft = int(time.Until(c.readyAt).Seconds()) + 1
+		// v0.19.5: contagem do rodape e a do caminho rapido
+		// (minimo + estabilidade); sem estabilizar, espera ate 35 s
+		phaseLeft = c.settleFastSecondsLeftLocked(time.Now())
+		if phaseLeft < 0 {
+			phaseLeft = int(time.Until(c.readyAt).Seconds()) + 1
+		}
 	}
 	st["phase_seconds_left"] = phaseLeft
+	st["recalibrating"] = c.recalibrating
+	st["settle_released_early"] = c.settleReleasedEarly
 	st["latency_ms"] = c.latencyMS
 	st["latency_target_ms"] = wcLatencyMS
 	st["latency_needs_apply"] = c.deviceLocked() == deviceWinCardio && !c.replay &&
@@ -1912,6 +1924,7 @@ func dynStartSession(gen int64, preferred string) {
 	dynCap.state = dynStateRunning
 	dynCap.noteSessionStartedLocked()
 	dynCap.recoveryStage = 0 // fallback concluido: proximo ciclo recomeca no reset curto
+	dynCap.recalibrating = false // Dynamis nao calibra: sessao nova ja e a recalibracao
 	dynCap.phase = "pronto"
 	dynCap.readyAt = time.Time{}
 	dynCap.readyTotal = dynCap.total
@@ -1931,6 +1944,7 @@ func dynStartSession(gen int64, preferred string) {
 func (c *dynCapture) fail(gen int64, msg string) {
 	c.mu.Lock()
 	if c.gen == gen {
+		c.recalibrating = false
 		c.state = dynStateError
 		c.lastErr = msg
 		c.message = msg

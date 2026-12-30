@@ -376,6 +376,7 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/cliente/exames", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientExams))
 	mux.HandleFunc("/api/cliente/exames/", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientExamAction))
 	mux.HandleFunc("/api/ao-vivo", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleLive))
+	mux.HandleFunc("/api/cliente/recalibrar", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientRecalibrar))
 	mux.HandleFunc("/api/cliente/filtros", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientFilters))
 	mux.HandleFunc("/api/cliente/unidade/logo", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
 		handleUnitLogo(w, r)
@@ -457,6 +458,9 @@ func (s *pilotoServer) handler() http.Handler {
 		s.handleClientExamAction(w, r2, s.ponteSessaoCliente())
 	}, true))
 	mux.HandleFunc("/api/ponte/reiniciar-conexao", s.ponte(s.handlePilotoReiniciarConexao, true))
+	mux.HandleFunc("/api/ponte/recalibrar", s.ponte(func(w http.ResponseWriter, r *http.Request) {
+		s.handleClientRecalibrar(w, r, s.ponteSessaoCliente())
+	}, true))
 	mux.HandleFunc("/api/ponte/filtros", s.ponte(func(w http.ResponseWriter, r *http.Request) {
 		s.handleClientFilters(w, r, s.ponteSessaoCliente())
 	}, true))
@@ -618,6 +622,9 @@ func pilotoAgentReady(agent *pilotoAgent) (bool, string) {
 	ready, _ := st["ready"].(bool)
 	if state == dynStateRunning && ready {
 		return true, ""
+	}
+	if recal, _ := st["recalibrating"].(bool); recal {
+		return false, "Recalibrando para o próximo paciente… libera assim que o traçado estabilizar."
 	}
 	switch {
 	case phase == "calibrando":

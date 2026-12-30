@@ -427,10 +427,21 @@
     <div id="apiQueue"></div>
     </div>
     <div class="config-pane hidden" id="pane-avancadas">
+    <label>Aparência</label>
+    <select id="theme_mode" onchange="saveConfig()">
+      <option value="escuro">Modo escuro (azul, padrão)</option>
+      <option value="claro">Modo claro</option>
+    </select>
+    <p class="muted">O modo escuro azul é o padrão. O modo claro deixa o fundo claro, com grade rosa e traçado escuro. A escolha fica salva.</p>
     <label>Modo básico</label>
     <label style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--text)">
       <input type="checkbox" id="basic_mode_enabled" onchange="saveConfig()">
       Habilitar o modo básico: esconde o painel lateral e o rodapé de medidas/filtros, e o traçado cobre toda a área
+    </label>
+    <label>Teste de cabo</label>
+    <label style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--text)">
+      <input type="checkbox" id="cable_test_enabled" onchange="saveConfig()">
+      Habilitar o Teste de cabo: lateral só com Qualidade do Sinal e cabo danificado, sem FC lateral, Dispositivo e Parâmetros no rodapé; desabilitado volta ao layout principal
     </label>
     <label>Qualidade do Sinal (painel lateral)</label>
     <label style="display:flex;gap:6px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--text)">
@@ -603,7 +614,7 @@ function showConfigTab(name){
     diagTimer=setInterval(refreshDiagStatus,1000);
   }else if(diagTimer){clearInterval(diagTimer);diagTimer=null;refreshDiagStatus();}
 }
-function openConfig(tab){$('configOverlay').classList.remove('hidden');loadAPIStatus();loadPrinters();showConfigTab(tab||configTab);}
+function openConfig(tab){$('configOverlay').classList.remove('hidden');loadAPIStatus();loadPrinters();showConfigTab(tab||configTab);$('configOverlay').scrollTop=0;$('configPanel').scrollTop=0;}
 function closeConfig(){$('configOverlay').classList.add('hidden');}
 function openAdvanced(){openConfig('avancadas');}
 function closeAdvanced(){closeConfig();}
@@ -720,9 +731,12 @@ async function newExam(){
   $('edit_patient_note').value='';
   $('edit_patient_id').value='';$('edit_patient_doctor').value='';$('edit_patient_indication').value='';
   $('patientError').textContent='';
-  // parado -> Novo Exame inicia a leitura e abre o cadastro;
-  // ja lendo/conectando -> so abre o cadastro, sem reiniciar
-  if(liveState!=='rodando'&&liveState!=='conectando')liveStart();
+  // entre um paciente e outro: recalibracao curta sempre (v0.19.5),
+  // sem fechar o programa e com aviso so no rodape; limpa o estado
+  // preso do cabo anterior. Cadastro abre enquanto recalibra.
+  liveReset();
+  if(window.ecgRecalibrar)window.ecgRecalibrar('novo-exame').catch(()=>{});
+  else if(liveState!=='rodando'&&liveState!=='conectando')liveStart();
   $('patientOverlay').classList.remove('hidden');
   $('edit_patient_name').focus();
 }
@@ -756,8 +770,10 @@ async function savePatient(){
     exam_at:new Date().toISOString()};
   updatePatientSummary();
   closePatient();
-  // leitura rodando: se estava parada, inicia; se ja lia, continua
-  if(liveState!=='rodando'&&liveState!=='conectando')liveStart();
+  // recalibracao ja disparada no Novo Exame; se a leitura caiu,
+  // recalibra de novo em vez de so iniciar
+  if(liveState!=='rodando'&&liveState!=='conectando'&&window.ecgRecalibrar)
+    window.ecgRecalibrar('novo-exame').catch(()=>{});
 }
 async function switchDevice(){
   const device=$('device_select').value;
@@ -852,6 +868,7 @@ async function loadConfig(){const c=await api('/api/config');fields.forEach(f=>$
   $('backup_enabled').checked=c.backup_enabled!==false;
   $('signal_quality_enabled').checked=c.signal_quality_enabled!==false;
   $('basic_mode_enabled').checked=!!c.basic_mode_enabled;
+  $('cable_test_enabled').checked=!!c.cable_test_enabled;
   $('kiosk_enabled').checked=!!c.kiosk_enabled; aplicarQuiosque(!!c.kiosk_enabled);
   $('api_url').value=c.api_url||'';
   $('api_auto_send').checked=!!c.api_auto_send;
@@ -878,7 +895,7 @@ async function saveConfig(voltar){
     body.display_format=ECG_PARAMS.format;body.filter_rede_hz=ECG_PARAMS.redeHz;
     body.filter_muscular_hz=ECG_PARAMS.muscularHz;body.baseline_hz=ECG_PARAMS.baselineHz;
     body.notch_enabled=ECG_PARAMS.notch;body.auto_filter=ECG_PARAMS.autoFilter;
-    body.grid_enabled=ECG_PARAMS.grid;body.zoom_pct=ECG_PARAMS.zoom;body.signal_quality_enabled=$('signal_quality_enabled').checked;body.basic_mode_enabled=$('basic_mode_enabled').checked;}
+    body.grid_enabled=ECG_PARAMS.grid;body.zoom_pct=ECG_PARAMS.zoom;body.signal_quality_enabled=$('signal_quality_enabled').checked;body.basic_mode_enabled=$('basic_mode_enabled').checked;body.cable_test_enabled=$('cable_test_enabled').checked;body.theme_mode=$('theme_mode').value;}
   body.exam_format='ecgpack';
   if(unitLogoDataURL)body.unit_logo_data_url=unitLogoDataURL;
   if(unitLogoClear)body.unit_logo_clear=true;
@@ -1233,7 +1250,7 @@ function drawRecordedExam(){
   const cv=$('examViewCanvas'),ctx=cv.getContext('2d');
   const gain=parseFloat($('liveGain').value)||1;
   const fullScale=(rec.calibrated?3*(rec.counts_per_mv||200):600)/gain;
-  ctx.fillStyle='#073763';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#fff7f7':'#073763';ctx.fillRect(0,0,cv.width,cv.height);
   const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=2,rows=6;
   const cw=cv.width/cols,ch=gridH/rows;
   function median(vals){const s=vals.slice().sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:0;}
@@ -1241,12 +1258,12 @@ function drawRecordedExam(){
     const vals=filterSavedLead(rec.leads[name]||[],rec.sampling_rate_hz,
       $('examFilter60').checked,$('examFilterMuscular').checked);
     ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
-    ctx.fillStyle='#0033aa';ctx.fillRect(ox,oy,44,20);
-    ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(name,ox+6,oy+15);
+    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#0033aa';ctx.fillRect(ox,oy,44,20);
+    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#000':'#fff';ctx.font='bold 14px system-ui';ctx.fillText(name,ox+6,oy+15);
     if(vals.length<2)return;
     const base=median(vals);
     const stride=Math.max(1,Math.floor(vals.length/w));
-    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=1.4;ctx.beginPath();
     let first=true;
     for(let i=0;i<vals.length;i+=stride){
       const x=ox+4+(w-8)*i/(vals.length-1);
@@ -1425,8 +1442,8 @@ async function drawSaveSheet(){
       view.sampling_rate_hz||view.view_rate_hz,
       $('saveFilter60').checked,$('saveFilterMuscular').checked);
     const label=sheetLabels[name]+(calibrated?' 10':' (contagens)');
-    ctx.fillStyle='#0033aa';ctx.fillRect(ox+4,oy+4,calibrated?52:118,20);
-    ctx.fillStyle='#fff';ctx.font='bold 14px system-ui';ctx.fillText(label,ox+10,oy+19);
+    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#0033aa';ctx.fillRect(ox+4,oy+4,calibrated?52:118,20);
+    ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#000':'#fff';ctx.font='bold 14px system-ui';ctx.fillText(label,ox+10,oy+19);
     if(vals.length<2)return;
     const base=median(vals);
     const stride=Math.max(1,Math.floor(vals.length/cw));
@@ -1716,6 +1733,7 @@ function dynamisLooseRecovery(st){
     st.dynamis_short_reset_evaluating);
 }
 function deviceNoticeFor(st){
+  if(st.recalibrating)return null; // recalibracao: aviso so no rodape
   if(dynamisLooseRecovery(st)&&(st.state==='rodando'||st.state==='conectando'))
     return null; // cabo solto no Dynamis: aviso so no rodape, ao lado da FC
   const msg=st.message||'';
@@ -1766,6 +1784,8 @@ function deviceNoticeFor(st){
 }
 function updateDeviceNotice(st){
   const box=$('deviceNotice');
+  if(st.recalibrating){noticeWasBusy=false;noticeReadyUntil=0;noticeSettleTotal=0;
+    box.classList.add('hidden');return;}
   if(dynamisLooseRecovery(st)&&(st.state==='rodando'||st.state==='conectando')){
     // sem cartao central e sem "pronto" ao recuperar do cabo solto
     noticeWasBusy=false;noticeReadyUntil=0;noticeSettleTotal=0;
@@ -1933,7 +1953,7 @@ function drawLeadZoom(){
   const secsVisible=w/(25*pxPerMm); // janela que preenche a largura toda
   const P=window.ECG_PARAMS||{gain:10};
   const pxPerCount=pxPerMm*P.gain/(liveCountsPerMV||200)*gain;
-  ctx.fillStyle='#073763';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#fff7f7':'#073763';ctx.fillRect(0,0,w,h);
   // grade 1 mm fina / 5 mm forte, igual a folha (escura no preto)
   ctx.lineWidth=1;
   for(let x=0,i=0;x<=w;x+=pxPerMm,i++){
@@ -1956,7 +1976,7 @@ function drawLeadZoom(){
   const base=liveBase[name]||0;
   const stride=Math.max(1,Math.floor(vals.length/w));
   ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
-  ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();
+  ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=2;ctx.beginPath();
   let first=true;
   for(let i=0;i<vals.length;i+=stride){
     let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
@@ -2126,7 +2146,7 @@ function drawLive(){
   const cv=$('liveCanvas');fitCanvasToDisplay(cv);
   const ctx=cv.getContext('2d');
   const gain=parseFloat($('liveGain').value)||1;
-  ctx.fillStyle='#073763';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?'#fff7f7':'#073763';ctx.fillRect(0,0,cv.width,cv.height);
   const P=window.ECG_PARAMS||{speed:25,gain:10,format:'3x4-d2',grid:true,zoom:100};
   const fmt=P.format==='6x2-d2'?{cols:2,rows:6,rhythm:true}:P.format==='12x1'?{cols:1,rows:12,rhythm:false}:{cols:4,rows:3,rhythm:true};
   const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH,cols=fmt.cols,rows=fmt.rows;
@@ -2140,16 +2160,16 @@ function drawLive(){
     const secsVisible=w/(P.speed*livePxPerMm);
     const vals=liveData[name].slice(-Math.ceil(secsVisible*liveRate));
     const saturated=liveSaturated.has(name);
-    ctx.strokeStyle=saturated?'#aa0000':'#14508c';ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
+    ctx.strokeStyle=saturated?'#aa0000':((window.ecgThemeLight&&ecgThemeLight())?'#efc9c9':'#14508c');ctx.lineWidth=saturated?2:1;ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
     const labelH=Math.max(20,Math.min(34,ch*0.24));
     // rotulo por ultimo, depois da grade e do tracado: captando normal
     // fica azul solido e firme; solto continua vermelho desbotado.
     function drawLabel(){
       ctx.save();
       ctx.globalAlpha=saturated?0.65:1;
-      ctx.fillStyle=saturated?'#aa0000':'#073763';
+      ctx.fillStyle=saturated?'#aa0000':((window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#073763');
       ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
-      ctx.fillStyle='#fff';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';
+      ctx.fillStyle=(saturated||!(window.ecgThemeLight&&ecgThemeLight()))?'#fff':'#000';ctx.font='bold '+Math.round(labelH*0.7)+'px system-ui';
       ctx.fillText(saturated?ecgLeadLabel(name)+' solto':(secs===liveRhythmSecs?'':ecgLeadLabel(name)),ox+6,oy+labelH*0.75);
       ctx.restore();
     }
@@ -2157,15 +2177,15 @@ function drawLive(){
     const pxPerMm=livePxPerMm;
     const pxPerCount=pxPerMm*P.gain/(liveCountsPerMV||200)*gain;
     if(P.grid){ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
-    for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#14508c':'#06294f';ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
-    for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?'#14508c':'#06294f';ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
+    for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?((window.ecgThemeLight&&ecgThemeLight())?'#e88f8f':'#14508c'):((window.ecgThemeLight&&ecgThemeLight())?'#f6caca':'#06294f');ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();}
+    for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?((window.ecgThemeLight&&ecgThemeLight())?'#e88f8f':'#14508c'):((window.ecgThemeLight&&ecgThemeLight())?'#f6caca':'#06294f');ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}}
     ctx.restore();}
     if(vals.length<2){drawLabel();return;}
     const base=liveBase[name];
     // no maximo um ponto por pixel de largura: desenho leve e rapido
     const stride=Math.max(1,Math.floor(vals.length/w));
     ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
-    ctx.strokeStyle='#fff';ctx.lineWidth=1.4;ctx.beginPath();
+    ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?'#111':'#fff';ctx.lineWidth=1.4;ctx.beginPath();
     let first=true;
     for(let i=0;i<vals.length;i+=stride){
       let sum=0,cnt=0;for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}

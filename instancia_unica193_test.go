@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// v0.19.3: abrir de novo com o programa ja aberto (minimizado,
+// v0.19.7: abrir de novo com o programa ja aberto (minimizado,
 // ocupando a porta) nao tenta a porta de novo: acha a instancia
 // existente, traz a janela para frente e avisa que ja esta aberto.
 func TestInstanciaUnica193(t *testing.T) {

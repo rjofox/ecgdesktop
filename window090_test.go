@@ -18,8 +18,8 @@ import (
 )
 
 func TestWindow090VersaoETela(t *testing.T) {
-	if appVersion != "0.19.3" {
-		t.Errorf("appVersion = %q, quer 0.19.3", appVersion)
+	if appVersion != "0.19.7" {
+		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
 	}
 	ui := string(uiHTML)
 	for _, want := range []string{
@@ -40,7 +40,7 @@ func TestWindow090VersaoETela(t *testing.T) {
 
 func TestWindow090ShowWindow(t *testing.T) {
 	registerShowWindow(nil)
-	// sem janela e sem tela viva no navegador: 409 (v0.19.3: com a
+	// sem janela e sem tela viva no navegador: 409 (v0.19.7: com a
 	// tela viva, o aviso ja aberto aparece nela e responde 200)
 	ui.mu.Lock()
 	ui.seen = false

@@ -20,7 +20,7 @@ func TestLiveRotuloSolido096(t *testing.T) {
 		"#leadZoomPanel{background:var(--bg);height:calc(100dvh - 36px);",
 		"min-height:55dvh",
 		"requestAnimationFrame(drawLeadZoom)",
-		"saturated?'#aa0000':'#073763'",
+		"saturated?'#aa0000':((window.ecgThemeLight&&ecgThemeLight())?'#ffffff':'#073763')",
 		"ctx.stroke();ctx.restore();drawLabel();",
 		"if(vals.length<2){drawLabel();return;}",
 	} {
@@ -28,7 +28,7 @@ func TestLiveRotuloSolido096(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.19.3" {
-		t.Errorf("appVersion = %q, quer 0.19.3", appVersion)
+	if appVersion != "0.19.7" {
+		t.Errorf("appVersion = %q, quer 0.19.7", appVersion)
 	}
 }

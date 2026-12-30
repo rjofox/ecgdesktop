@@ -224,7 +224,7 @@ func (a *pilotoAgentClient) sendLive() {
 		"auto_reconnect_attempt", "next_discharge_pause_seconds",
 		"saturated_leads", "loose_confirmed",
 		"dynamis_recovery_stage", "dynamis_short_resetting",
-		"dynamis_short_reset_evaluating", "port", "version",
+		"dynamis_short_reset_evaluating", "recalibrating", "settle_released_early", "port", "version",
 		"disk_free_bytes", "output_folder", "unit_name",
 		"doctor_name", "doctor_crm"} {
 		if v, ok := status[k]; ok {
@@ -267,6 +267,9 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 	for _, cmd := range out.Commands {
 		if cmd.Type == "gravar" {
 			go a.executeRecord(ctx, cmd)
+		}
+		if cmd.Type == "recalibrar" {
+			recalibrateBetweenPatients()
 		}
 		if cmd.Type == "filtros" {
 			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)

@@ -521,9 +521,18 @@ sudo udevadm control --reload-rules</code>
          e os filtros da tela ao vivo (também ficam no rodapé, ao lado da FC).</p>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 14px 12px 0;cursor:pointer"><input type="checkbox" id="cfg_filter_60hz" checked>Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px;cursor:pointer"><input type="checkbox" id="cfg_filter_muscular" checked>Filtro Muscular</label>
+      <h3>Aparência</h3>
+      <label style="display:block;font-size:14px;margin-bottom:12px">Modo claro/escuro
+      <select id="cfg_theme_mode" style="margin-left:8px">
+        <option value="escuro">Modo escuro (azul, padrão)</option>
+        <option value="claro">Modo claro</option>
+      </select></label>
       <h3>Modo básico</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_basic_mode_enabled">
       Habilitar o modo básico: esconde o painel lateral e o rodapé de medidas/filtros, e o traçado cobre toda a área — a escolha fica salva</label>
+      <h3>Teste de cabo</h3>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_cable_test_enabled">
+      Habilitar o Teste de cabo: lateral só com Qualidade do Sinal e cabo danificado, sem FC lateral, Dispositivo e Parâmetros no rodapé; desabilitado volta ao layout principal — a escolha fica salva</label>
       <h3>Qualidade do Sinal</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_signal_quality_enabled" checked>
       Mostrar o painel Qualidade do Sinal na tela principal — desmarque para esconder; a escolha fica salva</label>
@@ -848,12 +857,13 @@ async function novoExame(){
   for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note","p-id","p-doctor","p-indication"])
     document.getElementById(id).value="";
   msg("client-msg","",true);
-  if(liveState!=="rodando"&&liveState!=="conectando"){
-    liveState="conectando"; updateExamState();
-    try{ await api("/api/suporte/reiniciar-conexao",{method:"POST",body:{}}); }
-    catch(e){ /* modo servidor separado: agente ja detecta sozinho */ }
-    loadLive();
-  }
+  /* entre um paciente e outro: recalibracao curta sempre (v0.19.5),
+     sem fechar o programa, aviso so no rodape; cadastro liberado
+     enquanto recalibra, Registrar so quando estabilizar. */
+  recalibratingNow=true; updateExamLock();
+  if(window.ecgRecalibrar)window.ecgRecalibrar("novo-exame").catch(()=>{});
+  else{try{ await api("/api/cliente/recalibrar",{method:"POST",body:{motivo:"novo-exame"}}); }catch(e){}}
+  loadLive();
   document.getElementById("cadastro-card").scrollIntoView({behavior:"smooth"});
   document.getElementById("p-name").focus();
 }
@@ -939,6 +949,10 @@ async function salvarFiltros(){
     P.quality=document.getElementById("cfg_signal_quality_enabled").checked;
   if(document.getElementById("cfg_basic_mode_enabled"))
     P.basic=document.getElementById("cfg_basic_mode_enabled").checked;
+  if(document.getElementById("cfg_cable_test_enabled"))
+    P.cable=document.getElementById("cfg_cable_test_enabled").checked;
+  if(document.getElementById("cfg_theme_mode"))
+    P.theme=document.getElementById("cfg_theme_mode").value;
   const body={filter_60hz:document.getElementById("filter_60hz").checked,
               filter_muscular:document.getElementById("filter_muscular").checked,
               backup_enabled:document.getElementById("cfg_backup_enabled").checked,
@@ -948,7 +962,7 @@ async function salvarFiltros(){
                 filter_muscular_hz:P.muscularHz,baseline_hz:P.baselineHz,
                 notch_enabled:P.notch,auto_filter:P.autoFilter,
                 grid_enabled:P.grid,zoom_pct:P.zoom,
-                signal_quality_enabled:P.quality,basic_mode_enabled:P.basic}};
+                signal_quality_enabled:P.quality,basic_mode_enabled:P.basic,cable_test_enabled:P.cable,theme_mode:P.theme}};
   if(unitConfigLoaded)body.unit_name=document.getElementById("cfg_unit_name").value.trim();
   if(unitLogoDataURL)body.unit_logo_data_url=unitLogoDataURL;
   if(unitLogoClear)body.unit_logo_clear=true;
@@ -986,6 +1000,8 @@ function openConfig(tab){
     document.getElementById("filter_muscular").checked;
   if(!tab){try{tab=localStorage.getItem("ecg-config-aba")||configTab;}catch(e){tab=configTab;}}
   showConfigTab(tab);
+  document.getElementById("configOverlay").scrollTop=0;
+  document.getElementById("configPanel").scrollTop=0;
 }
 /* Salvar configuracoes (web): persiste filtros neste navegador
    e no programa local (comando ao agente) e a aba escolhida */
@@ -1083,6 +1099,7 @@ async function createAndRecord(){
 // progresso; vermelho em erro/sem aparelho; "pronto" por alguns
 // segundos ao liberar. Cadastrar/registrar so depois de pronto.
 let noticeWasBusy=false,noticeReadyUntil=0,noticeSettleTotal=0;
+let recalibratingNow=false;
 /* cabo solto no Dynamis: sem aviso grande central (nem na
    contagem do reset curto, nem no fallback fechar/reabrir);
    aviso so no rodape, ao lado da FC. Recuperacao curta sem
@@ -1094,6 +1111,7 @@ function dynamisLooseRecovery(st){
     st.dynamis_short_reset_evaluating);
 }
 function deviceNoticeFor(d){
+  if(d.status&&d.status.recalibrating) return null; // aviso so no rodape
   if(d.simulated) return null; // simulador so com flag de desenvolvimento: banner proprio
   if(!d.online)
     return {kind:"busy",title:"Detectando aparelho…",
@@ -1153,6 +1171,8 @@ function updateDeviceNotice(d){
   const box=document.getElementById("deviceNotice");
   if(!me){ box.classList.add("hidden"); return; }
   const st0=d.status||{};
+  if(st0.recalibrating){noticeWasBusy=false;noticeReadyUntil=0;noticeSettleTotal=0;
+    box.classList.add("hidden");return;}
   if(dynamisLooseRecovery(st0)&&(st0.state==="rodando"||st0.state==="conectando")){
     // sem cartao central e sem "pronto" ao recuperar do cabo solto
     noticeWasBusy=false; noticeReadyUntil=0; noticeSettleTotal=0;
@@ -1200,13 +1220,15 @@ function updateDeviceNotice(d){
 }
 function updateExamLock(){
   const locked=!examReady||recordingNow;
+  /* recalibracao entre pacientes: pode cadastrar enquanto recalibra */
   for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note","p-id","p-doctor","p-indication"])
-    document.getElementById(id).disabled=locked;
+    document.getElementById(id).disabled=locked&&!recalibratingNow;
   const btn=document.getElementById("btn-record");
   btn.disabled=locked;
   btn.title=examReady?"":examLockReason;
   document.getElementById("exam-lock-note").textContent=
     recordingNow?"Registrando e enviando o exame…"
+    :recalibratingNow&&!examReady?"Recalibrando para o próximo paciente… pode cadastrar; Registrar libera assim que o traçado estabilizar."
     :examReady?"Aparelho pronto: pode cadastrar o paciente e registrar o exame."
     :examLockReason;
 }
@@ -1216,6 +1238,7 @@ async function loadLive(){
     const st=document.getElementById("agent-status");
     document.getElementById("sim-banner").classList.toggle("hidden",!d.simulated);
     examReady=!!d.ready;
+    recalibratingNow=!!(d.status&&d.status.recalibrating);
     examLockReason=d.lock_reason||"Aguardando o aparelho ficar pronto…";
     updateExamLock(); updateDeviceNotice(d);
     if(!d.online){
@@ -1249,6 +1272,7 @@ async function loadLive(){
     const loose=!!s.loose||liveLoose.size>0;
     note.className="mut"+(loose?" warn":"");
     note.textContent=
+      (s.recalibrating?"Recalibrando para o próximo paciente… libera assim que o traçado estabilizar. ":"")+
       (s.counts_per_mv>0?"Escala calibrada ("+s.counts_per_mv+" contagens/mV), 25 mm/s · 10 mm/mV."
         :"25 mm/s · escala em contagens, sem calibração em mV (Dynamis).")+
       (s.loose_message?" ATENÇÃO: "+s.loose_message+".":(liveLoose.size?" ATENÇÃO: "+[...liveLoose].join(", ")+" solto."
@@ -1283,7 +1307,7 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
   const all=(liveLeads&&liveLeads[name])||[];
   const vals=all.slice(-Math.ceil(secsVisible*LIVE_RATE));
   const saturated=liveLoose.has(name);
-  ctx.strokeStyle=saturated?"#aa0000":"#14508c";
+  ctx.strokeStyle=saturated?"#aa0000":((window.ecgThemeLight&&ecgThemeLight())?"#efc9c9":"#14508c");
   ctx.lineWidth=saturated?2:1;
   ctx.strokeRect(ox+0.5,oy+0.5,w-1,h-1);
   const labelH=Math.max(20,Math.min(34,h*0.24));
@@ -1291,9 +1315,9 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
     // rotulo por ultimo, depois da grade e do tracado
     ctx.save();
     ctx.globalAlpha=saturated?0.65:1;
-    ctx.fillStyle=saturated?"#aa0000":"#073763";
+    ctx.fillStyle=saturated?"#aa0000":((window.ecgThemeLight&&ecgThemeLight())?"#ffffff":"#073763");
     ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
-    ctx.fillStyle="#fff";
+    ctx.fillStyle=(saturated||!(window.ecgThemeLight&&ecgThemeLight()))?"#fff":"#000";
     ctx.font="bold "+Math.round(labelH*0.7)+"px system-ui";
     ctx.fillText(saturated?ecgLeadLabel(name)+" solto":(h<w/4&&name==="D2"?"":ecgLeadLabel(name)),ox+6,oy+labelH*0.75);
     ctx.restore();
@@ -1301,11 +1325,11 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
   const pxPerCount=pxPerMm*P.gain/(liveCountsPerMV||200);
   if(P.grid){ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
   for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){
-    ctx.strokeStyle=i%5===0?"#14508c":"#06294f";
+    ctx.strokeStyle=i%5===0?((window.ecgThemeLight&&ecgThemeLight())?"#e88f8f":"#14508c"):((window.ecgThemeLight&&ecgThemeLight())?"#f6caca":"#06294f");
     ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();
   }
   for(let y=oy+h/2,i=0;y>=oy-pxPerMm;y-=pxPerMm,i++){
-    ctx.strokeStyle=i%5===0?"#14508c":"#06294f";
+    ctx.strokeStyle=i%5===0?((window.ecgThemeLight&&ecgThemeLight())?"#e88f8f":"#14508c"):((window.ecgThemeLight&&ecgThemeLight())?"#f6caca":"#06294f");
     ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();
     if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}
   }
@@ -1313,7 +1337,7 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
   if(vals.length<2){drawLabel();return;}
   const stride=Math.max(1,Math.floor(vals.length/w)); // ~1 ponto/pixel
   ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
-  ctx.strokeStyle="#fff";ctx.lineWidth=1.4;ctx.lineJoin="round";ctx.beginPath();
+  ctx.strokeStyle=(window.ecgThemeLight&&ecgThemeLight())?"#111":"#fff";ctx.lineWidth=1.4;ctx.lineJoin="round";ctx.beginPath();
   let first=true;
   for(let i=0;i<vals.length;i+=stride){
     let sum=0,cnt=0;
@@ -1331,7 +1355,7 @@ function drawLive(){
   if(!cv||document.getElementById("view-client").classList.contains("hidden"))return;
   fitCanvasToDisplay(cv);
   const ctx=cv.getContext("2d");
-  ctx.fillStyle="#073763";ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?"#fff7f7":"#073763";ctx.fillRect(0,0,cv.width,cv.height);
   const P=window.ECG_PARAMS||{format:"3x4-d2",zoom:100};
   const fmt=P.format==="6x2-d2"?{cols:2,rows:6,rhythm:true}:P.format==="12x1"?{cols:1,rows:12,rhythm:false}:{cols:4,rows:3,rhythm:true};
   const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH,cols=fmt.cols,rows=fmt.rows;
@@ -1428,7 +1452,7 @@ function drawLeadZoom(){
   const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
   const pxPerMm=h/60; // celula comporta +-3 mV a 10 mm/mV
   const secsVisible=w/(25*pxPerMm);
-  ctx.fillStyle="#073763";ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=(window.ecgThemeLight&&ecgThemeLight())?"#fff7f7":"#073763";ctx.fillRect(0,0,w,h);
   traceLead(ctx,name,0,0,w,h,pxPerMm);
   const saturated=liveLoose.has(name);
   const info=document.getElementById("leadZoomInfo");
@@ -1517,7 +1541,7 @@ function drawSheet(rec){
       });
       ctx.stroke();ctx.restore();
     }
-    ctx.fillStyle="#be123c";ctx.fillText(LABELS[lead],x0+10,y0+30);
+    if(window.ecgThemeLight&&ecgThemeLight()){ctx.fillStyle="#ffffff";ctx.fillRect(x0+4,y0+6,52,30);ctx.fillStyle="#000";}else{ctx.fillStyle="#be123c";}ctx.fillText(LABELS[lead],x0+10,y0+30);
   }
 }
 /* presenca da pagina: fechar o navegador/aba encerra o programa.

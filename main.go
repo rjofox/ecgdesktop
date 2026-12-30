@@ -104,6 +104,12 @@ type Config struct {
 	// modo basico (v0.19.3): esconde painel lateral e rodape de
 	// medidas/filtros; o tracado cobre toda a area. nil = desligado
 	BasicModeEnabled *bool `json:"basic_mode_enabled,omitempty"`
+	// teste de cabo (v0.19.4): layout lateral Qualidade/cabo,
+	// sem FC lateral, Dispositivo/Parametros no rodape. nil=off
+	CableTestEnabled *bool `json:"cable_test_enabled,omitempty"`
+	// aparencia (v0.19.7): "escuro" = azul atual (padrao),
+	// "claro" = fundo claro; persistido, desktop e web
+	ThemeMode string `json:"theme_mode,omitempty"`
 }
 
 type Patient struct {
@@ -274,6 +280,7 @@ func main() {
 	mux.HandleFunc("/api/dynamis/start", handleDynamisStart)
 	mux.HandleFunc("/api/dynamis/stop", handleDynamisStop)
 	mux.HandleFunc("/api/dynamis/reconnect", handleDynamisReconnect)
+	mux.HandleFunc("/api/dynamis/recalibrar", handleDynamisRecalibrar)
 	mux.HandleFunc("/api/dynamis/status", handleDynamisStatus)
 	mux.HandleFunc("/api/dynamis/samples", handleDynamisSamples)
 	mux.HandleFunc("/api/dynamis/record", handleDynamisRecord)
