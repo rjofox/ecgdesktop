@@ -213,7 +213,9 @@ func (a *pilotoAgentClient) sendLive() {
 		"auto_reconnect_attempt", "next_discharge_pause_seconds",
 		"saturated_leads", "loose_confirmed",
 		"dynamis_recovery_stage", "dynamis_short_resetting",
-		"dynamis_short_reset_evaluating", "port"} {
+		"dynamis_short_reset_evaluating", "port", "version",
+		"disk_free_bytes", "output_folder", "unit_name",
+		"doctor_name", "doctor_crm"} {
 		if v, ok := status[k]; ok {
 			lean[k] = v
 		}
@@ -243,6 +245,7 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 		if cmd.Type == "filtros" {
 			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)
 			applyBackupEnabled(cmd.BackupEnabled)
+			applyDisplayParams(cmd.Display)
 		}
 		if cmd.Type == "formato" {
 			applyExamFormat(cmd.ExamFormat)

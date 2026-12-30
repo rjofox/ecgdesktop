@@ -229,9 +229,118 @@ func signalQuality() map[string]any {
 	if m := looseMessage(looseNames); m != "" && overall == "solto" {
 		msg = m + ". Nao grave assim."
 	}
+	// v0.16.0 painel da imagem: escore, eletrodos, ruido de rede,
+	// artefatos e contato, tudo medido do buffer (sem inventar)
+	score := 0
+	if overall != "sem_sinal" {
+		score = 100
+		for _, q := range leads {
+			switch q.Status {
+			case "solto":
+				score -= 18
+			case "atencao":
+				score -= 7
+			}
+			score -= int(q.Saturation / 5)
+		}
+		if score < 0 {
+			score = 0
+		}
+	}
+	label := map[string]string{"bom": "Excelente", "atencao": "Atenção",
+		"solto": "Ruim", "sem_sinal": "Sem sinal"}[overall]
+	if overall == "bom" && score < 85 {
+		label = "Boa"
+	}
+	// eletrodos da imagem: RA LA LL RL + V1-V6; membro ruim se
+	// derivacao que o usa esta solta/atencao
+	leadStatus := map[string]string{}
+	for _, q := range leads {
+		leadStatus[q.Lead] = q.Status
+	}
+	worst := func(names ...string) string {
+		out := "bom"
+		if overall == "sem_sinal" {
+			return "sem_sinal"
+		}
+		for _, nm := range names {
+			switch leadStatus[nm] {
+			case "solto":
+				return "solto"
+			case "atencao":
+				out = "atencao"
+			}
+		}
+		return out
+	}
+	electrodes := []map[string]any{
+		{"name": "RA", "status": worst("D1", "D2", "AVR")},
+		{"name": "LA", "status": worst("D1", "D3", "AVL")},
+		{"name": "LL", "status": worst("D2", "D3", "AVF")},
+		{"name": "RL", "status": worst("D1", "D2", "D3")},
+	}
+	for _, v := range []string{"V1", "V2", "V3", "V4", "V5", "V6"} {
+		electrodes = append(electrodes, map[string]any{"name": v, "status": worst(v)})
+	}
+	// ruido de rede: energia 50/60 Hz (Goertzel) em D2 bruto
+	// comparada ao RMS total; artefato: ruido medio das derivacoes
+	networkRatio, artifactNoise := 0.0, 0.0
+	if overall != "sem_sinal" && len(vals) > 1 && len(vals[1]) > rate {
+		d2 := vals[1]
+		mean := 0.0
+		for _, v := range d2 {
+			mean += v
+		}
+		mean /= float64(len(d2))
+		rms := 0.0
+		for _, v := range d2 {
+			rms += (v - mean) * (v - mean)
+		}
+		rms = math.Sqrt(rms / float64(len(d2)))
+		for _, f := range []float64{50, 60} {
+			re, im := 0.0, 0.0
+			for i, v := range d2 {
+				a := 2 * math.Pi * f * float64(i) / float64(rate)
+				re += (v - mean) * math.Cos(a)
+				im -= (v - mean) * math.Sin(a)
+			}
+			amp := 2 * math.Hypot(re, im) / float64(len(d2))
+			if rms > 0 && amp/rms > networkRatio {
+				networkRatio = amp / rms
+			}
+		}
+		for _, q := range leads {
+			artifactNoise += q.Noise
+		}
+		artifactNoise /= float64(len(leads))
+	}
+	networkLevel, artifactLevel, contact := "Indisponível", "Indisponível", "Indisponível"
+	if overall != "sem_sinal" {
+		networkLevel = "Baixo"
+		if networkRatio > 0.5 {
+			networkLevel = "Alto"
+		} else if networkRatio > 0.2 {
+			networkLevel = "Médio"
+		}
+		artifactLevel = "Ausentes"
+		if artifactNoise > 25 {
+			artifactLevel = "Presentes"
+		} else if artifactNoise > 10 {
+			artifactLevel = "Leves"
+		}
+		contact = "Bom"
+		if overall == "solto" {
+			contact = "Ruim"
+		} else if overall == "atencao" {
+			contact = "Regular"
+		}
+	}
 	return map[string]any{
 		"overall": overall, "message": msg, "leads": leads,
 		"seconds": float64(n) / float64(rate),
+		"score": score, "label": label, "electrodes": electrodes,
+		"network_noise": networkLevel, "network_ratio": networkRatio,
+		"artifacts": artifactLevel, "contact": contact,
 	}
 }
 

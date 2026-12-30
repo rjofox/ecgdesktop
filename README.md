@@ -22,6 +22,7 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 8. [Unidade, quiosque, painel e perfis](docs/08-unidade-quiosque-painel-perfis.md)
 9. [Assinatura completa e treinamento](docs/09-assinatura-e-treinamento.md)
 10. [Layout da imagem e remoção do vídeo](docs/10-layout-sem-video.md)
+11. [Layout exatamente como a imagem](docs/11-layout-exato-imagem.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -33,6 +34,23 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.16.0: layout exatamente como a imagem, com as funções dela
+
+- Snapshot da v0.15.0 antes: `ECG-Snapshot-v0.15.0-antes-layout-exato.zip`.
+- Desktop e web idênticos (`layout_exato.js`): menus funcionais,
+  botões grandes, aparelho/médico/relógio, barra paciente/exame/
+  status, grade 4×3 azul + D2 Ritmo, painel lateral e rodapé.
+- Qualidade do Sinal só aparece se habilitada em Configuração
+  (persistido). FC/regularidade/mini D2 reais; bateria
+  indisponível (aparelho não informa); memória = espaço livre
+  real; Parâmetros velocidade/ganho/formato funcionais e salvos.
+- PR/QRS/QT/QTc/eixos calculados do sinal ao vivo; sem sinal
+  válido, `--`. Filtros rede/muscular/automático/baseline/notch,
+  busca, zoom e grade funcionais, só na exibição.
+- Cadastro com ID, médico solicitante e indicação; médico
+  responsável/CRM em Configuração. Sem vídeo. Só `.ecgpack`.
+- Detalhe em [docs/11](docs/11-layout-exato-imagem.md).
 
 ## v0.15.0: layout da imagem e sem vídeo de treinamento
 

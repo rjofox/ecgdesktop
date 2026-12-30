@@ -411,6 +411,11 @@ sudo udevadm control --reload-rules</code>
           <select id="p-sex"><option value="">—</option><option>Feminino</option><option>Masculino</option></select></div>
         <div style="flex:2"><label>Nota do exame (medicação/informações)</label><input id="p-note"></div>
       </div>
+      <div class="row">
+        <div><label>ID do paciente</label><input id="p-id" placeholder="ID na unidade"></div>
+        <div><label>Médico solicitante</label><input id="p-doctor" placeholder="Nome do médico solicitante"></div>
+        <div style="flex:2"><label>Indicação</label><input id="p-indication" placeholder="Ex.: avaliação de rotina"></div>
+      </div>
     </div>
 
     <div class="card">
@@ -432,7 +437,7 @@ sudo udevadm control --reload-rules</code>
 
     <div class="card">
       <div style="margin-top:16px" class="row">
-        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar exame (10 s) e enviar</button>
+        <button id="btn-record" onclick="createAndRecord()" disabled>Gravar</button>
       </div>
       <div class="mut" id="exam-lock-note" style="margin-top:10px"></div>
       <div id="client-msg"></div>
@@ -498,6 +503,9 @@ sudo udevadm control --reload-rules</code>
          e os filtros da tela ao vivo (também ficam no rodapé, ao lado da FC).</p>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 14px 12px 0;cursor:pointer"><input type="checkbox" id="cfg_filter_60hz" checked>Filtro 60Hz</label>
       <label style="display:inline-flex;gap:4px;align-items:center;font-size:14px;color:var(--mut);margin:0 0 12px;cursor:pointer"><input type="checkbox" id="cfg_filter_muscular" checked>Filtro Muscular</label>
+      <h3>Qualidade do Sinal</h3>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_signal_quality_enabled" checked>
+      Mostrar o painel Qualidade do Sinal na tela principal — desmarque para esconder; a escolha fica salva</label>
       <h3>Backup automático</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_backup_enabled" checked>
       Guardar uma cópia de cada exame salvo (.ecgpack) na pasta de backup — desmarque para desabilitar; a escolha fica salva</label>
@@ -536,6 +544,7 @@ sudo udevadm control --reload-rules</code>
 </main>
 
 <script>
+window.ecgLeadLabel=window.ecgLeadLabel||function(n){return ({D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF"})[n]||n;};
 let me=null, currentExam=null, liveTimer=null, listTimer=null;
 let clientExams=[];
 let liveState="parado", liveLeads=null, liveCountsPerMV=0, liveLoose=new Set();
@@ -743,7 +752,7 @@ async function loadClient(){
    leitura (conecta no aparelho) e abre o cadastro; ja lendo ou
    conectando -> so abre o cadastro, sem reiniciar. */
 async function novoExame(){
-  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note"])
+  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note","p-id","p-doctor","p-indication"])
     document.getElementById(id).value="";
   msg("client-msg","",true);
   if(liveState!=="rodando"&&liveState!=="conectando"){
@@ -768,11 +777,24 @@ function carregarFiltros(){
     if(f.filter_muscular!==undefined) document.getElementById("filter_muscular").checked=!!f.filter_muscular;
     if(f.backup_enabled!==undefined) document.getElementById("cfg_backup_enabled").checked=!!f.backup_enabled;
   }catch(e){}
+  api("/api/cliente/filtros").then(j=>{
+    if(j.display&&window.ecgApplyConfigParams)ecgApplyConfigParams(j.display);
+    if(j.backup_enabled!==undefined)document.getElementById("cfg_backup_enabled").checked=!!j.backup_enabled;
+  }).catch(()=>{});
 }
 async function salvarFiltros(){
+  const P=window.ECG_PARAMS||{};
+  if(document.getElementById("cfg_signal_quality_enabled"))
+    P.quality=document.getElementById("cfg_signal_quality_enabled").checked;
   const body={filter_60hz:document.getElementById("filter_60hz").checked,
               filter_muscular:document.getElementById("filter_muscular").checked,
-              backup_enabled:document.getElementById("cfg_backup_enabled").checked};
+              backup_enabled:document.getElementById("cfg_backup_enabled").checked,
+              display:{display_speed_mm_s:P.speed,display_gain_mm_mv:P.gain,
+                display_format:P.format,filter_rede_hz:P.redeHz,
+                filter_muscular_hz:P.muscularHz,baseline_hz:P.baselineHz,
+                notch_enabled:P.notch,auto_filter:P.autoFilter,
+                grid_enabled:P.grid,zoom_pct:P.zoom,
+                signal_quality_enabled:P.quality}};
   try{ localStorage.setItem("ecg-filtros",JSON.stringify(body)); }catch(e){}
   try{ await api("/api/cliente/filtros",{method:"POST",body}); return true; }
   catch(e){ return false; }
@@ -880,7 +902,11 @@ async function createAndRecord(){
       cpf:document.getElementById("p-cpf").value,
       birth_date:document.getElementById("p-birth").value,
       sex:document.getElementById("p-sex").value,
-      note:document.getElementById("p-note").value}}});
+      note:document.getElementById("p-note").value,
+      id:document.getElementById("p-id").value,
+      requesting_doctor:document.getElementById("p-doctor").value,
+      indication:document.getElementById("p-indication").value}}});
+    window.__ecgLastExamId=created.exam.id;
     const rec=await api("/api/cliente/exames/"+created.exam.id+"/gravar",
       {method:"POST",body:{}});
     msg("client-msg",rec.ok+" Acompanhe em Exames enviados: ele fica aguardando laudo na plataforma da empresa.",true);
@@ -991,7 +1017,7 @@ function updateDeviceNotice(d){
     }else wrap.classList.add("hidden");
     return;
   }
-  const s=d.status||{};
+  const s=d.status||{};window.__ecgStatus=s;window.__ecgLive=d;
   if(d.ready&&noticeWasBusy&&!d.simulated){
     noticeWasBusy=false; noticeSettleTotal=0;
     noticeReadyUntil=Date.now()+4000;
@@ -1012,7 +1038,7 @@ function updateDeviceNotice(d){
 }
 function updateExamLock(){
   const locked=!examReady||recordingNow;
-  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note"])
+  for(const id of ["p-name","p-cpf","p-birth","p-sex","p-note","p-id","p-doctor","p-indication"])
     document.getElementById(id).disabled=locked;
   const btn=document.getElementById("btn-record");
   btn.disabled=locked;
@@ -1039,7 +1065,7 @@ async function loadLive(){
       drawLive(); drawLeadZoom();
       return;
     }
-    const s=d.status||{};
+    const s=d.status||{};window.__ecgStatus=s;window.__ecgLive=d;
     liveState=s.state||"parado"; updateExamState();
     liveLeads=d.leads||null;
     liveCountsPerMV=s.counts_per_mv||0;
@@ -1088,7 +1114,8 @@ function fitCanvasToDisplay(cv){
 }
 function liveRhythmHeight(cv){return Math.round(cv.height/7);}
 function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
-  const secsVisible=w/(25*pxPerMm); // janela que preenche a largura
+  const P=window.ECG_PARAMS||{speed:25,gain:10,grid:true};
+  const secsVisible=w/(P.speed*pxPerMm); // janela que preenche a largura
   const all=(liveLeads&&liveLeads[name])||[];
   const vals=all.slice(-Math.ceil(secsVisible*LIVE_RATE));
   const saturated=liveLoose.has(name);
@@ -1104,11 +1131,11 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
     ctx.fillRect(ox,oy,saturated?labelH*5.9:labelH*2.2,labelH);
     ctx.fillStyle="#fff";
     ctx.font="bold "+Math.round(labelH*0.7)+"px system-ui";
-    ctx.fillText(saturated?name+" solto":name,ox+6,oy+labelH*0.75);
+    ctx.fillText(saturated?ecgLeadLabel(name)+" solto":(h<w/4&&name==="D2"?"":ecgLeadLabel(name)),ox+6,oy+labelH*0.75);
     ctx.restore();
   }
-  const pxPerCount=pxPerMm*10/(liveCountsPerMV||200);
-  ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
+  const pxPerCount=pxPerMm*P.gain/(liveCountsPerMV||200);
+  if(P.grid){ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();ctx.lineWidth=1;
   for(let x=ox,i=0;x<=ox+w;x+=pxPerMm,i++){
     ctx.strokeStyle=i%5===0?"#14508c":"#06294f";
     ctx.beginPath();ctx.moveTo(x+0.5,oy);ctx.lineTo(x+0.5,oy+h);ctx.stroke();
@@ -1118,7 +1145,7 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
     ctx.beginPath();ctx.moveTo(ox,y+0.5);ctx.lineTo(ox+w,y+0.5);ctx.stroke();
     if(y!==oy+h/2){ctx.beginPath();ctx.moveTo(ox,2*oy+h-y+0.5);ctx.lineTo(ox+w,2*oy+h-y+0.5);ctx.stroke();}
   }
-  ctx.restore();
+  ctx.restore();}
   if(vals.length<2){drawLabel();return;}
   const stride=Math.max(1,Math.floor(vals.length/w)); // ~1 ponto/pixel
   ctx.save();ctx.beginPath();ctx.rect(ox,oy,w,h);ctx.clip();
@@ -1127,7 +1154,7 @@ function traceLead(ctx,name,ox,oy,w,h,pxPerMm){
   for(let i=0;i<vals.length;i+=stride){
     let sum=0,cnt=0;
     for(let k=i;k<Math.min(vals.length,i+stride);k++){sum+=vals[k];cnt++;}
-    const x=ox+i/LIVE_RATE*25*pxPerMm; // esquerda p/ direita, rolando
+    const x=ox+Math.max(0,w-vals.length/LIVE_RATE*P.speed*pxPerMm)+i/LIVE_RATE*P.speed*pxPerMm; // rolando, encostado a direita
     let y=oy+h/2-(sum/cnt)*pxPerCount;
     y=Math.max(oy+2,Math.min(oy+h-2,y)); // recorte: sem bloco cheio
     first?ctx.moveTo(x,y):ctx.lineTo(x,y);
@@ -1141,13 +1168,15 @@ function drawLive(){
   fitCanvasToDisplay(cv);
   const ctx=cv.getContext("2d");
   ctx.fillStyle="#073763";ctx.fillRect(0,0,cv.width,cv.height);
-  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=4,rows=3;
+  const P=window.ECG_PARAMS||{format:"3x4-d2",zoom:100};
+  const fmt=P.format==="6x2-d2"?{cols:2,rows:6,rhythm:true}:P.format==="12x1"?{cols:1,rows:12,rhythm:false}:{cols:4,rows:3,rhythm:true};
+  const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH,cols=fmt.cols,rows=fmt.rows;
   const cw=cv.width/cols,ch=gridH/rows;
   const dpr=Math.min(2,window.devicePixelRatio||1);
-  const pxPerMm=Math.min(96/25.4*dpr,ch/30);
+  const pxPerMm=Math.min(96/25.4*dpr,ch/30)*(P.zoom/100);
   LIVE_ORDER.forEach((name,i)=>
     traceLead(ctx,name,(i%cols)*cw,Math.floor(i/cols)*ch,cw,ch,pxPerMm));
-  traceLead(ctx,"D2",0,gridH,cv.width,rhythmH,pxPerMm); // D2 de ritmo
+  if(fmt.rhythm)traceLead(ctx,"D2",0,gridH,cv.width,rhythmH,pxPerMm); // D2 de ritmo
 }
 /* derivacao ampliada: clicar numa celula abre grande, ao vivo */
 let leadZoomName=null;
@@ -1186,11 +1215,13 @@ function liveLeadAt(clientX,clientY){
   const x=(clientX-r.left)*cv.width/r.width;
   const y=(clientY-r.top)*cv.height/r.height;
   if(x<0||x>=cv.width||y<0||y>=cv.height)return null;
-  const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;
-  if(y>=gridH)return "D2";
-  const col=Math.min(3,Math.floor(x/(cv.width/4)));
-  const row=Math.min(2,Math.floor(y/(gridH/3)));
-  return LIVE_ORDER[row*4+col];
+  const P=window.ECG_PARAMS||{format:"3x4-d2"};
+  const fmt=P.format==="6x2-d2"?{cols:2,rows:6,rhythm:true}:P.format==="12x1"?{cols:1,rows:12,rhythm:false}:{cols:4,rows:3,rhythm:true};
+  const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH;
+  if(fmt.rhythm&&y>=gridH)return "D2";
+  const col=Math.min(fmt.cols-1,Math.floor(x/(cv.width/fmt.cols)));
+  const row=Math.min(fmt.rows-1,Math.floor(y/(gridH/fmt.rows)));
+  return LIVE_ORDER[row*fmt.cols+col];
 }
 document.getElementById("live").addEventListener("click",ev=>{
   const name=liveLeadAt(ev.clientX,ev.clientY);
@@ -1307,5 +1338,6 @@ document.addEventListener("keydown",ev=>{
   else if(k==="m"){ev.preventDefault();window.open('/manual','_blank');}
 });
 </script>
+<script src="/layout-exato.js"></script>
 </body>
 </html>

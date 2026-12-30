@@ -117,6 +117,7 @@ type pilotoCommand struct {
 	UpdateVersion  string  `json:"update_version,omitempty"`
 	UpdateURL      string  `json:"update_url,omitempty"`
 	UpdateSHA256   string  `json:"update_sha256,omitempty"`
+	Display        *Config `json:"display,omitempty"` // parametros/filtros da imagem
 }
 
 type pilotoAgent struct {
@@ -359,6 +360,7 @@ func (s *pilotoServer) handler() http.Handler {
 	// roteiro baixavel e conferencia pre-demonstracao, sem login
 	// (so presenca/estado do aparelho, sem dado de paciente)
 	mux.HandleFunc("/suporte/apresentacao.txt", s.handleApresentacao)
+	mux.HandleFunc("/layout-exato.js", handleLayoutExatoJS)
 	mux.HandleFunc("/api/conferencia", s.handleConferencia)
 	mux.HandleFunc("/api/login", s.handleLogin)
 	mux.HandleFunc("/api/logout", s.requireRole("", s.handleLogout))
@@ -876,14 +878,23 @@ func applyLiveFilters(f60, fmusc *bool) {
 }
 
 func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+	if r.Method == http.MethodGet {
+		normalizeDisplayConfig(&cfg)
+		writeJSON(w, 200, map[string]any{"ok": true,
+			"filter_60hz": cfg.Filter60Hz == nil || *cfg.Filter60Hz,
+			"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular,
+			"backup_enabled": backupEnabled(), "display": publicConfig()})
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeJSON(w, 405, map[string]string{"error": "metodo nao permitido"})
 		return
 	}
 	var req struct {
-		Filter60Hz     *bool `json:"filter_60hz"`
-		FilterMuscular *bool `json:"filter_muscular"`
-		BackupEnabled  *bool `json:"backup_enabled"`
+		Filter60Hz     *bool   `json:"filter_60hz"`
+		FilterMuscular *bool   `json:"filter_muscular"`
+		BackupEnabled  *bool   `json:"backup_enabled"`
+		Display        *Config `json:"display"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
 		writeJSON(w, 400, map[string]string{"error": "filtros invalidos"})
@@ -891,16 +902,28 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 	}
 	applyLiveFilters(req.Filter60Hz, req.FilterMuscular)
 	applyBackupEnabled(req.BackupEnabled)
+	if req.Display == nil {
+		// tela antiga so manda liga/desliga: deriva Hz dos booleanos
+		cfg.FilterRedeHz = nil
+		cfg.FilterMuscularHz = nil
+	}
+	if req.Display != nil {
+		applyDisplayParams(req.Display)
+	}
 	s.mu.Lock()
 	if agent := s.agentOnlineLocked(); agent != nil {
 		agent.Commands = append(agent.Commands, pilotoCommand{
-			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular, BackupEnabled: req.BackupEnabled})
+			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular, BackupEnabled: req.BackupEnabled, Display: req.Display})
 	}
 	s.mu.Unlock()
+	normalizeDisplayConfig(&cfg)
 	writeJSON(w, 200, map[string]any{"ok": true,
 		"filter_60hz":     cfg.Filter60Hz == nil || *cfg.Filter60Hz,
 		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular,
-		"backup_enabled":  backupEnabled()})
+		"backup_enabled":  backupEnabled(), "display": publicConfig(),
+		"version": appVersion, "disk_free_bytes": diskFreeBytes(),
+		"output_folder": cfg.OutputFolder, "unit_name": cfg.UnitName,
+		"doctor_name": cfg.DoctorName, "doctor_crm": cfg.DoctorCRM})
 }
 
 // formato do exame salvo (web): v0.10.9 sempre .ecgpack;

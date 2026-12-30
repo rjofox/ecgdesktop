@@ -9,8 +9,8 @@ import (
 )
 
 func TestMelhorias120Version(t *testing.T) {
-	if appVersion != "0.15.0" {
-		t.Errorf("appVersion = %q, quer 0.15.0", appVersion)
+	if appVersion != "0.16.0" {
+		t.Errorf("appVersion = %q, quer 0.16.0", appVersion)
 	}
 }
 

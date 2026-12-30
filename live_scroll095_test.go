@@ -29,9 +29,9 @@ func TestLiveRolaPreenchendoLargura095(t *testing.T) {
 	for _, want := range []string{
 		"liveBufferSecs=30",
 		"const maxPts=liveBufferSecs*liveRate;",
-		"const livePxPerMm=Math.min(96/25.4*dpr,ch/30);",
-		"const secsVisible=w/(25*livePxPerMm);",
-		"const x=ox+i/liveRate*25*pxPerMm; // esquerda para a direita, rolando",
+		"const livePxPerMm=Math.min(96/25.4*dpr,ch/30)*(P.zoom/100);",
+		"const secsVisible=w/(P.speed*livePxPerMm);",
+		"i/liveRate*P.speed*pxPerMm; // rolando, encostado a direita",
 		"const pxPerMm=h/60;",
 		"const secsVisible=w/(25*pxPerMm); // janela que preenche a largura toda",
 		"const x=i/liveRate*25*pxPerMm; // esquerda para a direita, rolando",

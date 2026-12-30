@@ -35,22 +35,50 @@ func movingAverageCentered(vals []float64, win int) []float64 {
 }
 
 func filterLeadDisplay(vals []float64, rate int, notch60, muscular bool) []float64 {
+	rede, musc := 0, 0
+	if notch60 {
+		rede = 60
+	}
+	if muscular {
+		musc = 35
+	}
+	return filterLeadDisplayParams(vals, rate, rede, musc, 0.05, true)
+}
+
+// filterLeadDisplayParams: parametros do rodape da imagem
+// (Filtro rede 50/60 Hz, Muscular 35/150 Hz, Baseline
+// 0,05/0,5 Hz, Notch ativado/desativado). So tela; gravacao bruta.
+func filterLeadDisplayParams(vals []float64, rate, redeHz, muscularHz int, baselineHz float64, notch bool) []float64 {
 	if len(vals) == 0 || rate <= 0 {
 		return append([]float64{}, vals...)
 	}
-	// 60 Hz: media movel de exatamente um periodo anula a rede.
 	out := append([]float64{}, vals...)
-	if notch60 {
-		notchWin := int(math.Round(float64(rate) / 60))
+	if notch && redeHz > 0 {
+		// media movel de exatamente um periodo anula a rede
+		notchWin := int(math.Round(float64(rate) / float64(redeHz)))
 		out = movingAverageCentered(out, notchWin)
 	}
-	if muscular {
-		lpWin := int(math.Round(float64(rate) / 35))
+	if muscularHz > 0 {
+		lpWin := int(math.Round(float64(rate) / float64(muscularHz)))
+		if lpWin < 3 {
+			lpWin = 3
+		}
 		out = movingAverageCentered(out, lpWin)
 		out = movingAverageCentered(out, lpWin)
 	}
-	// Linha de base: remove deriva lenta (media de ~0,8 s).
-	baseWin := int(math.Round(float64(rate) * 0.8))
+	// Linha de base: janela ~ 0,04/baseline segundos
+	// (0,05 Hz -> 0,8 s, como antes; 0,5 Hz -> 0,08 s minimo 0,2 s)
+	secs := 0.8
+	if baselineHz > 0 {
+		secs = 0.04 / baselineHz
+		if secs < 0.2 {
+			secs = 0.2
+		}
+		if secs > 2 {
+			secs = 2
+		}
+	}
+	baseWin := int(math.Round(float64(rate) * secs))
 	base := movingAverageCentered(out, baseWin)
 	for i := range out {
 		out[i] -= base[i]

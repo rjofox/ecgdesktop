@@ -36,15 +36,15 @@ func TestTelaEnquadrandoJanelaToda091(t *testing.T) {
 		"const cv=$('leadZoomCanvas');fitCanvasToDisplay(cv);",
 		// faixa de ritmo proporcional, mesma geometria no clique
 		"function liveRhythmHeight(cv)",
-		"const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH,cols=4,rows=3;",
-		"const rhythmH=liveRhythmHeight(cv),gridH=cv.height-rhythmH;",
+		"const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH,cols=fmt.cols,rows=fmt.rows;",
+		"const rhythmH=fmt.rhythm?liveRhythmHeight(cv):0,gridH=cv.height-rhythmH;",
 		// maximizar/restaurar redesenha na hora
 		"window.addEventListener('resize',()=>{drawLive();drawLeadZoom();});",
 		// derivacao ampliada tambem na largura toda
 		"#leadZoomPanel{background:var(--bg);height:calc(100dvh - 36px);border-radius:14px;width:100%",
 		"#leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;height:auto",
 		// escala coerente a 25 mm/s e 10 mm/mV, janela preenchendo a largura
-		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)",
+		"livePxPerMm=Math.min(96/25.4*dpr,ch/30)*(P.zoom/100)",
 		// FC destacada e cartao central continuam
 		`id="heartRateBox"`,
 		"#deviceNotice{position:fixed;top:50%;left:50%",

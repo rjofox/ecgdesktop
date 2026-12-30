@@ -77,9 +77,30 @@ type Config struct {
 	KioskEnabled *bool  `json:"kiosk_enabled,omitempty"`
 	KioskPINHash string `json:"kiosk_pin_hash,omitempty"`
 	KioskPIN     string `json:"kiosk_pin,omitempty"` // so entrada da tela, nunca gravado
+	// v0.16.0 layout exato da imagem: medico responsavel exibido no
+	// topo (configurado pelo operador, nunca inventado) e parametros
+	// de exibicao/filtros do rodape, persistidos
+	DoctorName       string  `json:"doctor_name,omitempty"`
+	DoctorCRM        string  `json:"doctor_crm,omitempty"`
+	DisplaySpeedMMs  float64 `json:"display_speed_mm_s,omitempty"`
+	DisplayGainMMmV  float64 `json:"display_gain_mm_mv,omitempty"`
+	DisplayFormat    string  `json:"display_format,omitempty"`
+	FilterRedeHz     *int    `json:"filter_rede_hz,omitempty"`
+	FilterMuscularHz *int    `json:"filter_muscular_hz,omitempty"`
+	BaselineHz       float64 `json:"baseline_hz,omitempty"`
+	NotchEnabled     *bool   `json:"notch_enabled,omitempty"`
+	AutoFilter       *bool   `json:"auto_filter,omitempty"`
+	GridEnabled      *bool   `json:"grid_enabled,omitempty"`
+	ZoomPct          int     `json:"zoom_pct,omitempty"`
+	// painel Qualidade do Sinal: so mostra se habilitado em
+	// Configuracao (nil = habilitado, como na imagem); persistido
+	SignalQualityEnabled *bool `json:"signal_quality_enabled,omitempty"`
 }
 
 type Patient struct {
+	ID                string `json:"id,omitempty"` // ID do paciente na unidade (cadastro)
+	RequestingDoctor  string `json:"requesting_doctor,omitempty"`
+	Indication        string `json:"indication,omitempty"`
 	Name      string `json:"name,omitempty"`
 	CPF       string `json:"cpf,omitempty"` // opcional, com mascara 000.000.000-00
 	BirthDate string `json:"birth_date,omitempty"`
@@ -159,6 +180,7 @@ func loadConfig() {
 		cfg.OutputFolder = defaultOutput()
 	}
 	cfg.ExamFormat = normalizeExamFormat(cfg.ExamFormat)
+	normalizeDisplayConfig(&cfg)
 }
 
 func saveConfig() error {
@@ -226,6 +248,7 @@ func main() {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(iconICO)
 	})
+	mux.HandleFunc("/layout-exato.js", handleLayoutExatoJS)
 	mux.HandleFunc("/api/config", handleConfig)
 	mux.HandleFunc("/api/api/test", handleAPITest)
 	mux.HandleFunc("/api/api/status", handleAPIStatus)
@@ -448,6 +471,7 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		next.KioskPINHash = cfg.KioskPINHash
 	}
 	next.KioskPIN = ""
+	normalizeDisplayConfig(&next)
 	cfg = next
 	if cfg.OutputFolder == "" {
 		cfg.OutputFolder = defaultOutput()

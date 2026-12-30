@@ -1595,6 +1595,12 @@ func (c *dynCapture) status() map[string]any {
 	}
 	c.mu.Unlock()
 	st["heart_rate"] = math.Round(c.heartRate()*10) / 10
+	st["version"] = appVersion
+	st["disk_free_bytes"] = diskFreeBytes()
+	st["output_folder"] = cfg.OutputFolder
+	st["unit_name"] = cfg.UnitName
+	st["doctor_name"] = cfg.DoctorName
+	st["doctor_crm"] = cfg.DoctorCRM
 	return st
 }
 
@@ -2099,8 +2105,8 @@ func samplesSince(since int64) map[string]any {
 	// gravacao continua com o sinal bruto original. Derivacao
 	// saturada/solta entra como linha baixa (aviso continua no
 	// status), sem bloco cheio de ruido.
-	filter60 := cfg.Filter60Hz == nil || *cfg.Filter60Hz
-	filterMusc := cfg.FilterMuscular == nil || *cfg.FilterMuscular
+	normalizeDisplayConfig(&cfg)
+	redeHz, muscHz := intOr(cfg.FilterRedeHz, 60), intOr(cfg.FilterMuscularHz, 35)
 	histFrom := from - int64(rate)
 	if histFrom < startIdx {
 		histFrom = startIdx
@@ -2120,7 +2126,7 @@ func samplesSince(since int64) map[string]any {
 	dynCap.mu.Unlock()
 	leads := make(map[string][]int, 12)
 	for i, name := range dynLeadNames {
-		filtered := filterLeadDisplay(raw[i], rate, filter60, filterMusc)
+		filtered := filterLeadDisplayParams(raw[i], rate, redeHz, muscHz, cfg.BaselineHz, boolOr(cfg.NotchEnabled, true))
 		out := []int{}
 		offset := int(from - histFrom)
 		for j := offset; j < len(filtered); j++ {
@@ -2254,6 +2260,9 @@ func dynReplaySession(gen int64, name string, data []byte, device string) {
 // inicio/fim/erro da gravacao sem nenhum dado de paciente, nem o nome
 // do arquivo, que pode conter o nome).
 type dynRecordPatient struct {
+	ID               string `json:"id"`
+	RequestingDoctor string `json:"requesting_doctor"`
+	Indication       string `json:"indication"`
 	Name      string `json:"name"`
 	CPF       string `json:"cpf"`
 	BirthDate string `json:"birth_date"`

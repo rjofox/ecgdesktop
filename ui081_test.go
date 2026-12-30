@@ -54,8 +54,8 @@ func TestTela081SemParagrafoEComFCDestacada(t *testing.T) {
 			t.Errorf("ui.html sem %q", want)
 		}
 	}
-	if appVersion != "0.15.0" {
-		t.Errorf("appVersion = %q, quer 0.15.0", appVersion)
+	if appVersion != "0.16.0" {
+		t.Errorf("appVersion = %q, quer 0.16.0", appVersion)
 	}
 }
 
@@ -85,7 +85,7 @@ func TestDerivacaoAmpliadaAoVivo081(t *testing.T) {
 		"function drawLeadZoom()",
 		"function liveLeadAt(clientX,clientY)",
 		"$('liveCanvas').addEventListener('click'",
-		"if(y>=gridH)return {name:'D2',secs:liveRhythmSecs};", // DII de ritmo clicavel
+		"if(fmt.rhythm&&y>=gridH)return {name:'D2',secs:liveRhythmSecs};", // DII de ritmo clicavel
 		"ev.target===$('leadZoomOverlay'))closeLeadZoom();",   // clique fora fecha
 		"ev.key==='Escape'",                                   // Esc fecha
 		"drawLeadZoom(); // derivacao ampliada acompanha ao vivo",

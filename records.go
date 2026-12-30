@@ -422,6 +422,9 @@ func formatCPF(s string) string {
 
 func patientFromRequest(p dynRecordPatient) Patient {
 	patient := Patient{
+		ID:               cleanPatientField(p.ID, 40),
+		RequestingDoctor: cleanPatientField(p.RequestingDoctor, 120),
+		Indication:       cleanPatientField(p.Indication, 300),
 		Name:      cleanPatientField(p.Name, 120),
 		CPF:       formatCPF(p.CPF),
 		BirthDate: cleanPatientField(p.BirthDate, 20),
