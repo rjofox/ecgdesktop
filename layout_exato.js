@@ -56,7 +56,7 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 .ecg-clock{margin-left:auto;display:flex;align-items:center;font-size:17px;padding:0 10px;white-space:nowrap}
 .ecg-patientbar{display:grid;grid-template-columns:minmax(0,1fr) 300px;
  gap:8px;margin:6px 8px 0;align-items:start}
-.ecg-patient-main{display:grid;grid-template-columns:minmax(360px,1.15fr) minmax(330px,1fr) 215px;
+.ecg-patient-main{display:grid;grid-template-columns:minmax(360px,1.15fr) minmax(330px,1fr) 170px 215px;
  background:linear-gradient(180deg,#0a3563,#062544);border:1px solid #17548f;
  border-radius:7px;overflow:hidden}
 .ecg-patient-main>div{padding:8px 14px;border-right:1px solid #17548f;min-width:0}
@@ -136,11 +136,13 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 #ecgShell.ecg-basic .ecg-side,#ecgShell.ecg-basic .ecg-footer{display:none!important}
 #ecgShell.ecg-basic .ecg-content{grid-template-columns:minmax(0,1fr)}
 #ecgShell.ecg-basic .ecg-patientbar{grid-template-columns:minmax(0,1fr)}
-/* FC no modo basico (v0.19.8): frequencia cardiaca na barra do
-   paciente, a esquerda do Status, so no modo basico */
-.ecg-basic-fc{display:none}
-#ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:minmax(360px,1.15fr) minmax(330px,1fr) 170px 215px}
-#ecgShell.ecg-basic .ecg-basic-fc{display:flex;align-items:center;justify-content:center;gap:8px}
+/* FC ao lado do Status (v0.19.9): frequencia cardiaca no quadrado
+   da barra do paciente, a esquerda do Status, no modo normal e
+   no basico; demais funcoes laterais mantidas */
+.ecg-basic-fc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ecg-basic-fc .fcrow{display:flex;align-items:center;gap:8px}
+.ecg-basic-fc .ecg-rhythm{font-size:12px;text-align:center}
+.ecg-basic-fc #ecgMiniTrace{height:22px;margin-top:3px}
 .ecg-basic-fc .heart{color:#e53935;font-size:30px;line-height:1}
 .ecg-basic-fc .num{font-size:36px;font-weight:800;line-height:1}
 .ecg-basic-fc .unit{font-size:15px;color:#b9cee6}
@@ -150,7 +152,6 @@ html[data-theme="claro"] .ecg-basic-fc .unit{color:#486581}
    e layout principal preservados ao desabilitar */
 #ecgCableBox{display:none}
 #ecgShell.ecg-cable #ecgCableBox{display:block}
-#ecgShell.ecg-cable #ecgFCPanel{display:none!important}
 #ecgShell.ecg-cable .ecg-side{overflow:auto}
 #ecgShell.ecg-cable #ecgQualityPanel{flex:1}
 .ecg-cable-alert{border:1px solid #ff8a65;background:rgba(120,20,10,.55);
@@ -297,8 +298,7 @@ html[data-theme="claro"] #deviceNotice.ready #deviceNoticeDetail{color:#0e5c34}
 body.ecg-exact main{padding:0!important;max-width:none!important;margin:0!important}
 body.ecg-exact header{display:none!important}
 @media(max-width:1250px){
- .ecg-patient-main{grid-template-columns:1fr 1fr 190px}
- #ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:1fr 1fr 140px 190px}
+ .ecg-patient-main{grid-template-columns:1fr 1fr 140px 190px}
  .ecg-toolbar button.tb-btn{min-width:92px;min-height:64px;font-size:13px}
  .ecg-devbox{min-width:190px}.ecg-clock{font-size:14px}
 }
@@ -309,7 +309,6 @@ body.ecg-exact header{display:none!important}
  .ecg-toolbar button.tb-btn{min-width:78px;min-height:58px}
  .ecg-patientbar{grid-template-columns:1fr}
  .ecg-patient-main{grid-template-columns:1fr}
- #ecgShell.ecg-basic .ecg-patient-main{grid-template-columns:1fr}
  .ecg-patient-main>div{border-right:0;border-bottom:1px solid #17548f}
  .ecg-content{grid-template-columns:1fr}
  .ecg-canvaswrap{height:56dvh;min-height:340px}
@@ -477,8 +476,10 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
      <span class="lbl">Médico Solicitante:</span><span class="v" id="ecgReqDoctor">--</span>
      <span class="lbl">Indicação:</span><span class="v" id="ecgIndication">--</span>
    </div>
-   <div class="ecg-basic-fc" id="ecgBasicFCBox" aria-label="Frequência cardíaca">
-     <span class="heart">♥</span><span class="num" id="ecgFCBasic">--</span><span class="unit">bpm</span>
+   <div class="ecg-basic-fc" id="ecgBasicFCBox" aria-label="FC (Frequência Cardíaca)">
+     <div class="fcrow"><span class="heart">♥</span><span class="num" id="ecgFCBasic">--</span><span class="unit">bpm</span></div>
+     <div class="ecg-rhythm" id="ecgRhythm">Ritmo: não classificado<br>Regularidade: --</div>
+     <canvas id="ecgMiniTrace" width="520" height="104"></canvas>
    </div>
    <div class="ecg-statusbox">
      <div class="row"><span>✔ Status:</span><strong id="ecgAcqStatus">Parado</strong></div>
@@ -513,13 +514,6 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
            <div class="ecg-kv"><span class="k" id="ecgCableOk">— derivações OK</span><span class="v" id="ecgCableScore">--%</span></div></div>
          <div class="ecg-cable-rec" id="ecgCableRec">Recomenda-se verificar o cabo e o contato do eletrodo antes de finalizar o exame.</div>
        </div>
-     </div>
-     <div class="ecg-panel" id="ecgFCPanel">
-       <h3>FC (Frequência Cardíaca)</h3>
-       <div class="ecg-fc"><div class="ecg-heart">♥</div>
-         <div><span class="ecg-fc-num" id="ecgFC">--</span> <span class="ecg-fc-unit">bpm</span>
-         <div class="ecg-rhythm" id="ecgRhythm">Ritmo: não classificado<br>Regularidade: --</div></div></div>
-       <canvas id="ecgMiniTrace" width="520" height="104"></canvas>
      </div>
      <div class="ecg-panel" id="ecgDevicePanel">
        <h3>Dispositivo</h3>
@@ -822,9 +816,9 @@ function syncParamUI(){
  shell.classList.toggle('ecg-basic',!!ECG_PARAMS.basic&&!cableOn);
  $('ecgQualityPanel').style.display=(ECG_PARAMS.quality||cableOn)?'':'none';
  const side=shell.querySelector('.ecg-side'),footer=$('ecgFooter');
- const dev=$('ecgDevicePanel'),par=$('ecgParamsPanel'),fcP=$('ecgFCPanel');
+ const dev=$('ecgDevicePanel'),par=$('ecgParamsPanel');
  if(cableOn){footer.appendChild(dev);footer.appendChild(par);}
- else{side.appendChild(fcP);side.appendChild(dev);side.appendChild(par);}
+ else{side.appendChild(dev);side.appendChild(par);}
 
  const f60=$('filter_60hz'),fm=$('filter_muscular');
  if(f60)f60.checked=ECG_PARAMS.redeHz!==0&&ECG_PARAMS.notch;
@@ -1086,7 +1080,7 @@ function tick(){
  let fc=0;
  if(st.heart_rate>0&&ready)fc=Math.round(st.heart_rate);
  else if(m.fc&&ready)fc=m.fc;
- $('ecgFC').textContent=fc||'--';$('ecgFCFooter').textContent=fc||'--';
+ $('ecgFCFooter').textContent=fc||'--';
  const fcb=$('ecgFCBasic');if(fcb)fcb.textContent=fc||'--';
  $('ecgRhythm').innerHTML='Ritmo: não classificado<br>Regularidade: '+
    (m.regular===null?'--':m.regular?'Regular':'Irregular');

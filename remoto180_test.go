@@ -33,8 +33,8 @@ func remotoDo(t *testing.T, h http.Handler, cookie, method, path, body string) (
 }
 
 func TestRemotoGestao180(t *testing.T) {
-	if appVersion != "0.19.8" {
-		t.Errorf("appVersion = %q, quer 0.19.8", appVersion)
+	if appVersion != "0.19.9" {
+		t.Errorf("appVersion = %q, quer 0.19.9", appVersion)
 	}
 	s, err := newPilotoServer(t.TempDir())
 	if err != nil {

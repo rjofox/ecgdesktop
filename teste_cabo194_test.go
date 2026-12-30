@@ -11,15 +11,15 @@ import (
 // basico. Habilitado: lateral Qualidade/cabo, sem FC lateral,
 // Dispositivo/Parametros no rodape. Desabilitado: layout principal.
 func TestTesteCabo194(t *testing.T) {
-	if appVersion != "0.19.8" {
+	if appVersion != "0.19.9" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)
 	for _, want := range []string{
 		"cable:false", "ecg-cable", "cable_test_enabled",
 		"Cabo danificado", "Contato de eletrodos",
-		"ecgFCPanel", "ecgDevicePanel", "ecgParamsPanel",
-		"footer.appendChild(dev)", "side.appendChild(fcP)",
+		"ecgDevicePanel", "ecgParamsPanel",
+		"footer.appendChild(dev)", "side.appendChild(dev)",
 		"cfg_cable_test_enabled",
 	} {
 		if !strings.Contains(js, want) {

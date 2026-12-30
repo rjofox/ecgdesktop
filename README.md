@@ -46,6 +46,17 @@ recente para o mais antigo.
 
 ---
 
+## v0.19.9: FC ao lado do Status
+
+- Snapshot da v0.19.8 antes:
+  `ECG-Snapshot-v0.19.8-antes-fc-status.zip`.
+- A **frequência cardíaca** saiu do painel lateral e fica no
+  quadrado da barra do paciente, **ao lado do Status**, no modo
+  **normal e no básico** (coração, número, bpm, regularidade e
+  mini traçado). As demais funções laterais (Qualidade do
+  Sinal, Dispositivo e Parâmetros) continuam como estavam.
+  Desktop e web, claro e escuro.
+
 ## v0.19.8: FC no modo básico
 
 - Snapshot da v0.19.7 antes:

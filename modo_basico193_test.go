@@ -10,7 +10,7 @@ import (
 // esconde painel lateral e rodape de medidas/filtros e o
 // tracado cobre toda a area. Desligado por padrao, persistido.
 func TestModoBasico193(t *testing.T) {
-	if appVersion != "0.19.8" {
+	if appVersion != "0.19.9" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)
@@ -19,8 +19,8 @@ func TestModoBasico193(t *testing.T) {
 		"#ecgShell.ecg-basic .ecg-side,#ecgShell.ecg-basic .ecg-footer{display:none!important}",
 		"#ecgShell.ecg-basic .ecg-content{grid-template-columns:minmax(0,1fr)}",
 		"basic_mode_enabled", "cfg_basic_mode_enabled",
-		"ecg-basic-fc", "ecgFCBasic", "Frequência cardíaca",
-		"#ecgShell.ecg-basic .ecg-basic-fc{display:flex",
+		"ecg-basic-fc", "ecgFCBasic", "FC (Frequência Cardíaca)",
+		".ecg-basic-fc{display:flex",
 	} {
 		if !strings.Contains(js, want) {
 			t.Errorf("layout_exato.js sem %q", want)
