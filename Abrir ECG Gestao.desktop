@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Link
+Name=Abrir ECG Gestao
+Comment=Programa de Gestao: Suporte, Medico e Administracao
+URL=http://127.0.0.1:8090/gestao
+Icon=icone.png

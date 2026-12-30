@@ -9,7 +9,7 @@ import (
 // v0.16.0: layout exatamente como a imagem, desktop e web, com
 // todas as funcoes visiveis nela e qualidade configuravel.
 func TestLayoutExato160(t *testing.T) {
-	if appVersion != "0.16.1" {
+	if appVersion != "0.19.2" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	js := string(layoutExatoJS)

@@ -24,6 +24,13 @@ Guia de leitura para quem está chegando, em capítulos curtos:
 10. [Layout da imagem e remoção do vídeo](docs/10-layout-sem-video.md)
 11. [Layout exatamente como a imagem](docs/11-layout-exato-imagem.md)
 12. [Registrar o traçado](docs/12-registrar-tracado.md)
+13. [Dois programas: Unidade e Gestão](docs/13-dois-programas-unidade-gestao.md)
+14. [Acesso remoto na Gestão e relatórios](docs/14-remoto-gestao-relatorios.md)
+15. [Contraste em todas as janelas](docs/15-contraste-janelas.md)
+16. [Suporte integrado: presença e tela inteira](docs/16-suporte-presenca-tela-inteira.md)
+17. [Filtro no exame registrado](docs/17-filtro-exame-registrado.md)
+18. [Unidade no topo, filtro padrão, derivação ampliada e impressora](docs/18-unidade-filtro-zoom-impressora.md)
+19. [Enviar exame, paciente aberto e cadastro da unidade com logotipo](docs/19-enviar-exame-paciente-unidade-logo.md)
 
 ```bash
 go test ./...   # suíte completa
@@ -35,6 +42,135 @@ Abaixo fica o histórico detalhado de cada versão, do mais
 recente para o mais antigo.
 
 ---
+
+## v0.19.2: Enviar exame, paciente aberto e logotipo da unidade
+
+- Snapshot da v0.19.1 antes:
+  `ECG-Snapshot-v0.19.1-antes-enviar-exame.zip`.
+- Com a **API configurada**, aparece o botão **Enviar exame** ao
+  visualizar o traçado: folha de Salvar exame e exame registrado
+  (executável) e detalhe do exame (web da Unidade). Sem API
+  configurada, não aparece.
+- O aviso de exame salvo fica só **10 segundos** e sai sozinho.
+- Depois de visualizar o traçado e clicar **Salvar**, volta à
+  tela inicial **sem fechar o paciente**; ele só fecha ao clicar
+  **Novo Exame**.
+- **Cadastro da unidade em Configuração**: nome da unidade e
+  logotipo opcional (PNG/JPG até 512 KB), mostrado no topo da
+  tela e no cabeçalho da impressão (PDF e folha da web).
+
+## v0.19.1: Unidade no topo, filtro padrão, derivação ampliada e impressora
+
+- Snapshot da v0.19.0 antes:
+  `ECG-Snapshot-v0.19.0-antes-unidade-filtro.zip`.
+- Topo mostra **Unidade: nome da unidade** no lugar de
+  "Médico não configurado" (executável e web).
+- Traçado salvo abre somente com **Filtro 60Hz** habilitado;
+  **Filtro Muscular desativado** por padrão.
+- **Clique numa derivação amplia** como antes: na tela
+  principal com o traçado **ao vivo passando** (não parado) e
+  no traçado salvo (folha de Salvar exame, exame registrado,
+  web da Unidade e Gestão).
+- **Impressora em Configuração**: lista as impressoras do
+  computador, escolhe qual imprime o traçado e testa com
+  página de teste sem paciente (executável e web da Unidade).
+
+## v0.19.0: suporte integrado na Gestão + contraste
+
+- Snapshot da v0.18.0 antes:
+  `ECG-Snapshot-v0.18.0-antes-contraste.zip`.
+- **Unidade online/offline pelo serviço em segundo plano** na
+  aba Acesso Remoto da Gestão (só Suporte): presença pelo
+  sinal de vida do agente da unidade, último sinal, se inicia
+  junto com o Windows e se a tela remota está disponível,
+  atualizando sozinha a cada 5 s.
+- **Iniciar com o Windows**: o serviço da unidade sobe no
+  logon em segundo plano, sem abrir navegador (como já era),
+  e agora a Gestão mostra esse estado por unidade.
+- **Conectar vendo a área de trabalho inteira**: cadastro do
+  ID RustDesk da unidade; com a sessão autorizada (aprovação
+  na tela da unidade ou senha não supervisionada) e a unidade
+  online, o botão **Conectar — área de trabalho inteira** abre
+  o RustDesk do computador do suporte já no ID da unidade.
+  Na unidade, o serviço mantém o RustDesk ativo em segundo
+  plano, se instalado. Senha nunca vai na URL nem no registro;
+  toda conexão de tela fica registrada.
+- **Contraste em todas as janelas** (relatado no teste em
+  computador): Cancelar, Voltar e Imprimir traçado visíveis e
+  dados do paciente legíveis em Salvar exame — detalhe abaixo
+  no capítulo 15 dos docs.
+- **Filtro no exame registrado**: visualizar o traçado salvo
+  também com filtro 60Hz/Muscular (abre com os filtros da
+  leitura ao vivo), com opção dentro da visualização para
+  desmarcar e ver o bruto — no executável, na web da Unidade,
+  na Gestão e na folha de Salvar exame. Só visualização; o
+  arquivo continua bruto.
+- Testes novos `remoto190_test.go`, `contraste181_test.go` e
+  `filtro_salvo190_test.go`.
+- Aguardando aprovação dos prints reais antes de subir ao
+  GitHub.
+
+## v0.18.1: contraste em todas as janelas (incluído na v0.19.0)
+
+- Snapshot da v0.18.0 antes:
+  `ECG-Snapshot-v0.18.0-antes-contraste.zip`.
+- Correção relatada no teste em computador: botão **Cancelar**
+  com fundo branco e texto invisível, dados do paciente
+  invisíveis na tela **Salvar exame**, e o mesmo em **Imprimir
+  traçado** e **Voltar**.
+- Causa: o tema escuro da v0.15.0 trocou o texto para branco,
+  mas botões secundários e campos claros antigos continuaram
+  com fundo claro.
+- Correção em todas as janelas (executável, web da Unidade e
+  Gestão): botão secundário azul-marinho com texto branco,
+  campos do paciente escuros com texto branco, aviso de
+  atualização com texto escuro no fundo amarelo, placeholders,
+  opções de seleção, botões desativados e links legíveis.
+- Teste novo `contraste181_test.go` trava as regras.
+- Aguardando aprovação do print real antes de subir ao GitHub.
+
+## v0.18.0: acesso remoto na Gestão e relatórios da Administração
+
+- Snapshot da v0.17.0 antes:
+  `ECG-Snapshot-v0.17.0-antes-remoto-gestao.zip`.
+- O projeto/conversa do motor de acesso remoto continua
+  separado; aqui a função foi integrada na Gestão para ver como
+  ficaria.
+- **Suporte — aba Acesso Remoto** (só Suporte): unidades
+  cadastradas com endereço de acesso e modo de entrada —
+  aprovação na tela da unidade (pedido vale 5 minutos) ou senha
+  não supervisionada da unidade (só hash guardado, nunca
+  mostrada). Cadastro/edição na própria aba. Toda tentativa
+  fica registrada (suporte, unidade, modo, motivo, hora e
+  resultado), sem dado de paciente e sem senha no registro/log.
+  Demonstração: `unidade1` por aprovação, `unidade2` não
+  supervisionada com senha de demonstração (trocar em produção).
+- **Administração — aba Relatórios** (Administração e Suporte):
+  exames por unidade/dia/mês, situação e envio; acessos remotos
+  por unidade/suporte/resultado/modo; aparelhos offline;
+  exportação CSV. Sem nome/CPF. Médico não vê as duas abas.
+- Limite honesto: autorizar registra e libera a sessão; a tela
+  da unidade é aberta pelo motor do projeto separado, ainda não
+  ligado aqui — nenhuma sessão é marcada como tela aberta.
+- Detalhe em [docs/14](docs/14-remoto-gestao-relatorios.md).
+  Só `.ecgpack`.
+
+## v0.17.0: dois programas — Unidade e Gestão
+
+- Snapshot da v0.16.1 antes:
+  `ECG-Snapshot-v0.16.1-antes-dois-programas.zip`.
+- **Programa da Unidade** (`/` e `/unidade`, atalho Abrir ECG
+  Unidade): o enfermeiro faz o exame, login com nome da unidade
+  e senha da unidade, nunca por funcionário do cliente.
+- **Programa de Gestão** separado (`/gestao`, atalho Abrir ECG
+  Gestão): Suporte, Médico e Administração, com painel (exames
+  por unidade/dia, sem dado de paciente), alertas de aparelho
+  offline, histórico por unidade (sem nome/CPF; só o Médico vê
+  o traçado) e perfis/contas.
+- Login separa os programas: conta de unidade não entra na
+  Gestão e conta interna não entra na Unidade.
+- Detalhe em [docs/13](docs/13-dois-programas-unidade-gestao.md).
+  Só `.ecgpack`.
 
 ## v0.16.1: Gravar virou Registrar
 

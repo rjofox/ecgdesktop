@@ -100,7 +100,7 @@ func TestHTTPSVerificacaoServidorTLS(t *testing.T) {
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("HTTPS local: %v %v", resp, err)
 	}
-	if appVersion != "0.16.1" {
-		t.Errorf("appVersion = %q, quer 0.16.1", appVersion)
+	if appVersion != "0.19.2" {
+		t.Errorf("appVersion = %q, quer 0.19.2", appVersion)
 	}
 }

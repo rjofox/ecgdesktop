@@ -106,23 +106,28 @@ type pilotoSession struct {
 }
 
 type pilotoCommand struct {
-	Type           string  `json:"type"`
-	ExamID         string  `json:"exam_id"`
-	Seconds        int     `json:"seconds"`
-	Patient        Patient `json:"patient"`
-	Filter60Hz     *bool   `json:"filter_60hz,omitempty"`
-	FilterMuscular *bool   `json:"filter_muscular,omitempty"`
-	ExamFormat     string  `json:"exam_format,omitempty"`
-	BackupEnabled  *bool   `json:"backup_enabled,omitempty"`
-	UpdateVersion  string  `json:"update_version,omitempty"`
-	UpdateURL      string  `json:"update_url,omitempty"`
-	UpdateSHA256   string  `json:"update_sha256,omitempty"`
-	Display        *Config `json:"display,omitempty"` // parametros/filtros da imagem
+	Type            string  `json:"type"`
+	ExamID          string  `json:"exam_id"`
+	Seconds         int     `json:"seconds"`
+	Patient         Patient `json:"patient"`
+	Filter60Hz      *bool   `json:"filter_60hz,omitempty"`
+	FilterMuscular  *bool   `json:"filter_muscular,omitempty"`
+	ExamFormat      string  `json:"exam_format,omitempty"`
+	BackupEnabled   *bool   `json:"backup_enabled,omitempty"`
+	PrinterName     *string `json:"printer_name,omitempty"`
+	UnitName        *string `json:"unit_name,omitempty"`
+	UnitLogoDataURL *string `json:"unit_logo_data_url,omitempty"`
+	UnitLogoClear   bool    `json:"unit_logo_clear,omitempty"`
+	UpdateVersion   string  `json:"update_version,omitempty"`
+	UpdateURL       string  `json:"update_url,omitempty"`
+	UpdateSHA256    string  `json:"update_sha256,omitempty"`
+	Display         *Config `json:"display,omitempty"` // parametros/filtros da imagem
 }
 
 type pilotoAgent struct {
 	ID        string
 	Name      string
+	Unidade   string // unidade deste servico em segundo plano (v0.19.0)
 	TokenHash string
 	LastSeen  time.Time
 	Status    map[string]any
@@ -319,15 +324,18 @@ func pilotoLog(format string, args ...any) {
 
 func (s *pilotoServer) handler() http.Handler {
 	mux := http.NewServeMux()
+	// dois programas separados (v0.17.0): Unidade faz o exame
+	// (/ e /unidade); Gestao e do Suporte, Medico e Administracao
+	// (/gestao), com painel, alertas, historico e perfis.
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(pilotoHTML)
+		serveProgramaHTML(pilotoHTML)(w, r)
 	})
+	mux.HandleFunc("/unidade", serveProgramaHTML(pilotoHTML))
+	mux.HandleFunc("/gestao", serveProgramaHTML(gestaoHTML))
 	// suporte sem login: pacotes de drivers Windows/Linux separados,
 	// servidos pelo proprio programa (piloto_suporte.go)
 	mux.HandleFunc("/suporte/drivers-windows.zip",
@@ -369,6 +377,15 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/cliente/exames/", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientExamAction))
 	mux.HandleFunc("/api/ao-vivo", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleLive))
 	mux.HandleFunc("/api/cliente/filtros", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientFilters))
+	mux.HandleFunc("/api/cliente/unidade/logo", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handleUnitLogo(w, r)
+	}))
+	mux.HandleFunc("/api/cliente/impressoras", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handlePrinters(w, r)
+	}))
+	mux.HandleFunc("/api/cliente/impressoras/testar", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, func(w http.ResponseWriter, r *http.Request, sess *pilotoSession) {
+		handlePrinterTest(w, r)
+	}))
 	mux.HandleFunc("/api/cliente/formato", s.requireRoles([]string{pilotoRoleClient, pilotoRoleEnfermeiro}, s.handleClientFormat))
 	// Diagnostico dentro de Configuracao na web: mesma captura do
 	// executavel, so para cliente logado; relatorio sanitizado
@@ -399,6 +416,20 @@ func (s *pilotoServer) handler() http.Handler {
 	mux.HandleFunc("/api/painel/resumo", s.requireRoles([]string{pilotoRoleDiretoria, pilotoRoleSuporte, pilotoRoleMedico}, s.handlePainel))
 	mux.HandleFunc("/api/suporte/alertas", s.requireRoles([]string{pilotoRoleSuporte, pilotoRoleDiretoria}, s.handleAlertas))
 	mux.HandleFunc("/api/suporte/atualizacao-massa", s.requireRoles([]string{pilotoRoleSuporte}, s.handleAtualizacaoMassa))
+	mux.HandleFunc("/api/gestao/historico", s.requireRoles([]string{pilotoRoleDiretoria, pilotoRoleSuporte, pilotoRoleMedico}, s.handleGestaoHistorico))
+	mux.HandleFunc("/api/gestao/exames/", s.requireRoles([]string{pilotoRoleMedico}, s.handleGestaoExameVer))
+	mux.HandleFunc("/api/gestao/perfis", s.requireRoles([]string{pilotoRoleDiretoria, pilotoRoleSuporte, pilotoRoleMedico}, s.handleGestaoPerfis))
+	// v0.18.0: acesso remoto integrado na Gestao (Suporte) e
+	// relatorios da Administracao; motor remoto segue separado
+	// (remoto180.go). Medico nao acessa nenhum dos dois.
+	mux.HandleFunc("/api/gestao/remoto", s.requireRoles([]string{pilotoRoleSuporte}, s.handleGestaoRemoto))
+	mux.HandleFunc("/api/gestao/remoto/unidades", s.requireRoles([]string{pilotoRoleSuporte}, s.handleGestaoRemotoUnidade))
+	mux.HandleFunc("/api/gestao/remoto/solicitar", s.requireRoles([]string{pilotoRoleSuporte}, s.handleGestaoRemotoSolicitar))
+	mux.HandleFunc("/api/gestao/remoto/conectar", s.requireRoles([]string{pilotoRoleSuporte}, s.handleGestaoRemotoConectar))
+	mux.HandleFunc("/api/gestao/remoto/sessoes/", s.requireRoles([]string{pilotoRoleSuporte}, s.handleGestaoRemotoEncerrar))
+	mux.HandleFunc("/api/gestao/relatorios", s.requireRoles([]string{pilotoRoleDiretoria, pilotoRoleSuporte}, s.handleGestaoRelatorios))
+	mux.HandleFunc("/api/cliente/remoto", s.requireRoles([]string{pilotoRoleClient}, s.handleClienteRemoto))
+	mux.HandleFunc("/api/cliente/remoto/decidir", s.requireRoles([]string{pilotoRoleClient}, s.handleClienteRemotoDecidir))
 	mux.HandleFunc("/api/piloto-ping", s.handlePilotoPing)
 	mux.HandleFunc("/api/piloto-substituir", s.handlePilotoSubstituir)
 	mux.HandleFunc("/api/piloto-presenca", s.handlePilotoPresence)
@@ -479,6 +510,7 @@ func (s *pilotoServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Programa string `json:"programa"` // "unidade" ou "gestao" (v0.17.0)
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
 	username := strings.ToLower(strings.TrimSpace(req.Username))
@@ -503,6 +535,15 @@ func (s *pilotoServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if user != nil {
 		got := pilotoHashPassword(user.Salt, req.Password)
 		ok = subtle.ConstantTimeCompare([]byte(got), []byte(user.Hash)) == 1
+	}
+	if ok {
+		// separacao dos programas: unidade so no programa da
+		// Unidade; suporte/medico/administracao so na Gestao
+		if permitido, motivo := loginPermitidoNoPrograma(req.Programa, user.Role); !permitido {
+			pilotoLog("login recusado: conta %q no programa errado", username)
+			writeJSON(w, 403, map[string]string{"error": motivo})
+			return
+		}
 	}
 	if !ok {
 		s.mu.Lock()
@@ -881,9 +922,10 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 	if r.Method == http.MethodGet {
 		normalizeDisplayConfig(&cfg)
 		writeJSON(w, 200, map[string]any{"ok": true,
-			"filter_60hz": cfg.Filter60Hz == nil || *cfg.Filter60Hz,
+			"filter_60hz":     cfg.Filter60Hz == nil || *cfg.Filter60Hz,
 			"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular,
-			"backup_enabled": backupEnabled(), "display": publicConfig()})
+			"backup_enabled":  backupEnabled(), "printer_name": strings.TrimSpace(cfg.PrinterName), "display": publicConfig(),
+			"unit_name": cfg.UnitName, "unit_logo_set": unitLogoSet(), "unit_logo_version": unitLogoVersion()})
 		return
 	}
 	if r.Method != http.MethodPost {
@@ -891,17 +933,45 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var req struct {
-		Filter60Hz     *bool   `json:"filter_60hz"`
-		FilterMuscular *bool   `json:"filter_muscular"`
-		BackupEnabled  *bool   `json:"backup_enabled"`
-		Display        *Config `json:"display"`
+		Filter60Hz      *bool   `json:"filter_60hz"`
+		FilterMuscular  *bool   `json:"filter_muscular"`
+		BackupEnabled   *bool   `json:"backup_enabled"`
+		PrinterName     *string `json:"printer_name"`
+		UnitName        *string `json:"unit_name"`
+		UnitLogoDataURL *string `json:"unit_logo_data_url"`
+		UnitLogoClear   bool    `json:"unit_logo_clear"`
+		Display         *Config `json:"display"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil {
+	if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&req); err != nil {
 		writeJSON(w, 400, map[string]string{"error": "filtros invalidos"})
 		return
 	}
 	applyLiveFilters(req.Filter60Hz, req.FilterMuscular)
 	applyBackupEnabled(req.BackupEnabled)
+	if req.PrinterName != nil {
+		cfg.PrinterName = strings.TrimSpace(*req.PrinterName)
+		if configPath != "" {
+			_ = saveConfig()
+		}
+	}
+	// cadastro da unidade (nome + logotipo opcional, v0.19.2)
+	if req.UnitLogoDataURL != nil && strings.TrimSpace(*req.UnitLogoDataURL) != "" {
+		if _, _, _, err := decodeUnitLogo(*req.UnitLogoDataURL); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+	}
+	if req.UnitName != nil {
+		cfg.UnitName = strings.TrimSpace(*req.UnitName)
+	}
+	if req.UnitLogoClear {
+		cfg.UnitLogoDataURL = ""
+	} else if req.UnitLogoDataURL != nil && strings.TrimSpace(*req.UnitLogoDataURL) != "" {
+		cfg.UnitLogoDataURL = strings.TrimSpace(*req.UnitLogoDataURL)
+	}
+	if (req.UnitName != nil || req.UnitLogoClear || req.UnitLogoDataURL != nil) && configPath != "" {
+		_ = saveConfig()
+	}
 	if req.Display == nil {
 		// tela antiga so manda liga/desliga: deriva Hz dos booleanos
 		cfg.FilterRedeHz = nil
@@ -913,16 +983,17 @@ func (s *pilotoServer) handleClientFilters(w http.ResponseWriter, r *http.Reques
 	s.mu.Lock()
 	if agent := s.agentOnlineLocked(); agent != nil {
 		agent.Commands = append(agent.Commands, pilotoCommand{
-			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular, BackupEnabled: req.BackupEnabled, Display: req.Display})
+			Type: "filtros", Filter60Hz: req.Filter60Hz, FilterMuscular: req.FilterMuscular, BackupEnabled: req.BackupEnabled, PrinterName: req.PrinterName, UnitName: req.UnitName, UnitLogoDataURL: req.UnitLogoDataURL, UnitLogoClear: req.UnitLogoClear, Display: req.Display})
 	}
 	s.mu.Unlock()
 	normalizeDisplayConfig(&cfg)
 	writeJSON(w, 200, map[string]any{"ok": true,
 		"filter_60hz":     cfg.Filter60Hz == nil || *cfg.Filter60Hz,
 		"filter_muscular": cfg.FilterMuscular == nil || *cfg.FilterMuscular,
-		"backup_enabled":  backupEnabled(), "display": publicConfig(),
+		"backup_enabled":  backupEnabled(), "printer_name": strings.TrimSpace(cfg.PrinterName), "display": publicConfig(),
 		"version": appVersion, "disk_free_bytes": diskFreeBytes(),
 		"output_folder": cfg.OutputFolder, "unit_name": cfg.UnitName,
+		"unit_logo_set": unitLogoSet(), "unit_logo_version": unitLogoVersion(),
 		"doctor_name": cfg.DoctorName, "doctor_crm": cfg.DoctorCRM})
 }
 
@@ -982,6 +1053,7 @@ func (s *pilotoServer) handleLive(w http.ResponseWriter, r *http.Request, sess *
 	out := map[string]any{"online": true, "name": agent.Name, "simulated": agent.Simulated,
 		"status": agent.Status, "leads": live, "total": agent.LiveTotal,
 		"ready": ready, "lock_reason": lockReason,
+		"unit_name": cfg.UnitName, "unit_logo_set": unitLogoSet(), "unit_logo_version": unitLogoVersion(),
 		"envio_configurado": s.envioURL != ""}
 	s.mu.Unlock()
 	writeJSON(w, 200, out)
@@ -1048,6 +1120,7 @@ func (s *pilotoServer) handleAgentPair(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Token     string `json:"token"`
 		Name      string `json:"name"`
+		Unidade   string `json:"unidade"`
 		Simulated bool   `json:"simulated"`
 	}
 	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
@@ -1062,8 +1135,10 @@ func (s *pilotoServer) handleAgentPair(w http.ResponseWriter, r *http.Request) {
 	}
 	agentToken := pilotoRandomHex(32)
 	agent := &pilotoAgent{
-		ID: pilotoRandomHex(8), Name: name, TokenHash: pilotoHashToken(agentToken),
-		LastSeen: time.Now(), Live: map[string][]int{}, Simulated: req.Simulated,
+		ID: pilotoRandomHex(8), Name: name,
+		Unidade:   strings.ToLower(cleanPatientField(req.Unidade, 60)),
+		TokenHash: pilotoHashToken(agentToken),
+		LastSeen:  time.Now(), Live: map[string][]int{}, Simulated: req.Simulated,
 	}
 	s.mu.Lock()
 	s.agents[agent.ID] = agent

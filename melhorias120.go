@@ -338,7 +338,7 @@ func signalQuality() map[string]any {
 	return map[string]any{
 		"overall": overall, "message": msg, "leads": leads,
 		"seconds": float64(n) / float64(rate),
-		"score": score, "label": label, "electrodes": electrodes,
+		"score":   score, "label": label, "electrodes": electrodes,
 		"network_noise": networkLevel, "network_ratio": networkRatio,
 		"artifacts": artifactLevel, "contact": contact,
 	}

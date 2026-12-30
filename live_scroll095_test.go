@@ -34,7 +34,7 @@ func TestLiveRolaPreenchendoLargura095(t *testing.T) {
 		"i/liveRate*P.speed*pxPerMm; // rolando, encostado a direita",
 		"const pxPerMm=h/60;",
 		"const secsVisible=w/(25*pxPerMm); // janela que preenche a largura toda",
-		"const x=i/liveRate*25*pxPerMm; // esquerda para a direita, rolando",
+		"const x=Math.max(0,w-vals.length/liveRate*25*pxPerMm)+i/liveRate*25*pxPerMm; // rolando, encostado a direita",
 		"function liveRhythmHeight(cv){return Math.round(cv.height/7);}",
 		"Filtro 60Hz", "Filtro Muscular",
 		`<h2>Exame Eletrocardiograma — <span id="examState">Parado</span></h2>`,

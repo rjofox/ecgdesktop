@@ -44,6 +44,9 @@ type pilotoAgentClient struct {
 	agentToken string
 	agentID    string
 	since      int64
+	// cache do estado do servico (autostart/tela remota), v0.19.0
+	servicoCacheEm time.Time
+	servicoCache   map[string]any
 }
 
 func (a *pilotoAgentClient) postJSON(path string, payload any, out any) error {
@@ -124,8 +127,13 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 			AgentID    string `json:"agent_id"`
 			AgentToken string `json:"agent_token"`
 		}
+		unidade := unidadeAtual()
+		if unidade == "unidade nao informada" {
+			unidade = ""
+		}
 		err := a.postJSON("/api/agente/parear", map[string]any{
-			"token": opts.Token, "name": opts.Name, "simulated": opts.Simulated,
+			"token": opts.Token, "name": opts.Name, "unidade": unidade,
+			"simulated": opts.Simulated,
 		}, &out)
 		if err == nil {
 			a.agentID, a.agentToken = out.AgentID, out.AgentToken
@@ -151,6 +159,9 @@ func runPilotoAgentCtx(ctx context.Context, opts pilotoAgentOptions) error {
 		a.logf(" Feche o programa do fabricante antes, se estiver aberto.")
 		startPilotoRealCapture()
 	}
+	// v0.19.0: area de trabalho inteira disponivel para o
+	// suporte sempre que a unidade estiver online
+	manterTelaRemotaAtiva()
 	a.logf(" Deixe esta janela aberta durante o exame. Ctrl+C encerra.")
 	a.logf("==================================================")
 
@@ -220,6 +231,21 @@ func (a *pilotoAgentClient) sendLive() {
 			lean[k] = v
 		}
 	}
+	// v0.19.0: presenca do servico em segundo plano para a
+	// Gestao mostrar online/offline, iniciar com o Windows e
+	// tela remota disponivel (cache de 30 s)
+	if time.Since(a.servicoCacheEm) > 30*time.Second || a.servicoCache == nil {
+		iniciar, errIniciar := pilotoAutostartStatusFunc()
+		a.servicoCache = map[string]any{
+			"servico_segundo_plano":  true,
+			"iniciar_com_windows":    errIniciar == nil && iniciar,
+			"tela_remota_disponivel": caminhoRustDesk() != "",
+		}
+		a.servicoCacheEm = time.Now()
+	}
+	for k, v := range a.servicoCache {
+		lean[k] = v
+	}
 	lean["filter_60hz"] = cfg.Filter60Hz == nil || *cfg.Filter60Hz
 	lean["filter_muscular"] = cfg.FilterMuscular == nil || *cfg.FilterMuscular
 	if a.opts.Simulated {
@@ -245,6 +271,25 @@ func (a *pilotoAgentClient) pollCommands(ctx context.Context) {
 		if cmd.Type == "filtros" {
 			applyLiveFilters(cmd.Filter60Hz, cmd.FilterMuscular)
 			applyBackupEnabled(cmd.BackupEnabled)
+			if cmd.PrinterName != nil {
+				cfg.PrinterName = strings.TrimSpace(*cmd.PrinterName)
+				if configPath != "" {
+					_ = saveConfig()
+				}
+			}
+			if cmd.UnitName != nil {
+				cfg.UnitName = strings.TrimSpace(*cmd.UnitName)
+			}
+			if cmd.UnitLogoClear {
+				cfg.UnitLogoDataURL = ""
+			} else if cmd.UnitLogoDataURL != nil && strings.TrimSpace(*cmd.UnitLogoDataURL) != "" {
+				if _, _, _, err := decodeUnitLogo(*cmd.UnitLogoDataURL); err == nil {
+					cfg.UnitLogoDataURL = strings.TrimSpace(*cmd.UnitLogoDataURL)
+				}
+			}
+			if (cmd.UnitName != nil || cmd.UnitLogoClear || cmd.UnitLogoDataURL != nil) && configPath != "" {
+				_ = saveConfig()
+			}
 			applyDisplayParams(cmd.Display)
 		}
 		if cmd.Type == "formato" {

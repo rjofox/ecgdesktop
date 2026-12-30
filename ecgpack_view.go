@@ -64,6 +64,9 @@ type ecgpackViewRecord struct {
 }
 
 type ecgpackView struct {
+	// nome do arquivo na pasta de exames, so quando da para enviar
+	// esse exame pela API configurada (v0.19.2); vazio = sem botao
+	SendName     string              `json:"send_name,omitempty"`
 	Patient      Patient             `json:"patient"`
 	CreatedAt    string              `json:"created_at"`
 	CreatedAtBR  string              `json:"created_at_br"`
@@ -151,6 +154,7 @@ func handleOpenSavedEcgpack(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": err.Error()})
 		return
 	}
+	view.SendName = name
 	diagEvent("exame salvo aberto para visualizacao: %d registro(s)", len(view.Records))
 	writeJSON(w, 200, map[string]any{"ok": "Exame aberto.", "exam": view})
 }

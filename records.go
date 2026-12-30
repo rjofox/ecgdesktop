@@ -425,11 +425,11 @@ func patientFromRequest(p dynRecordPatient) Patient {
 		ID:               cleanPatientField(p.ID, 40),
 		RequestingDoctor: cleanPatientField(p.RequestingDoctor, 120),
 		Indication:       cleanPatientField(p.Indication, 300),
-		Name:      cleanPatientField(p.Name, 120),
-		CPF:       formatCPF(p.CPF),
-		BirthDate: cleanPatientField(p.BirthDate, 20),
-		Sex:       cleanPatientField(p.Sex, 20),
-		Note:      cleanPatientField(p.Note, 1000),
+		Name:             cleanPatientField(p.Name, 120),
+		CPF:              formatCPF(p.CPF),
+		BirthDate:        cleanPatientField(p.BirthDate, 20),
+		Sex:              cleanPatientField(p.Sex, 20),
+		Note:             cleanPatientField(p.Note, 1000),
 	}
 	if t, err := time.Parse("2006-01-02", patient.BirthDate); err == nil {
 		patient.BirthDate = t.Format("02/01/2006")

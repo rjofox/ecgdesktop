@@ -72,6 +72,15 @@ func loadEcgpackPath(path string) (*ecgpackView, error) {
 // assim que abrir / no proximo ciclo de conferência.
 func queuePendingExam(path string) {
 	view, err := loadEcgpackPath(path)
+	if err == nil && view != nil {
+		// botao Enviar exame so se o arquivo esta na pasta de
+		// exames (e de la que o envio pela API le o arquivo)
+		if abs, e1 := filepath.Abs(filepath.Dir(path)); e1 == nil {
+			if out, e2 := filepath.Abs(cfg.OutputFolder); e2 == nil && abs == out {
+				view.SendName = filepath.Base(path)
+			}
+		}
+	}
 	pendingExam.mu.Lock()
 	pendingExam.seq++
 	pendingExam.view = view

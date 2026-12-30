@@ -10,8 +10,8 @@ import (
 )
 
 func TestMelhorias130VersaoEPerfis(t *testing.T) {
-	if appVersion != "0.16.1" {
-		t.Errorf("appVersion = %q, quer 0.16.1", appVersion)
+	if appVersion != "0.19.2" {
+		t.Errorf("appVersion = %q, quer 0.19.2", appVersion)
 	}
 	if !perfilFazExame(pilotoRoleEnfermeiro) || perfilFazExame(pilotoRoleMedico) {
 		t.Error("perfil enfermeiro deve fazer exame; medico nao")

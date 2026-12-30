@@ -14,8 +14,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
-	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -85,20 +83,7 @@ func printToConfiguredPrinter(path string) (bool, string) {
 	if printer == "" || path == "" {
 		return false, ""
 	}
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		script := fmt.Sprintf("Start-Process -FilePath '%s' -Verb PrintTo -ArgumentList '%s'",
-			strings.ReplaceAll(path, "'", "''"), strings.ReplaceAll(printer, "'", "''"))
-		cmd = exec.Command("powershell", "-NoProfile", "-Command", script)
-	default:
-		cmd = exec.Command("lp", "-d", printer, path)
-	}
-	if err := cmd.Start(); err != nil {
-		return false, "nao consegui mandar para a impressora " + printer + " da unidade " + unidadeAtual() + ": " + err.Error()
-	}
-	go func() { _ = cmd.Wait() }()
-	return true, "mandado para a impressora " + printer + " (unidade " + unidadeAtual() + ")"
+	return printPDFToPrinter(path, printer)
 }
 
 // PDF assinado preparado: hash SHA-256 do PDF + script do

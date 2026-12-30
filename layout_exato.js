@@ -34,7 +34,7 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
 .ecg-dropdown button{display:block;width:100%;text-align:left;background:none;border:0;color:#eaf3ff;
  font-size:14px;padding:8px 10px;border-radius:4px;cursor:pointer}
 .ecg-dropdown button:hover:not(:disabled){background:#0b5fae}
-.ecg-dropdown button:disabled{opacity:.45;cursor:default}
+.ecg-dropdown button:disabled{opacity:.65;color:#dceaff;cursor:default}
 .ecg-toolbar{display:flex;gap:8px;align-items:stretch;padding:8px 10px;background:linear-gradient(180deg,#0a3563,#062544);
  border-bottom:1px solid #17548f}
 .ecg-toolbar .tb{display:flex;gap:8px}
@@ -43,12 +43,14 @@ body{background:linear-gradient(180deg,#06294f,#031831 55%,#021225)!important;co
  background:linear-gradient(180deg,#145a96,#0a3d6e);border:1px solid #2b74b5;border-radius:8px;
  color:#fff;font-size:15px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .ecg-toolbar button.tb-btn:hover:not(:disabled){background:linear-gradient(180deg,#1a6cb2,#0d4a82)}
-.ecg-toolbar button.tb-btn:disabled{opacity:.5;cursor:default}
+.ecg-toolbar button.tb-btn:disabled{opacity:.65;color:#dceaff;cursor:default}
 .ecg-toolbar .tb-icon{font-size:30px;line-height:1;height:34px;display:flex;align-items:center}
 .ecg-toolbar .tb-icon .rec{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,#e53935 60%,#b71c1c);
  box-shadow:0 0 0 4px rgba(255,255,255,.15)}
 .ecg-devbox{margin-left:8px;padding:6px 14px;border-left:1px solid #17548f;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:250px}
 .ecg-devbox .dev{font-size:15px}.ecg-devbox .sub{color:#b9cee6;font-size:13px}
+#ecgUnit{display:flex;align-items:center;gap:8px}
+#ecgUnitLogo{max-height:42px;max-width:140px;background:#fff;border-radius:5px;padding:3px}
 .ecg-dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#35d07f;margin-right:7px;vertical-align:-1px}
 .ecg-dot.off{background:#ff5964}.ecg-dot.wait{background:#ffb020}
 .ecg-clock{margin-left:auto;display:flex;align-items:center;font-size:17px;padding:0 10px;white-space:nowrap}
@@ -291,8 +293,8 @@ const shell=el(`<section id="ecgShell" aria-label="ECG Manager">
    <div class="ecg-devbox">
      <div class="dev"><span class="ecg-dot off" id="ecgDevDot"></span><span id="ecgDevState">Procurando aparelho…</span></div>
      <div class="sub" id="ecgDevName">—</div>
-     <div class="dev" id="ecgDoctor">👤 <span id="ecgDoctorName">Médico não configurado</span></div>
-     <div class="sub" id="ecgDoctorCRM"></div>
+     <div class="dev" id="ecgUnit"><img id="ecgUnitLogo" alt="Logotipo da unidade" style="display:none"><span id="ecgUnitIcon">🏥</span> <span id="ecgUnitName">Unidade não configurada</span></div>
+     <div class="sub" id="ecgUnitSub"></div>
    </div>
    <div class="ecg-clock" id="ecgClock"></div>
  </div>
@@ -476,7 +478,14 @@ if(DESKTOP){
    const cv=$('sheet');
    if(typeof currentExam!=='undefined'&&currentExam&&cv){
      const w=window.open('','_blank');
-     if(w){w.document.write('<title>ECG</title><img style="width:100%" src="'+cv.toDataURL('image/png')+'">');
+     if(w){
+       const unitEl=$('ecgUnitName'),logoEl=$('ecgUnitLogo');
+       const unitTxt=unitEl?unitEl.textContent:'';
+       const logoHtml=(logoEl&&logoEl.style.display!=='none'&&logoEl.src)
+         ?'<img style="max-height:56px;max-width:200px;vertical-align:middle;margin-right:12px" src="'+logoEl.src+'">':'';
+       w.document.write('<title>ECG</title><div style="font-family:system-ui;margin:8px 0">'+logoHtml+
+         '<strong style="font-size:20px;vertical-align:middle">ECG'+(unitTxt&&unitTxt.indexOf('não configurada')<0?' — '+unitTxt.replace(/^Unidade: /,''):'')+'</strong></div>'+
+         '<img style="width:100%" src="'+cv.toDataURL('image/png')+'">');
        w.document.close();w.focus();setTimeout(()=>w.print(),300);}
    }else msg('client-msg','Abra um exame registrado em Exames enviados para imprimir a folha.');
  });
@@ -752,9 +761,21 @@ function tick(){
    connecting?'Conectando dispositivo…':state==='erro'?'Dispositivo não encontrado':'Dispositivo desconectado';
  $('ecgDevDot').className='ecg-dot '+(running?'':connecting?'wait':'off');
  $('ecgDevName').textContent=devName?(devName+(st.port?' · '+st.port:'')):'—';
- const doc=st.doctor_name||'',crm=st.doctor_crm||'';
- $('ecgDoctorName').textContent=doc||'Médico não configurado';
- $('ecgDoctorCRM').textContent=crm||'';
+ const doc=st.doctor_name||'';
+ const liveTop=window.__ecgLive||{};
+ const unit=(st.unit_name||liveTop.unit_name||(typeof me!=='undefined'&&me?me.username:'')||'').trim();
+ $('ecgUnitName').textContent=unit?('Unidade: '+unit):'Unidade não configurada';
+ $('ecgUnitSub').textContent=unit?'':'Configure o nome da unidade em Configuração';
+ // logotipo da unidade no topo, se cadastrado (v0.19.2)
+ const logoSet=!!(st.unit_logo_set||liveTop.unit_logo_set);
+ const logoVer=st.unit_logo_version||liveTop.unit_logo_version||'';
+ const logoImg=$('ecgUnitLogo');
+ if(logoImg){
+   const want=logoSet?((DESKTOP?'/api/unidade/logo':'/api/cliente/unidade/logo')+'?v='+logoVer):'';
+   if(want&&logoImg.dataset.src!==want){logoImg.dataset.src=want;logoImg.src=want;}
+   logoImg.style.display=logoSet?'':'none';
+   const icon=$('ecgUnitIcon');if(icon)icon.style.display=logoSet?'none':'';
+ }
  $('ecgUSB').innerHTML=running?'<span class="ecg-dot"></span>Conectado':
    connecting?'Conectando…':'Desconectado';
  $('ecgDisk').textContent=diskText(st.disk_free_bytes);

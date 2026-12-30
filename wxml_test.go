@@ -204,7 +204,7 @@ func TestExamFormatConfigAndUI(t *testing.T) {
 			t.Errorf("piloto.html sem download legado %q", want)
 		}
 	}
-	if appVersion != "0.16.0" {
-		t.Errorf("appVersion = %q, quer 0.16.0", appVersion)
+	if appVersion != "0.19.2" {
+		t.Errorf("appVersion = %q, quer 0.19.2", appVersion)
 	}
 }

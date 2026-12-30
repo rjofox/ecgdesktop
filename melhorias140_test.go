@@ -7,7 +7,7 @@ import (
 )
 
 func TestAssinaturaPreparada140(t *testing.T) {
-	if appVersion != "0.16.1" {
+	if appVersion != "0.19.2" {
 		t.Fatalf("appVersion=%s", appVersion)
 	}
 	for _, f := range []string{

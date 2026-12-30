@@ -17,7 +17,22 @@ PARA APRESENTAR (2 passos, so cliente)
    "Exames enviados" (mais recentes em cima, com busca por
    nome, CPF ou data), aguardando laudo na plataforma da
    empresa. A fila e a conclusao do laudo sao na plataforma
-   que a empresa ja tem; aqui nao ha login de medico.
+   que a empresa ja tem. Este e o PROGRAMA DA UNIDADE (atalho
+   "Abrir ECG Unidade"). Suporte, Medico e Administracao usam
+   o PROGRAMA DE GESTAO separado (atalho "Abrir ECG Gestao",
+   endereco /gestao): painel, alertas, historico, perfis,
+   Acesso Remoto (so Suporte: unidade online/offline pelo
+   servico em segundo plano, iniciar com o Windows, aprovacao
+   na tela dela ou senha nao supervisionada, e Conectar vendo
+   a area de trabalho inteira via RustDesk com o ID cadastrado
+   da unidade, tudo registrado) e
+   Relatorios da Administracao (exames e acessos remotos,
+   com CSV). Demonstracao do remoto: unidade1 aprova na tela;
+   unidade2 nao supervisionada, senha remoto123 (trocar em
+   producao). Para a tela inteira: RustDesk instalado na
+   unidade e no computador do suporte, ID RustDesk da unidade
+   cadastrado na Gestao; conectar so com sessao autorizada e
+   unidade online. A senha nunca vai na URL nem no registro.
 
 COM APARELHO DE VERDADE
 -----------------------
@@ -124,9 +139,15 @@ aparelho sem desligar o sistema.
 
 LOGINS PILOTO (so para apresentacao)
 ------------------------------------
+  Programa da Unidade (login da unidade, nao de funcionario):
   unidade1 / unidade123   (unidade: cadastra, registra e envia o exame)
   unidade2 / unidade123   (segunda unidade: uma nao ve exame da outra)
-  Nao ha login de medico nesta versao.
+  Programa de Gestao (Suporte, Medico e Administracao):
+  suporte   / suporte123   (painel, alertas, historico, perfis)
+  medico    / medico123    (painel, historico e ver o tracado)
+  diretoria / diretoria123 (administracao: painel, alertas, historico, perfis)
+  Conta de unidade nao entra na Gestao e conta interna nao
+  entra no programa da Unidade.
 
 Sao senhas de demonstracao: nao usar assim em producao.
 

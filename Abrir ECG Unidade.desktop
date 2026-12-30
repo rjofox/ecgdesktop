@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Link
+Name=Abrir ECG Unidade
+Comment=Programa da Unidade: fazer o exame (login da unidade)
+URL=http://127.0.0.1:8090/unidade
+Icon=icone.png

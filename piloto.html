@@ -155,6 +155,23 @@
   th,td{border-bottom-color:var(--line)} .badge{background:#0a3563;color:#dceaff}
   #leadZoomPanel{background:linear-gradient(180deg,#0a3563,#031831)} #leadZoomCanvas{background:#073763;border-color:#17548f}
   .q-bom{color:#35d07f}.q-atencao{color:#ffb020}.q-solto{color:#ff5964}.q-sem_sinal{color:#9fb8d4}
+  /* v0.18.1 contraste (mesma correcao do executavel): fundo
+     escuro com texto claro, fundo claro com texto escuro. */
+  :root{color-scheme:dark}
+  button.sec{border:1px solid #2b74b5}
+  button.sec:hover:not(:disabled){background:linear-gradient(180deg,#1a6cb2,#0d4a82)}
+  button:disabled{opacity:.65;color:#dceaff}
+  #updateBanner{color:#664d03!important}
+  #heartRateBox.empty{background:rgba(3,24,49,.65)}
+  #heartRateBox.empty .heart-rate-label,#heartRateBox.empty #fc{color:#b9cee6}
+  .badge.queue,.badge.done,.badge.rec{color:#102a43}
+  .piloto{color:#231a00}
+  .err{color:#ff8a80} #live-note.warn{color:#ff8a80}
+  #diagOpen.capturing{color:#ff8a80}
+  a{color:#5db2ff} a.download{color:#fff}
+  input::placeholder,textarea::placeholder{color:#8fb0d1;opacity:1}
+  select option{background:#041e3d;color:#fff}
+  input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 40px #041e3d inset}
 
   /* web igual ao desktop da imagem: botoes grandes, grade e painel lateral */
   #cadastro-card .topbar>span{display:flex;gap:7px;flex-wrap:wrap}
@@ -181,7 +198,7 @@
     fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
   <div>
     <h1>ECG — Plataforma de Laudos <span class="piloto">PILOTO</span></h1>
-    <div class="sub">Cliente faz o exame pelo site · médico lauda · cliente baixa o PDF</div>
+    <div class="sub">Programa da Unidade — o enfermeiro faz o exame aqui · Suporte, Médico e Administração usam o programa de Gestão</div>
   </div>
   <div style="margin-left:auto" id="userbox" class="hidden">
     <span id="username" class="mut"></span>
@@ -223,6 +240,8 @@
     <div id="login-err" class="err"></div>
     <p class="mut">Acesso piloto para apresentação. Não usar com paciente real
        fora de teste controlado e autorizado.</p>
+    <p class="mut">Suporte, Médico e Administração: <a href="/gestao">abrir o
+       programa de Gestão</a> (painel, alertas, histórico e perfis).</p>
   </section>
 
 
@@ -248,8 +267,10 @@
         <li>O programa local envia o traçado ao vivo para a página.</li>
         <li>Ao registrar, o exame é enviado e fica
             <strong>aguardando laudo na plataforma</strong> da empresa:
-            a fila e a conclusão do laudo são lá, nesta versão não há
-            login nem tela de médico.</li>
+            a fila e a conclusão do laudo são lá. Suporte, Médico e
+            Administração acompanham pelo programa de Gestão
+            (<a href="/gestao">/gestao</a>), separado deste programa da
+            Unidade.</li>
         <li>Na lista de exames enviados dá para ver o traçado e baixar
             o arquivo do exame (.ecgpack). O envio automático para o
             website da empresa é configurável na integração
@@ -372,16 +393,6 @@ sudo udevadm control --reload-rules</code>
   </section>
 
   <!-- CLIENTE -->
-  <section id="view-painel" class="card hidden" style="max-width:860px;margin:40px auto">
-    <h2>Painel da diretoria / suporte</h2>
-    <p class="mut">Exames por unidade e dia, sem dado de paciente. Alerta de aparelho offline e atualização do serviço em massa preparada.</p>
-    <div id="painelResumo" class="mut">Carregando…</div>
-    <div id="alertasOffline" class="mut" style="margin-top:12px"></div>
-    <div style="margin-top:12px"><button class="sec" onclick="carregarPainel()">Atualizar painel</button>
-    <button class="sec" onclick="enviarAlertas()">Enviar alerta offline</button>
-    <button class="sec" onclick="atualizacaoMassa()">Atualização em massa preparada</button></div>
-    <p id="painelMsg" class="mut"></p>
-  </section>
   <section id="view-client" class="hidden">
     <div class="card hidden" id="sim-banner" style="border-color:var(--warn)">
       <strong>SIMULADOR INTERNO DE DESENVOLVIMENTO</strong>
@@ -456,7 +467,14 @@ sudo udevadm control --reload-rules</code>
     <div class="card hidden" id="exam-detail">
       <h2 style="margin-top:0" id="exam-patient"></h2>
       <div class="mut" id="exam-meta"></div>
-      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px"></canvas>
+      <div class="row" style="align-items:center;gap:16px;margin-top:10px">
+        <label style="display:inline-flex;gap:5px;align-items:center;margin:0;font-size:14px;color:var(--txt)"><input type="checkbox" id="detailFilter60" checked onchange="redesenharExame()">Filtro 60Hz</label>
+        <label style="display:inline-flex;gap:5px;align-items:center;margin:0;font-size:14px;color:var(--txt)"><input type="checkbox" id="detailFilterMuscular" onchange="redesenharExame()">Filtro Muscular</label>
+        <span class="mut" id="detailFilterInfo">Desmarque os dois para ver o traçado bruto, como foi registrado. O filtro é só na visualização e não altera o arquivo.</span>
+        <button id="detailSendAPI" class="hidden" onclick="enviarExameDetalhe()">Enviar exame</button>
+        <span class="mut" id="detailSendAPIStatus"></span>
+      </div>
+      <canvas id="sheet" width="1500" height="1040" style="margin-top:14px;cursor:zoom-in" title="Clique numa derivação para ver maior"></canvas>
     </div>
   </section>
 
@@ -506,6 +524,25 @@ sudo udevadm control --reload-rules</code>
       <h3>Qualidade do Sinal</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_signal_quality_enabled" checked>
       Mostrar o painel Qualidade do Sinal na tela principal — desmarque para esconder; a escolha fica salva</label>
+      <h3>Cadastro da unidade</h3>
+      <p class="mut">Nome da unidade e logotipo (se tiver) aparecem no topo da tela e no cabeçalho da impressão. Sem logotipo, aparece só o nome. O login continua sendo nome da unidade + senha da unidade.</p>
+      <label>Nome da unidade</label>
+      <input id="cfg_unit_name" placeholder="Ex.: Unidade Centro" style="margin-bottom:10px">
+      <label>Logotipo da unidade (opcional, PNG ou JPG até 512 KB)</label>
+      <div class="row" style="align-items:center">
+        <img id="cfgUnitLogoPreview" alt="Logotipo da unidade" class="hidden" style="max-height:56px;max-width:180px;background:#fff;border-radius:6px;padding:4px">
+        <input type="file" id="cfg_unit_logo_file" accept="image/png,image/jpeg" onchange="chooseUnitLogo(this)">
+        <button class="sec" type="button" onclick="removeUnitLogo()">Remover logotipo</button>
+      </div>
+      <p class="mut" id="unitLogoStatus">Nenhum logotipo cadastrado.</p>
+      <h3>Impressora do traçado</h3>
+      <label>Impressora que vai imprimir o traçado</label>
+      <div class="row">
+        <select id="cfg_printer_name" style="flex:1;min-width:220px"><option value="">Abrir no visualizador (sem impressora fixa)</option></select>
+        <button class="sec" type="button" onclick="loadPrinters()">Atualizar lista</button>
+        <button class="sec" type="button" onclick="testPrinter()">Testar impressora</button>
+      </div>
+      <p class="mut" id="printerStatus">Impressoras do computador do serviço local. Escolha, salve as configurações e teste com uma página sem paciente.</p>
       <h3>Backup automático</h3>
       <label style="display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="cfg_backup_enabled" checked>
       Guardar uma cópia de cada exame salvo (.ecgpack) na pasta de backup — desmarque para desabilitar; a escolha fica salva</label>
@@ -566,7 +603,7 @@ async function api(path,opts){
   return data;
 }
 function show(id){
-  for(const v of ["view-login","view-support","view-client","view-painel"])
+  for(const v of ["view-login","view-support","view-client"])
     document.getElementById(v).classList.toggle("hidden",v!==id);
   document.getElementById("userbox").classList.toggle("hidden",
     id==="view-login"||id==="view-support");
@@ -627,21 +664,9 @@ function msg(id,text,ok){
   const el=document.getElementById(id);
   el.className=ok?"ok":"err"; el.textContent=text||"";
 }
-async function carregarPainel(){try{const j=await api("/api/painel/resumo");
-  document.getElementById("painelResumo").innerHTML="<strong>Total: "+j.total+"</strong><br>"+
-   (j.por_unidade_dia||[]).map(x=>esc(x.unidade)+" · "+esc(x.dia)+": <strong>"+x.exames+"</strong>").join("<br>");
-  const a=await api("/api/suporte/alertas").catch(()=>({alertas:[]}));
-  document.getElementById("alertasOffline").innerHTML=(a.alertas&&a.alertas.length)?
-   "<strong>Aparelho offline:</strong><br>"+a.alertas.map(x=>esc(x.agente)+" ("+esc(x.unidade)+") sem sinal há "+Math.round(x.segundos_sem_sinal/60)+" min").join("<br>")
-   :"Nenhum aparelho offline agora.";
- }catch(e){document.getElementById("painelMsg").textContent=e.message;}}
-async function enviarAlertas(){try{await api("/api/suporte/alertas",{method:"POST",body:{}});document.getElementById("painelMsg").textContent="Alerta conferido/enviado (webhook do operador, se configurado).";carregarPainel();}catch(e){document.getElementById("painelMsg").textContent=e.message;}}
-async function atualizacaoMassa(){try{const j=await api("/api/suporte/atualizacao-massa",{method:"POST",body:{}});
-  document.getElementById("painelMsg").textContent="Atualização preparada avisada a "+(j.servicos_avisados||0)+" serviço(s), versão "+j.versao+".";
- }catch(e){document.getElementById("painelMsg").textContent=e.message;}}
 async function login(){
   try{
-    me=await api("/api/login",{method:"POST",body:{
+    me=await api("/api/login",{method:"POST",body:{programa:"unidade",
       username:document.getElementById("login-user").value,
       password:document.getElementById("login-pass").value}});
     enter();
@@ -653,7 +678,7 @@ async function logout(){
 }
 function enter(){
   document.getElementById("username").textContent=me.username+" ("+me.role+") ";
-  if(["diretoria","suporte","medico"].includes(me.role)){show("view-painel");carregarPainel();return;}
+  if(["diretoria","suporte","medico"].includes(me.role)){location.href="/gestao";return;}
   show("view-client"); loadClient(); checkUpdate();
   /* PC fraco/tela pequena: atualiza o ao vivo mais devagar e
      pausa com a aba escondida, sem travar a maquina */
@@ -722,8 +747,64 @@ async function reenviarExame(id){
   try{
     const d=await api("/api/cliente/exames/"+id+"/reenviar",{method:"POST",body:{}});
     msg("client-msg",d.ok,true); loadClient();
-  }catch(e){ msg("client-msg",e.message); }
+    return true;
+  }catch(e){ msg("client-msg",e.message); return false; }
 }
+/* Botao Enviar exame na visualizacao do tracado salvo (v0.19.2):
+   so aparece quando a API esta configurada neste programa local
+   (envio_configurado) e o exame ja tem arquivo registrado. */
+let apiEnvioConfigurado=false;
+function updateDetailSendAPI(){
+  const btn=document.getElementById("detailSendAPI");
+  if(!btn)return;
+  const temArquivo=!!(currentExam&&(currentExam.has_ecgpack||currentExam.has_wxml||currentExam.has_fwc));
+  btn.classList.toggle("hidden",!(apiEnvioConfigurado&&temArquivo));
+}
+async function enviarExameDetalhe(){
+  if(!currentExam)return;
+  const btn=document.getElementById("detailSendAPI");
+  const st=document.getElementById("detailSendAPIStatus");
+  btn.disabled=true; st.textContent="Enviando exame para a API…";
+  const ok=await reenviarExame(currentExam.id);
+  st.textContent=ok?"✔ Envio iniciado. Confira a situação em Exames enviados."
+                    :"✖ Não consegui enviar agora. O exame continua guardado.";
+  btn.disabled=false;
+}
+
+// v0.19.0: filtro na visualizacao do tracado salvo, igual ao ao
+// vivo (notch 60 Hz + muscular 35 Hz + linha de base). So tela:
+// desmarcar os dois mostra o traçado bruto, como foi registrado,
+// e o arquivo .ecgpack nunca e alterado.
+function movingAverageCenteredJS(vals,win){
+  if(win<=1||!vals.length)return vals.slice();
+  if(win%2===0)win++;
+  const half=Math.floor(win/2),prefix=[0];
+  vals.forEach(v=>prefix.push(prefix[prefix.length-1]+v));
+  return vals.map((_,i)=>{
+    const lo=Math.max(0,i-half),hi=Math.min(vals.length,i+half+1);
+    return (prefix[hi]-prefix[lo])/(hi-lo);
+  });
+}
+function filterSavedLead(vals,rate,f60,fMuscular){
+  if(!f60&&!fMuscular)return vals; // bruto, como registrado
+  rate=rate||300;
+  let out=vals.slice();
+  if(f60)out=movingAverageCenteredJS(out,Math.round(rate/60));
+  if(fMuscular){
+    const win=Math.max(3,Math.round(rate/35));
+    out=movingAverageCenteredJS(movingAverageCenteredJS(out,win),win);
+  }
+  const base=movingAverageCenteredJS(out,Math.round(rate*0.8));
+  return out.map((v,i)=>v-base[i]);
+}
+function savedFilterLabel(f60,fMuscular){
+  if(f60&&fMuscular)return 'com filtro 60Hz e Muscular';
+  if(f60)return 'com filtro 60Hz';
+  if(fMuscular)return 'com filtro Muscular';
+  return 'traçado bruto, sem filtro';
+}
+let currentViewRec=null;
+function redesenharExame(){if(currentViewRec)drawSheet(currentViewRec);}
 async function openExam(id){
   try{
     const d=await api("/api/cliente/exames/"+id+"/ver");
@@ -737,7 +818,13 @@ async function openExam(id){
        p.cpf?"CPF "+p.cpf:"",p.birth_date?"Nascimento "+p.birth_date:"",
        p.sex,p.note?"Nota: "+p.note:"",
        d.exam.simulated?"EXAME DE TESTE (simulador)":""].filter(Boolean).join(" · ");
-    if(d.view&&d.view.records.length) drawSheet(d.view.records[0]);
+    // padrao do tracado salvo: somente 60Hz; muscular desativado
+    document.getElementById("detailFilter60").checked=true;
+    document.getElementById("detailFilterMuscular").checked=false;
+    currentViewRec=(d.view&&d.view.records.length)?d.view.records[0]:null;
+    document.getElementById("detailSendAPIStatus").textContent="";
+    updateDetailSendAPI();
+    if(currentViewRec) drawSheet(currentViewRec);
     document.getElementById("exam-detail").scrollIntoView({behavior:"smooth"});
   }catch(e){ msg("client-msg",e.message); }
 }
@@ -748,7 +835,10 @@ async function loadClient(){
     renderClientExams();
   }catch(e){ if(String(e.message).includes("sessao")) location.reload(); }
 }
-/* Novo Exame, igual ao executavel: leitura parada -> inicia a
+/* Paciente continua aberto depois de registrar/visualizar e
+   salvar (v0.19.2): os campos nao sao limpos ao registrar; so
+   fecha/limpa ao clicar Novo Exame (novoExame abaixo).
+   Novo Exame, igual ao executavel: leitura parada -> inicia a
    leitura (conecta no aparelho) e abre o cadastro; ja lendo ou
    conectando -> so abre o cadastro, sem reiniciar. */
 async function novoExame(){
@@ -770,6 +860,28 @@ function updateExamState(){
 }
 /* filtros 60 Hz/muscular ligaveis, ligados por padrao e
    persistidos neste navegador + no programa local */
+let unitLogoDataURL="", unitLogoClear=false, unitConfigLoaded=false;
+function showUnitLogoPreview(src){
+  const img=document.getElementById("cfgUnitLogoPreview");
+  if(src){img.src=src;img.classList.remove("hidden");
+    document.getElementById("unitLogoStatus").textContent="Logotipo cadastrado: aparece no topo e na impressão. Salve as configurações para aplicar.";}
+  else{img.removeAttribute("src");img.classList.add("hidden");
+    document.getElementById("unitLogoStatus").textContent="Nenhum logotipo cadastrado.";}
+}
+function chooseUnitLogo(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  if(f.size>512*1024){document.getElementById("unitLogoStatus").textContent="✖ Logotipo grande demais: escolha uma imagem de até 512 KB.";input.value="";return;}
+  const rd=new FileReader();
+  rd.onload=()=>{unitLogoDataURL=String(rd.result||"");unitLogoClear=false;
+    showUnitLogoPreview(unitLogoDataURL);};
+  rd.readAsDataURL(f);
+}
+function removeUnitLogo(){
+  unitLogoDataURL="";unitLogoClear=true;
+  document.getElementById("cfg_unit_logo_file").value="";
+  showUnitLogoPreview("");
+  document.getElementById("unitLogoStatus").textContent="Logotipo será removido ao salvar as configurações.";
+}
 function carregarFiltros(){
   try{
     const f=JSON.parse(localStorage.getItem("ecg-filtros")||"{}");
@@ -780,7 +892,43 @@ function carregarFiltros(){
   api("/api/cliente/filtros").then(j=>{
     if(j.display&&window.ecgApplyConfigParams)ecgApplyConfigParams(j.display);
     if(j.backup_enabled!==undefined)document.getElementById("cfg_backup_enabled").checked=!!j.backup_enabled;
+    document.getElementById("cfg_unit_name").value=j.unit_name||"";
+    unitConfigLoaded=true;
+    showUnitLogoPreview(j.unit_logo_set?"/api/cliente/unidade/logo?v="+(j.unit_logo_version||Date.now()):"");
   }).catch(()=>{});
+}
+async function loadPrinters(){
+  const sel=document.getElementById("cfg_printer_name");
+  const st=document.getElementById("printerStatus");
+  const atual=sel.value;
+  try{
+    const j=await api("/api/cliente/impressoras");
+    sel.innerHTML='<option value="">Abrir no visualizador (sem impressora fixa)</option>';
+    (j.impressoras||[]).forEach(p=>{
+      const o=document.createElement("option");o.value=p.name;
+      o.textContent=p.name+(p.default?" (padrão)":"")+(p.offline?" — offline":"");
+      sel.appendChild(o);
+    });
+    const escolhida=atual||j.selecionada||"";
+    if(escolhida&&![...sel.options].some(o=>o.value===escolhida)){
+      const o=document.createElement("option");o.value=escolhida;
+      o.textContent=escolhida+" (salva; não apareceu na lista)";sel.appendChild(o);
+    }
+    sel.value=escolhida;
+    st.textContent=(j.impressoras&&j.impressoras.length)
+      ?j.impressoras.length+" impressora(s) no computador do serviço local. Escolha e salve as configurações."
+      :(j.aviso||"Nenhuma impressora encontrada no computador do serviço local.");
+  }catch(e){st.textContent="Não consegui listar as impressoras: "+e.message;}
+}
+async function testPrinter(){
+  const st=document.getElementById("printerStatus");
+  const nome=document.getElementById("cfg_printer_name").value;
+  if(!nome){st.textContent="Escolha uma impressora na lista antes de testar.";return;}
+  st.textContent="Mandando página de teste para "+nome+"…";
+  try{
+    const j=await api("/api/cliente/impressoras/testar",{method:"POST",body:{printer_name:nome}});
+    st.textContent="✔ "+j.mensagem;
+  }catch(e){st.textContent="✖ "+e.message;}
 }
 async function salvarFiltros(){
   const P=window.ECG_PARAMS||{};
@@ -789,14 +937,22 @@ async function salvarFiltros(){
   const body={filter_60hz:document.getElementById("filter_60hz").checked,
               filter_muscular:document.getElementById("filter_muscular").checked,
               backup_enabled:document.getElementById("cfg_backup_enabled").checked,
+              printer_name:document.getElementById("cfg_printer_name").value,
               display:{display_speed_mm_s:P.speed,display_gain_mm_mv:P.gain,
                 display_format:P.format,filter_rede_hz:P.redeHz,
                 filter_muscular_hz:P.muscularHz,baseline_hz:P.baselineHz,
                 notch_enabled:P.notch,auto_filter:P.autoFilter,
                 grid_enabled:P.grid,zoom_pct:P.zoom,
                 signal_quality_enabled:P.quality}};
-  try{ localStorage.setItem("ecg-filtros",JSON.stringify(body)); }catch(e){}
-  try{ await api("/api/cliente/filtros",{method:"POST",body}); return true; }
+  if(unitConfigLoaded)body.unit_name=document.getElementById("cfg_unit_name").value.trim();
+  if(unitLogoDataURL)body.unit_logo_data_url=unitLogoDataURL;
+  if(unitLogoClear)body.unit_logo_clear=true;
+  try{ const leve={...body};delete leve.unit_logo_data_url;
+    localStorage.setItem("ecg-filtros",JSON.stringify(leve)); }catch(e){}
+  try{ const j=await api("/api/cliente/filtros",{method:"POST",body});
+    unitLogoDataURL="";unitLogoClear=false;
+    if(j)showUnitLogoPreview(j.unit_logo_set?"/api/cliente/unidade/logo?v="+(j.unit_logo_version||Date.now()):"");
+    return true; }
   catch(e){ return false; }
 }
 /* Configuracao (web): Opcoes avancadas e Diagnostico dentro,
@@ -818,6 +974,7 @@ function showConfigTab(name){
 }
 function openConfig(tab){
   document.getElementById("configOverlay").classList.remove("hidden");
+  loadPrinters();
   document.getElementById("cfg_filter_60hz").checked=
     document.getElementById("filter_60hz").checked;
   document.getElementById("cfg_filter_muscular").checked=
@@ -1073,6 +1230,8 @@ async function loadLive(){
     st.textContent=(s.device_name||d.name||"agente")+" · "+(s.message||s.state||"")+
       (d.simulated?" · SIMULADOR DE DESENVOLVIMENTO":"");
     document.getElementById("config-agent-status").textContent=st.textContent;
+    apiEnvioConfigurado=!!d.envio_configurado;
+    updateDetailSendAPI();
     document.getElementById("api-envio-status").textContent=d.envio_configurado
       ?"Envio automático para o site da empresa configurado neste programa local."
       :"Envio automático ainda não configurado: o exame fica guardado aqui, aguardando integração com a plataforma.";
@@ -1179,21 +1338,86 @@ function drawLive(){
   if(fmt.rhythm)traceLead(ctx,"D2",0,gridH,cv.width,rhythmH,pxPerMm); // D2 de ritmo
 }
 /* derivacao ampliada: clicar numa celula abre grande, ao vivo */
-let leadZoomName=null;
+let leadZoomName=null,leadZoomMode='live',savedLeadZoom=null,leadZoomRAF=0;
 function openLeadZoom(name){
   if(LIVE_ORDER.indexOf(name)<0)return;
+  leadZoomMode='live';savedLeadZoom=null;
   leadZoomName=name;
-  document.getElementById("leadZoomTitle").textContent="Derivação "+name;
+  document.getElementById("leadZoomTitle").textContent="Derivação "+ecgLeadLabel(name);
+  document.getElementById("leadZoomOverlay").classList.remove("hidden");
+  drawLeadZoom();startLeadZoomLiveLoop();
+  document.getElementById("leadZoomClose").focus();
+}
+// ampliada da tela principal: redesenha sem parar com os dados
+// mais recentes, tracado ao vivo PASSANDO (nao foto parada)
+function startLeadZoomLiveLoop(){
+  cancelAnimationFrame(leadZoomRAF);
+  const step=()=>{
+    if(leadZoomMode!=='live'||!leadZoomName||
+       document.getElementById("leadZoomOverlay").classList.contains("hidden"))return;
+    drawLeadZoom();
+    leadZoomRAF=requestAnimationFrame(step);
+  };
+  leadZoomRAF=requestAnimationFrame(step);
+}
+function closeLeadZoom(){
+  cancelAnimationFrame(leadZoomRAF);
+  leadZoomName=null;savedLeadZoom=null;leadZoomMode='live';
+  document.getElementById("leadZoomOverlay").classList.add("hidden");
+}
+// derivacao ampliada do tracado SALVO: clique na folha do exame
+// enviado abre grande, com os filtros marcados (padrao so 60Hz)
+function openSavedLeadZoom(name){
+  const rec=currentViewRec;
+  if(!rec||!rec.leads||!rec.leads[name])return;
+  const f60=document.getElementById("detailFilter60").checked;
+  const fm=document.getElementById("detailFilterMuscular").checked;
+  const rate=rec.view_rate_hz||rec.sampling_rate_hz||300;
+  savedLeadZoom={name:name,rate:rate,f60:f60,fMuscular:fm,
+    countsPerMV:rec.counts_per_mv||200,
+    duration:rec.duration_seconds||((rec.leads[name]||[]).length/rate),
+    vals:filterSavedLead(rec.leads[name]||[],rate,f60,fm)};
+  leadZoomMode='saved';leadZoomName=name;
+  document.getElementById("leadZoomTitle").textContent="Derivação "+ecgLeadLabel(name)+" · exame registrado";
   document.getElementById("leadZoomOverlay").classList.remove("hidden");
   drawLeadZoom();requestAnimationFrame(drawLeadZoom);
   document.getElementById("leadZoomClose").focus();
 }
-function closeLeadZoom(){
-  leadZoomName=null;
-  document.getElementById("leadZoomOverlay").classList.add("hidden");
+function drawSavedLeadZoom(){
+  const z=savedLeadZoom;if(!z)return;
+  const cv=document.getElementById("leadZoomCanvas");fitCanvasToDisplay(cv);
+  const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+  const dur=Math.max(1,z.duration||10);
+  const pxPerMm=Math.min(w/(dur*25),h/60);
+  const pxPerCount=pxPerMm*10/z.countsPerMV;
+  ctx.fillStyle="#fff7f7";ctx.fillRect(0,0,w,h);
+  ctx.lineWidth=1;
+  for(let x=0,i=0;x<=w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?"#e88f8f":"#f6caca";
+    ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();}
+  for(let y=h/2,i=0;y>=-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?"#e88f8f":"#f6caca";
+    ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();
+    if(y!==h/2){ctx.beginPath();ctx.moveTo(0,h-y+0.5);ctx.lineTo(w,h-y+0.5);ctx.stroke();}}
+  const vals=z.vals,sorted=vals.slice().sort((a,b)=>a-b);
+  const base=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
+  const info=document.getElementById("leadZoomInfo");info.className="";
+  info.textContent=dur.toFixed(1).replace(".",",")+" s · 25 mm/s · 10 mm/mV · grade 1/5 mm · "+
+    savedFilterLabel(z.f60,z.fMuscular);
+  if(vals.length<2)return;
+  const stride=Math.max(1,Math.floor(vals.length/w));
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();
+  let first=true;
+  for(let i=0;i<vals.length;i+=stride){
+    const x=8+(w-16)*i/(vals.length-1);
+    let y=h/2-(vals[i]-base)*pxPerCount;
+    y=Math.max(2,Math.min(h-2,y));
+    first?ctx.moveTo(x,y):ctx.lineTo(x,y);first=false;
+  }
+  ctx.stroke();ctx.restore();
 }
 function drawLeadZoom(){
   if(!leadZoomName||document.getElementById("leadZoomOverlay").classList.contains("hidden"))return;
+  if(leadZoomMode==='saved'){drawSavedLeadZoom();return;}
   const name=leadZoomName,cv=document.getElementById("leadZoomCanvas");
   fitCanvasToDisplay(cv);
   const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
@@ -1204,7 +1428,7 @@ function drawLeadZoom(){
   const saturated=liveLoose.has(name);
   const info=document.getElementById("leadZoomInfo");
   info.className=saturated?"warn":"";
-  info.textContent="últimos "+Math.round(secsVisible)+" s · "+
+  info.textContent="ao vivo, passando · últimos "+Math.round(secsVisible)+" s · "+
     (liveCountsPerMV?"25 mm/s · 10 mm/mV · grade 1/5 mm"
       :"25 mm/s · grade 1/5 mm · escala ainda sem calibração em mV")+
     (saturated?" · ATENÇÃO: "+name+" solto":"");
@@ -1227,6 +1451,15 @@ document.getElementById("live").addEventListener("click",ev=>{
   const name=liveLeadAt(ev.clientX,ev.clientY);
   if(name)openLeadZoom(name);
 });
+document.getElementById("sheet").addEventListener("click",ev=>{
+  if(!currentViewRec)return;
+  const cv=document.getElementById("sheet"),r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const x=(ev.clientX-r.left)*cv.width/r.width,y=(ev.clientY-r.top)*cv.height/r.height;
+  const col=Math.min(2,Math.floor(x/(cv.width/3)));
+  const row=Math.min(3,Math.floor(y/(cv.height/4)));
+  openSavedLeadZoom(CELLS[row][col]);
+});
 document.getElementById("leadZoomOverlay").addEventListener("click",ev=>{
   if(ev.target===document.getElementById("leadZoomOverlay"))closeLeadZoom();
 });
@@ -1236,6 +1469,11 @@ document.addEventListener("keydown",ev=>{
 window.addEventListener("resize",()=>{drawLive();drawLeadZoom();});
 /* folha do exame enviado: rosa 3x4, 25 mm/s, 10 mm/mV, grade 1/5 */
 function drawSheet(rec){
+  const info=document.getElementById("detailFilterInfo");
+  if(info)info.textContent="Visualizando "+savedFilterLabel(
+    document.getElementById("detailFilter60").checked,
+    document.getElementById("detailFilterMuscular").checked)+
+    ". Desmarque os dois para ver o bruto; o arquivo não é alterado.";
   const cv=document.getElementById("sheet"),ctx=cv.getContext("2d");
   const W=cv.width,H=cv.height;
   ctx.fillStyle="#fff7f7";ctx.fillRect(0,0,W,H);
@@ -1257,7 +1495,10 @@ function drawSheet(rec){
       if(y!==mid){ctx.beginPath();ctx.moveTo(x0,2*y0+cellH-y+0.5);ctx.lineTo(x0+cellW,2*y0+cellH-y+0.5);ctx.stroke();}
     }
     ctx.restore();
-    const all=rec.leads[lead]||[];
+    const all=filterSavedLead(rec.leads[lead]||[],
+      rec.view_rate_hz||rec.sampling_rate_hz,
+      document.getElementById("detailFilter60").checked,
+      document.getElementById("detailFilterMuscular").checked);
     let vals=all;
     if(all.length>=seg*3)vals=all.slice(col*seg,col*seg+seg);
     if(vals.length){

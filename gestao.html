@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECG Gestão — Suporte, Médico e Administração</title>
+<style>
+:root{--bg:#0b1e3a;--card:#10294d;--line:#2a4a7a;--txt:#e8f0fb;--mut:#a9bed9;--acc:#2f7de1;--ok:#4ade80;--warn:#facc15;--err:#fb7185}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{width:44px;height:44px;background:#000;border-radius:8px;display:grid;place-items:center}.logo svg{width:36px;height:36px}
+h1{font-size:20px;margin:0}.sub{color:var(--mut);font-size:13px}.piloto{background:var(--warn);color:#111;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.hidden{display:none!important}.mut{color:var(--mut)}.err{color:var(--err)}.ok{color:var(--ok)}
+label{display:block;margin:12px 0 4px;color:var(--mut);font-size:13px}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0a1a33;color:var(--txt)}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:14px}
+button.sec{background:#1c3a66}button:disabled{opacity:.5;cursor:default}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+nav.tabs button{background:#1c3a66}nav.tabs button.on{background:var(--acc);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{background:#0a1a33;border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{font-size:28px;display:block}.stat span{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}.badge{border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:12px;white-space:nowrap}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media(max-width:640px){table{font-size:12px}th,td{padding:6px 4px}}
+/* v0.18.1 contraste: placeholders, opcoes e botoes desativados legiveis */
+:root{color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#8fb0d1;opacity:1}
+select option{background:#0a1a33;color:#e8f0fb}
+button:disabled{opacity:.65;color:#dceaff}
+button.sec,nav.tabs button{color:#fff;border:1px solid var(--line)}
+input:-webkit-autofill{-webkit-text-fill-color:#e8f0fb;-webkit-box-shadow:0 0 0 40px #0a1a33 inset}
+a{color:#5db2ff}
+/* derivacao ampliada do tracado salvo (clique na celula) */
+#leadZoomOverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:60;
+  display:flex;align-items:center;justify-content:center;padding:18px}
+#leadZoomOverlay.hidden{display:none}
+#leadZoomPanel{background:linear-gradient(180deg,#0a3563,#031831);height:calc(100dvh - 36px);
+  border-radius:14px;width:100%;padding:14px 16px 16px;color:#fff;display:flex;flex-direction:column}
+#leadZoomBar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+#leadZoomTitle{margin:0;font-size:20px}
+#leadZoomInfo{color:#cfe3ee;font-size:14px}
+#leadZoomClose{margin-left:auto}
+#leadZoomCanvas{width:100%;flex:1 1 auto;min-height:55dvh;display:block;background:#fff7f7;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 100 100"><polyline points="5,55 30,55 40,55 47,25 55,80 62,55 95,55" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+  <div>
+    <h1>ECG Gestão <span class="piloto">PILOTO</span></h1>
+    <div class="sub">Programa do Suporte, do Médico e da Administração — separado do programa da Unidade</div>
+  </div>
+  <div style="margin-left:auto" id="userbox" class="hidden">
+    <span id="username" class="mut"></span>
+    <button class="sec" onclick="logout()">Sair</button>
+  </div>
+</header>
+<div id="leadZoomOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="leadZoomTitle">
+  <section id="leadZoomPanel">
+    <div id="leadZoomBar">
+      <h2 id="leadZoomTitle">Derivação</h2>
+      <span id="leadZoomInfo"></span>
+      <button id="leadZoomClose" class="sec" onclick="closeLeadZoom()">Voltar</button>
+    </div>
+    <canvas id="leadZoomCanvas" width="1200" height="560"></canvas>
+  </section>
+</div>
+<main>
+  <section id="view-login" class="card" style="max-width:430px;margin:40px auto">
+    <h2 style="margin-top:0">Entrar — Suporte, Médico ou Administração</h2>
+    <label>Usuário interno</label>
+    <input id="login-user" autocomplete="username" placeholder="suporte, medico ou diretoria">
+    <label>Senha</label>
+    <input id="login-pass" type="password" autocomplete="current-password"
+           onkeydown="if(event.key==='Enter')login()">
+    <div style="margin-top:18px"><button onclick="login()" style="width:100%">Entrar</button></div>
+    <div id="login-err" class="err"></div>
+    <p class="mut">Este é o programa de gestão. Quem faz o exame é a
+       unidade, no programa da Unidade, com nome da unidade e senha da
+       unidade — aqui não entra login de unidade nem de funcionário do
+       cliente.</p>
+    <p class="mut">Acesso piloto para apresentação. Não usar com paciente
+       real fora de teste controlado e autorizado.</p>
+  </section>
+
+  <section id="view-gestao" class="hidden">
+    <nav class="tabs">
+      <button id="tab-painel" onclick="aba('painel')">Painel</button>
+      <button id="tab-alertas" onclick="aba('alertas')">Alertas</button>
+      <button id="tab-historico" onclick="aba('historico')">Histórico</button>
+      <button id="tab-remoto" onclick="aba('remoto')">Acesso Remoto</button>
+      <button id="tab-relatorios" onclick="aba('relatorios')">Relatórios</button>
+      <button id="tab-perfis" onclick="aba('perfis')">Perfis</button>
+      <span style="margin-left:auto"><button class="sec" onclick="atualizarTudo()">Atualizar</button></span>
+    </nav>
+
+    <div id="aba-painel">
+      <div class="grid" id="painelStats"></div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-top:0">Exames por unidade e dia</h3>
+        <div id="painelTabela" class="mut">Carregando…</div>
+        <p class="mut">Contagens sem dado de paciente. A unidade é quem
+           fez o exame (login da unidade), não um funcionário.</p>
+      </div>
+    </div>
+
+    <div id="aba-alertas" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Alertas — aparelho offline</h3>
+        <div id="alertasLista" class="mut">Carregando…</div>
+        <div class="row" style="margin-top:14px">
+          <button class="sec" onclick="enviarAlertas()">Enviar alerta offline</button>
+          <button class="sec" id="btnAtualizacaoMassa" onclick="atualizacaoMassa()">Atualização em massa preparada</button>
+        </div>
+        <p id="alertasMsg" class="mut"></p>
+      </div>
+    </div>
+
+    <div id="aba-historico" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Histórico de exames</h3>
+        <div class="row">
+          <input id="buscaHistorico" placeholder="Buscar por unidade, data ou situação"
+                 oninput="renderHistorico()" style="max-width:360px">
+          <span class="mut" id="historicoNota"></span>
+        </div>
+        <div id="historicoTabela" class="mut" style="margin-top:12px">Carregando…</div>
+      </div>
+      <div class="card hidden" id="exameBox">
+        <h3 style="margin-top:0">Exame <span id="exameId"></span></h3>
+        <div class="row" style="align-items:center;gap:16px;margin-bottom:10px">
+          <label style="display:inline-flex;gap:5px;align-items:center;margin:0;font-size:14px;color:var(--txt)"><input type="checkbox" id="gestaoFilter60" checked onchange="redesenharExameGestao()">Filtro 60Hz</label>
+          <label style="display:inline-flex;gap:5px;align-items:center;margin:0;font-size:14px;color:var(--txt)"><input type="checkbox" id="gestaoFilterMuscular" onchange="redesenharExameGestao()">Filtro Muscular</label>
+          <span class="mut" id="gestaoFilterInfo">Desmarque os dois para ver o traçado bruto, como foi registrado.</span>
+        </div>
+        <canvas id="exameCanvas" width="1000" height="360" style="width:100%;background:#000;border-radius:8px;cursor:zoom-in" title="Clique numa derivação para ver maior"></canvas>
+        <p class="mut" id="exameNota">Traçado do exame registrado. Este programa não interpreta o ECG nem assina laudo.</p>
+      </div>
+    </div>
+
+
+    <div id="aba-remoto" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Acesso remoto às unidades — Suporte</h3>
+        <p class="mut" id="remotoNota">Carregando…</p>
+        <div id="remotoUnidades" class="mut">Carregando…</div>
+        <p id="remotoMsg" class="mut"></p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Cadastrar / editar unidade de acesso remoto</h3>
+        <div class="row">
+          <input id="remotoCadUnidade" placeholder="Unidade (ex.: unidade3)" style="max-width:200px">
+          <input id="remotoCadEndereco" placeholder="Endereço de acesso (ex.: unidade3.ecg.local)" style="max-width:280px">
+          <input id="remotoCadIDRemoto" placeholder="ID RustDesk da unidade (área de trabalho inteira)" style="max-width:300px">
+          <select id="remotoCadModo" style="max-width:260px">
+            <option value="aprovacao">Aprovação na tela da unidade</option>
+            <option value="nao_supervisionado">Senha não supervisionada</option>
+          </select>
+          <input id="remotoCadSenha" type="password" placeholder="Senha não supervisionada (se for o modo)" style="max-width:280px">
+          <button onclick="salvarUnidadeRemota()">Salvar unidade</button>
+        </div>
+        <p class="mut">A senha fica guardada só com hash e nunca é mostrada.
+           Senha vazia ao editar mantém a atual. O ID RustDesk é o número
+           que aparece no RustDesk instalado no computador da unidade;
+           é ele que abre a área de trabalho inteira ao conectar. Na
+           unidade, o serviço em segundo plano inicia junto com o
+           Windows e mantém a tela remota disponível.</p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Registro de acessos remotos</h3>
+        <div id="remotoSessoes" class="mut">Carregando…</div>
+        <p class="mut">Toda tentativa fica registrada: quem do suporte,
+           unidade, modo, motivo, hora e resultado. Sem dado de paciente.</p>
+      </div>
+    </div>
+
+    <div id="aba-relatorios" class="hidden">
+      <div class="grid" id="relatorioStats"></div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="margin-top:0">Relatórios — Administração</h3>
+        <div class="row">
+          <button onclick="baixarRelatorioCSV()">Exportar CSV</button>
+          <span class="mut" id="relatorioNota"></span>
+        </div>
+        <div id="relatorioTabelas" class="mut" style="margin-top:12px">Carregando…</div>
+      </div>
+    </div>
+
+    <div id="aba-perfis" class="hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Perfis e o que cada um faz</h3>
+        <div id="perfisTabela" class="mut">Carregando…</div>
+        <p class="mut">A unidade entra só no programa da Unidade, com nome
+           da unidade e senha da unidade. Suporte, Médico e Administração
+           entram só neste programa de gestão.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+let me=null, historico=[];
+async function api(path,opts){
+  opts=opts||{}; opts.headers=Object.assign({"X-Piloto":"1"},opts.headers||{});
+  if(opts.body&&typeof opts.body!=="string"){opts.body=JSON.stringify(opts.body);
+    opts.headers["Content-Type"]="application/json";}
+  const r=await fetch(path,opts);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.error||("erro "+r.status));
+  return data;
+}
+function esc(s){return String(s||"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function fmtDate(iso){const d=new Date(iso);return isNaN(d)?esc(iso):d.toLocaleString("pt-BR");}
+const perfilNome={suporte:"Suporte",medico:"Médico",diretoria:"Administração",unidade:"Unidade"};
+async function login(){
+  try{
+    me=await api("/api/login",{method:"POST",body:{programa:"gestao",
+      username:document.getElementById("login-user").value,
+      password:document.getElementById("login-pass").value}});
+    enter();
+  }catch(e){document.getElementById("login-err").textContent=e.message;}
+}
+async function logout(){await api("/api/logout",{method:"POST",body:{}}).catch(()=>{});location.reload();}
+function enter(){
+  document.getElementById("view-login").classList.add("hidden");
+  document.getElementById("view-gestao").classList.remove("hidden");
+  document.getElementById("userbox").classList.remove("hidden");
+  document.getElementById("username").textContent=me.username+" ("+(perfilNome[me.role]||me.role)+") ";
+  /* medico nao ve alertas de aparelho nem atualizacao em massa */
+  if(me.role==="medico") document.getElementById("tab-alertas").classList.add("hidden");
+  /* acesso remoto e do Suporte; relatorios, Administracao e Suporte */
+  if(me.role!=="suporte") document.getElementById("tab-remoto").classList.add("hidden");
+  if(me.role==="medico") document.getElementById("tab-relatorios").classList.add("hidden");
+  if(me.role!=="suporte") document.getElementById("btnAtualizacaoMassa").classList.add("hidden");
+  aba("painel"); atualizarTudo();
+}
+function aba(nome){
+  for(const a of ["painel","alertas","historico","remoto","relatorios","perfis"]){
+    document.getElementById("aba-"+a).classList.toggle("hidden",a!==nome);
+    document.getElementById("tab-"+a).classList.toggle("on",a===nome);
+  }
+}
+async function atualizarTudo(){carregarPainel();carregarAlertas();carregarHistorico();carregarRemoto();carregarRelatorios();carregarPerfis();}
+async function carregarPainel(){
+  try{
+    const j=await api("/api/painel/resumo");
+    const st=j.por_status||{};
+    const card=(n,t)=>'<div class="stat"><b>'+n+'</b><span>'+t+'</span></div>';
+    document.getElementById("painelStats").innerHTML=
+      card(j.total||0,"exames registrados")+
+      card(st.aguardando_laudo||0,"aguardando laudo na plataforma")+
+      card(st.laudado||0,"laudados na plataforma")+
+      card((j.por_unidade_dia||[]).length,"unidade × dia com exame");
+    const linhas=j.por_unidade_dia||[];
+    document.getElementById("painelTabela").innerHTML=linhas.length?
+      "<table><tr><th>Unidade</th><th>Dia</th><th>Exames</th></tr>"+
+      linhas.map(x=>"<tr><td>"+esc(x.unidade)+"</td><td>"+esc(x.dia)+"</td><td><strong>"+x.exames+"</strong></td></tr>").join("")+"</table>"
+      :"Nenhum exame registrado ainda. Quando uma unidade registrar, aparece aqui.";
+  }catch(e){document.getElementById("painelTabela").textContent=e.message;}
+}
+async function carregarAlertas(){
+  if(me&&me.role==="medico")return;
+  try{
+    const a=await api("/api/suporte/alertas");
+    const lista=a.alertas||[];
+    document.getElementById("alertasLista").innerHTML=lista.length?
+      "<table><tr><th>Serviço/aparelho</th><th>Unidade</th><th>Último sinal</th><th>Sem sinal</th></tr>"+
+      lista.map(x=>"<tr><td>"+esc(x.agente)+"</td><td>"+esc(x.unidade)+"</td><td>"+fmtDate(x.ultimo_sinal)+
+        "</td><td><strong>"+Math.round(x.segundos_sem_sinal/60)+" min</strong></td></tr>").join("")+"</table>"
+      :"Nenhum aparelho offline agora.";
+  }catch(e){document.getElementById("alertasLista").textContent=e.message;}
+}
+async function enviarAlertas(){
+  try{await api("/api/suporte/alertas",{method:"POST",body:{}});
+    document.getElementById("alertasMsg").textContent="Alerta conferido/enviado (webhook do operador, se configurado).";
+    carregarAlertas();
+  }catch(e){document.getElementById("alertasMsg").textContent=e.message;}
+}
+async function atualizacaoMassa(){
+  try{const j=await api("/api/suporte/atualizacao-massa",{method:"POST",body:{}});
+    document.getElementById("alertasMsg").textContent="Atualização preparada avisada a "+(j.servicos_avisados||0)+" serviço(s), versão "+j.versao+".";
+  }catch(e){document.getElementById("alertasMsg").textContent=e.message;}
+}
+async function carregarHistorico(){
+  try{
+    const j=await api("/api/gestao/historico");
+    historico=j.exames||[];
+    document.getElementById("historicoNota").textContent=j.nota||"";
+    renderHistorico();
+  }catch(e){document.getElementById("historicoTabela").textContent=e.message;}
+}
+const statusNome={rascunho:"Rascunho",gravando:"Registrando…",
+  aguardando_laudo:"Aguardando laudo",laudado:"Laudado"};
+function renderHistorico(){
+  const q=(document.getElementById("buscaHistorico").value||"").trim().toLowerCase();
+  const lista=historico.filter(e=>!q||
+    (e.unidade+" "+e.created_at+" "+(statusNome[e.status]||e.status)).toLowerCase().includes(q));
+  if(!lista.length){
+    document.getElementById("historicoTabela").innerHTML=
+      "Nenhum exame no histórico ainda. Quando uma unidade registrar, aparece aqui.";
+    return;
+  }
+  const podeVer=me&&me.role==="medico";
+  document.getElementById("historicoTabela").innerHTML=
+    "<table><tr><th>Unidade</th><th>Registrado em</th><th>Situação</th><th>Envio</th><th>Aparelho</th>"+(podeVer?"<th></th>":"")+"</tr>"+
+    lista.map(e=>"<tr><td>"+esc(e.unidade)+"</td><td>"+fmtDate(e.recorded_at||e.created_at)+
+      '</td><td><span class="badge">'+esc(statusNome[e.status]||e.status)+"</span></td><td>"+
+      esc(e.envio_status||"—")+"</td><td>"+esc(e.agent_name||"—")+(e.simulated?" (simulador)":"")+"</td>"+
+      (podeVer?'<td><button class="sec" onclick="verExame(\''+esc(e.id)+'\')">Ver traçado</button></td>':"")+
+      "</tr>").join("")+"</table>";
+}
+
+// v0.19.0: filtro na visualizacao do tracado salvo, igual ao ao
+// vivo (notch 60 Hz + muscular 35 Hz + linha de base). So tela:
+// desmarcar os dois mostra o traçado bruto, como foi registrado,
+// e o arquivo .ecgpack nunca e alterado.
+function movingAverageCenteredJS(vals,win){
+  if(win<=1||!vals.length)return vals.slice();
+  if(win%2===0)win++;
+  const half=Math.floor(win/2),prefix=[0];
+  vals.forEach(v=>prefix.push(prefix[prefix.length-1]+v));
+  return vals.map((_,i)=>{
+    const lo=Math.max(0,i-half),hi=Math.min(vals.length,i+half+1);
+    return (prefix[hi]-prefix[lo])/(hi-lo);
+  });
+}
+function filterSavedLead(vals,rate,f60,fMuscular){
+  if(!f60&&!fMuscular)return vals; // bruto, como registrado
+  rate=rate||300;
+  let out=vals.slice();
+  if(f60)out=movingAverageCenteredJS(out,Math.round(rate/60));
+  if(fMuscular){
+    const win=Math.max(3,Math.round(rate/35));
+    out=movingAverageCenteredJS(movingAverageCenteredJS(out,win),win);
+  }
+  const base=movingAverageCenteredJS(out,Math.round(rate*0.8));
+  return out.map((v,i)=>v-base[i]);
+}
+function savedFilterLabel(f60,fMuscular){
+  if(f60&&fMuscular)return 'com filtro 60Hz e Muscular';
+  if(f60)return 'com filtro 60Hz';
+  if(fMuscular)return 'com filtro Muscular';
+  return 'traçado bruto, sem filtro';
+}
+let exameViewAtual=null;
+function redesenharExameGestao(){if(exameViewAtual)desenhar(exameViewAtual);}
+async function verExame(id){
+  try{
+    const j=await api("/api/gestao/exames/"+encodeURIComponent(id)+"/ver");
+    document.getElementById("exameBox").classList.remove("hidden");
+    document.getElementById("exameId").textContent="· "+(j.exam.unidade||"")+" · "+fmtDate(j.exam.recorded_at||j.exam.created_at);
+    exameViewAtual=j.view;
+    // padrao do tracado salvo: somente 60Hz; muscular desativado
+    document.getElementById("gestaoFilter60").checked=true;
+    document.getElementById("gestaoFilterMuscular").checked=false;
+    desenhar(j.view);
+  }catch(e){alert(e.message);}
+}
+function desenhar(view){
+  const info=document.getElementById("gestaoFilterInfo");
+  if(info)info.textContent="Visualizando "+savedFilterLabel(
+    document.getElementById("gestaoFilter60").checked,
+    document.getElementById("gestaoFilterMuscular").checked)+
+    ". Desmarque os dois para ver o bruto; o arquivo não é alterado.";
+  const cv=document.getElementById("exameCanvas"),ctx=cv.getContext("2d");
+  ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+  const rec=view&&view.records&&view.records[0];
+  if(!rec||!rec.leads){document.getElementById("exameNota").textContent="Exame ainda sem traçado registrado.";return;}
+  const leads=(rec.lead_order||Object.keys(rec.leads)).slice(0,12),cols=4,rows=3;
+  const cw=cv.width/cols,ch=cv.height/rows;
+  ctx.strokeStyle="#fff";ctx.fillStyle="#9fc1ee";ctx.font="13px system-ui";
+  leads.forEach((nome,i)=>{
+    const pts=filterSavedLead(rec.leads[nome]||[],
+      rec.sampling_rate_hz||rec.view_rate_hz,
+      document.getElementById("gestaoFilter60").checked,
+      document.getElementById("gestaoFilterMuscular").checked),
+      x0=(i%cols)*cw,y0=Math.floor(i/cols)*ch;
+    ctx.fillText(nome,x0+8,y0+16);
+    if(pts.length<2)return;
+    let mn=Math.min(...pts),mx=Math.max(...pts);if(mx-mn<1){mx+=1;mn-=1;}
+    ctx.beginPath();
+    pts.forEach((v,k)=>{
+      const x=x0+6+(cw-12)*k/(pts.length-1);
+      const y=y0+ch-8-(ch-30)*(v-mn)/(mx-mn);
+      k?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  });
+}
+
+// derivacao ampliada do tracado salvo: clique numa celula do
+// exame abre grande, com os filtros marcados (padrao so 60Hz)
+let savedLeadZoom=null;
+function closeLeadZoom(){
+  savedLeadZoom=null;
+  document.getElementById("leadZoomOverlay").classList.add("hidden");
+}
+function openSavedLeadZoom(nome){
+  const rec=exameViewAtual&&exameViewAtual.records&&exameViewAtual.records[0];
+  if(!rec||!rec.leads||!rec.leads[nome])return;
+  const f60=document.getElementById("gestaoFilter60").checked;
+  const fm=document.getElementById("gestaoFilterMuscular").checked;
+  const rate=rec.sampling_rate_hz||rec.view_rate_hz||300;
+  savedLeadZoom={name:nome,rate:rate,f60:f60,fMuscular:fm,
+    countsPerMV:rec.counts_per_mv||200,
+    duration:rec.duration_seconds||((rec.leads[nome]||[]).length/rate),
+    vals:filterSavedLead(rec.leads[nome]||[],rate,f60,fm)};
+  const label=({D1:"DI",D2:"DII",D3:"DIII",AVR:"aVR",AVL:"aVL",AVF:"aVF"})[nome]||nome;
+  document.getElementById("leadZoomTitle").textContent="Derivação "+label+" · exame registrado";
+  document.getElementById("leadZoomOverlay").classList.remove("hidden");
+  drawSavedLeadZoom();requestAnimationFrame(drawSavedLeadZoom);
+  document.getElementById("leadZoomClose").focus();
+}
+function drawSavedLeadZoom(){
+  const z=savedLeadZoom;if(!z)return;
+  const cv=document.getElementById("leadZoomCanvas");
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv.clientWidth&&cv.clientHeight){
+    cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);
+  }
+  const ctx=cv.getContext("2d"),w=cv.width,h=cv.height;
+  const dur=Math.max(1,z.duration||10);
+  const pxPerMm=Math.min(w/(dur*25),h/60);
+  const pxPerCount=pxPerMm*10/z.countsPerMV;
+  ctx.fillStyle="#fff7f7";ctx.fillRect(0,0,w,h);
+  ctx.lineWidth=1;
+  for(let x=0,i=0;x<=w;x+=pxPerMm,i++){ctx.strokeStyle=i%5===0?"#e88f8f":"#f6caca";
+    ctx.beginPath();ctx.moveTo(x+0.5,0);ctx.lineTo(x+0.5,h);ctx.stroke();}
+  for(let y=h/2,i=0;y>=-pxPerMm;y-=pxPerMm,i++){ctx.strokeStyle=i%5===0?"#e88f8f":"#f6caca";
+    ctx.beginPath();ctx.moveTo(0,y+0.5);ctx.lineTo(w,y+0.5);ctx.stroke();
+    if(y!==h/2){ctx.beginPath();ctx.moveTo(0,h-y+0.5);ctx.lineTo(w,h-y+0.5);ctx.stroke();}}
+  const vals=z.vals,sorted=vals.slice().sort((a,b)=>a-b);
+  const base=sorted.length?sorted[Math.floor(sorted.length/2)]:0;
+  document.getElementById("leadZoomInfo").textContent=
+    dur.toFixed(1).replace(".",",")+" s · 25 mm/s · 10 mm/mV · grade 1/5 mm · "+
+    savedFilterLabel(z.f60,z.fMuscular);
+  if(vals.length<2)return;
+  const stride=Math.max(1,Math.floor(vals.length/w));
+  ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  ctx.strokeStyle="#111";ctx.lineWidth=2;ctx.beginPath();
+  let first=true;
+  for(let i=0;i<vals.length;i+=stride){
+    const x=8+(w-16)*i/(vals.length-1);
+    let y=h/2-(vals[i]-base)*pxPerCount;
+    y=Math.max(2,Math.min(h-2,y));
+    first?ctx.moveTo(x,y):ctx.lineTo(x,y);first=false;
+  }
+  ctx.stroke();ctx.restore();
+}
+document.getElementById("exameCanvas").addEventListener("click",ev=>{
+  const rec=exameViewAtual&&exameViewAtual.records&&exameViewAtual.records[0];
+  if(!rec)return;
+  const cv=document.getElementById("exameCanvas"),r=cv.getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  const x=(ev.clientX-r.left)*cv.width/r.width,y=(ev.clientY-r.top)*cv.height/r.height;
+  const col=Math.min(3,Math.floor(x/(cv.width/4)));
+  const row=Math.min(2,Math.floor(y/(cv.height/3)));
+  const leads=(rec.lead_order||Object.keys(rec.leads)).slice(0,12);
+  const nome=leads[row*4+col];
+  if(nome)openSavedLeadZoom(nome);
+});
+document.getElementById("leadZoomOverlay").addEventListener("click",ev=>{
+  if(ev.target===document.getElementById("leadZoomOverlay"))closeLeadZoom();
+});
+document.addEventListener("keydown",ev=>{
+  if(ev.key==="Escape")closeLeadZoom();
+});
+window.addEventListener("resize",()=>{if(savedLeadZoom)drawSavedLeadZoom();});
+
+const remotoModoNome={aprovacao:"Aprovação na unidade",nao_supervisionado:"Senha não supervisionada"};
+const remotoStatusNome={aguardando_aprovacao:"Aguardando aprovação",autorizada:"Autorizada",
+  recusada:"Recusada",encerrada:"Encerrada",expirada:"Expirada"};
+function remotoPresenca(u){
+  if(u.online)return '<span style="color:#35d07f;font-weight:700">● online</span>'+
+    '<br><span class="mut">serviço em segundo plano'+(u.simulado?' (simulador de teste)':'')+
+    (u.iniciar_conhecido?(u.iniciar_com_windows?' · inicia com o Windows':' · NÃO inicia com o Windows'):'')+
+    (u.tela_remota_disponivel?' · tela remota disponível':' · RustDesk não encontrado na unidade')+'</span>';
+  return '<span style="color:#ff5964;font-weight:700">● offline</span>'+
+    (u.ultimo_sinal?'<br><span class="mut">último sinal '+fmtDate(u.ultimo_sinal)+'</span>'
+      :'<br><span class="mut">serviço em segundo plano sem sinal</span>');
+}
+async function carregarRemoto(){
+  if(!me||me.role!=="suporte")return;
+  // preserva senha/motivo digitados na atualizacao automatica
+  const digitado={};
+  document.querySelectorAll('#remotoUnidades input').forEach(el=>{digitado[el.id]=el.value;});
+  try{
+    const j=await api("/api/gestao/remoto");
+    document.getElementById("remotoNota").textContent=j.nota||"";
+    const unidades=j.unidades||[];
+    document.getElementById("remotoUnidades").innerHTML=unidades.length?
+      "<table><tr><th>Unidade</th><th>Presença</th><th>Endereço / ID remoto</th><th>Modo de entrada</th><th>Senha</th><th>Motivo do acesso</th><th></th></tr>"+
+      unidades.map(u=>"<tr><td><strong>"+esc(u.unidade)+"</strong>"+(u.ativo?"":" (desativada)")+
+        "</td><td>"+remotoPresenca(u)+"</td><td>"+esc(u.endereco)+
+        (u.id_remoto?'<br><span class="mut">ID RustDesk '+esc(u.id_remoto)+'</span>':'<br><span class="mut">sem ID RustDesk cadastrado</span>')+
+        "</td><td>"+esc(remotoModoNome[u.modo]||u.modo)+"</td><td>"+
+        (u.modo==="nao_supervisionado"
+          ?'<input type="password" id="remotoSenha-'+esc(u.unidade)+'" placeholder="senha da unidade" style="max-width:170px">'
+          :'<span class="mut">a unidade aprova na tela</span>')+
+        '</td><td><input id="remotoMotivo-'+esc(u.unidade)+'" placeholder="ex.: aparelho offline" style="max-width:190px"></td>'+
+        '<td><button onclick="solicitarRemoto(\''+esc(u.unidade)+'\')"'+(u.ativo?"":" disabled")+">"+
+        (u.modo==="nao_supervisionado"?"Acessar com senha":"Solicitar acesso")+"</button></td></tr>").join("")+"</table>"
+      :"Nenhuma unidade cadastrada para acesso remoto ainda.";
+    document.querySelectorAll('#remotoUnidades input').forEach(el=>{
+      if(digitado[el.id]!==undefined)el.value=digitado[el.id];});
+    const sessoes=j.sessoes||[];
+    document.getElementById("remotoSessoes").innerHTML=sessoes.length?
+      "<table><tr><th>Quando</th><th>Unidade</th><th>Suporte</th><th>Modo</th><th>Motivo</th><th>Resultado</th><th></th></tr>"+
+      sessoes.map(x=>"<tr><td>"+fmtDate(x.solicitada_em)+"</td><td>"+esc(x.unidade)+"</td><td>"+
+        esc(x.suporte)+"</td><td>"+esc(remotoModoNome[x.modo]||x.modo)+"</td><td>"+esc(x.motivo||"—")+
+        '</td><td><span class="badge">'+esc(remotoStatusNome[x.status]||x.status)+"</span> "+
+        '<span class="mut">'+esc(x.detalhe||"")+"</span></td><td>"+
+        (x.status==="autorizada"
+          ?'<button onclick="conectarRemoto(\''+esc(x.id)+'\')">Conectar — área de trabalho inteira</button> ':"")+
+        ((x.status==="autorizada"||x.status==="aguardando_aprovacao")
+          ?'<button class="sec" onclick="encerrarRemoto(\''+esc(x.id)+'\')">Encerrar</button>':"")+
+        "</td></tr>").join("")+"</table>"
+      :"Nenhum acesso remoto registrado ainda.";
+  }catch(e){document.getElementById("remotoUnidades").textContent=e.message;}
+}
+async function conectarRemoto(sessaoId){
+  try{
+    const j=await api("/api/gestao/remoto/conectar",{method:"POST",body:{sessao_id:sessaoId}});
+    document.getElementById("remotoMsg").textContent=j.nota||"Abrindo a área de trabalho inteira da unidade…";
+    window.location.href=j.url;
+    setTimeout(carregarRemoto,1500);
+  }catch(e){document.getElementById("remotoMsg").textContent=e.message;}
+}
+// presenca online/offline atualizando sozinha com a aba aberta
+setInterval(()=>{
+  const abaRemoto=document.getElementById("aba-remoto");
+  if(me&&me.role==="suporte"&&abaRemoto&&!abaRemoto.classList.contains("hidden"))carregarRemoto();
+},5000);
+async function solicitarRemoto(unidade){
+  const senhaEl=document.getElementById("remotoSenha-"+unidade);
+  const motivoEl=document.getElementById("remotoMotivo-"+unidade);
+  try{
+    const j=await api("/api/gestao/remoto/solicitar",{method:"POST",body:{
+      unidade:unidade,senha:senhaEl?senhaEl.value:"",motivo:motivoEl?motivoEl.value:""}});
+    const st=j.sessao.status;
+    document.getElementById("remotoMsg").textContent=
+      st==="autorizada"
+        ?"Acesso a "+unidade+" autorizado e registrado. Clique em Conectar — área de trabalho inteira, no registro abaixo."
+        :"Pedido enviado para "+unidade+": aguardando aprovação na tela da unidade (vale 5 minutos).";
+    if(senhaEl)senhaEl.value="";
+    carregarRemoto();
+  }catch(e){
+    document.getElementById("remotoMsg").textContent=e.message;
+    carregarRemoto();
+  }
+}
+async function encerrarRemoto(id){
+  try{await api("/api/gestao/remoto/sessoes/"+encodeURIComponent(id)+"/encerrar",{method:"POST",body:{}});
+    document.getElementById("remotoMsg").textContent="Sessão encerrada e registrada.";
+    carregarRemoto();
+  }catch(e){document.getElementById("remotoMsg").textContent=e.message;}
+}
+async function salvarUnidadeRemota(){
+  try{
+    await api("/api/gestao/remoto/unidades",{method:"POST",body:{
+      unidade:document.getElementById("remotoCadUnidade").value,
+      endereco:document.getElementById("remotoCadEndereco").value,
+      id_remoto:document.getElementById("remotoCadIDRemoto").value,
+      modo:document.getElementById("remotoCadModo").value,
+      senha:document.getElementById("remotoCadSenha").value,ativo:true}});
+    document.getElementById("remotoCadSenha").value="";
+    document.getElementById("remotoMsg").textContent="Unidade de acesso remoto salva.";
+    carregarRemoto();
+  }catch(e){document.getElementById("remotoMsg").textContent=e.message;}
+}
+async function carregarRelatorios(){
+  if(!me||me.role==="medico")return;
+  try{
+    const j=await api("/api/gestao/relatorios");
+    const card=(n,t)=>'<div class="stat"><b>'+n+'</b><span>'+t+'</span></div>';
+    document.getElementById("relatorioStats").innerHTML=
+      card(j.exames_total||0,"exames registrados")+
+      card(j.remoto_total||0,"acessos remotos registrados")+
+      card(j.alertas_offline||0,"aparelhos offline agora")+
+      card((j.exames_por_unidade||[]).length,"unidades com exame");
+    document.getElementById("relatorioNota").textContent=j.nota||"";
+    const tabela=(titulo,linhas)=>"<h4>"+titulo+"</h4>"+(linhas&&linhas.length?
+      "<table><tr><th>Chave</th><th>Total</th></tr>"+
+      linhas.map(x=>"<tr><td>"+esc(x.chave)+"</td><td><strong>"+x.total+"</strong></td></tr>").join("")+"</table>"
+      :'<p class="mut">Sem registros ainda.</p>');
+    document.getElementById("relatorioTabelas").innerHTML=
+      tabela("Exames por unidade",j.exames_por_unidade)+
+      tabela("Exames por mês",j.exames_por_mes)+
+      tabela("Exames por dia",j.exames_por_dia)+
+      tabela("Exames por situação",j.exames_por_status)+
+      tabela("Exames por envio",j.exames_por_envio)+
+      tabela("Acessos remotos por unidade",j.remoto_por_unidade)+
+      tabela("Acessos remotos por suporte",j.remoto_por_suporte)+
+      tabela("Acessos remotos por resultado",j.remoto_por_status)+
+      tabela("Acessos remotos por modo",j.remoto_por_modo);
+  }catch(e){document.getElementById("relatorioTabelas").textContent=e.message;}
+}
+function baixarRelatorioCSV(){
+  const a=document.createElement("a");
+  a.href="/api/gestao/relatorios?formato=csv";
+  a.download="relatorio-ecg-gestao.csv";
+  document.body.appendChild(a);a.click();a.remove();
+}
+async function carregarPerfis(){
+  try{
+    const j=await api("/api/gestao/perfis");
+    const contas=j.contas||[];
+    document.getElementById("perfisTabela").innerHTML=
+      "<table><tr><th>Perfil</th><th>Programa</th><th>O que faz</th></tr>"+
+      (j.perfis||[]).map(p=>"<tr><td><strong>"+esc(p.nome)+"</strong></td><td>"+esc(p.programa)+
+        "</td><td>"+esc(p.faz)+"</td></tr>").join("")+"</table>"+
+      (contas.length?"<h4>Contas cadastradas</h4><table><tr><th>Conta</th><th>Perfil</th><th>Unidade</th></tr>"+
+        contas.map(c=>"<tr><td>"+esc(c.username)+"</td><td>"+esc(perfilNome[c.role]||c.role)+
+          "</td><td>"+esc(c.unidade||"—")+"</td></tr>").join("")+"</table>"
+        :"<p>Lista de contas visível só para Suporte e Administração.</p>");
+  }catch(e){document.getElementById("perfisTabela").textContent=e.message;}
+}
+/* ja logado (sessao valida de gestao): entra direto */
+(async()=>{try{const eu=await api("/api/eu");
+  if(["suporte","medico","diretoria"].includes(eu.role)){me=eu;enter();}
+}catch(e){}})();
+</script>
+</body>
+</html>

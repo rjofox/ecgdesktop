@@ -72,11 +72,17 @@ type Config struct {
 	BackupEnabled *bool  `json:"backup_enabled,omitempty"`
 	BackupFolder  string `json:"backup_folder,omitempty"`
 	// v0.13.0: unidade, impressora da unidade e modo quiosque
-	UnitName     string `json:"unit_name,omitempty"`
-	PrinterName  string `json:"printer_name,omitempty"`
-	KioskEnabled *bool  `json:"kiosk_enabled,omitempty"`
-	KioskPINHash string `json:"kiosk_pin_hash,omitempty"`
-	KioskPIN     string `json:"kiosk_pin,omitempty"` // so entrada da tela, nunca gravado
+	UnitName string `json:"unit_name,omitempty"`
+	// v0.19.2: logotipo opcional da unidade (data URL PNG/JPG
+	// pequeno), mostrado no topo e na impressao; vazio = sem logo.
+	// Na resposta da tela vai so unit_logo_set (sem a imagem).
+	UnitLogoDataURL string `json:"unit_logo_data_url,omitempty"`
+	UnitLogoSet     bool   `json:"unit_logo_set,omitempty"`
+	UnitLogoClear   bool   `json:"unit_logo_clear,omitempty"`
+	PrinterName     string `json:"printer_name,omitempty"`
+	KioskEnabled    *bool  `json:"kiosk_enabled,omitempty"`
+	KioskPINHash    string `json:"kiosk_pin_hash,omitempty"`
+	KioskPIN        string `json:"kiosk_pin,omitempty"` // so entrada da tela, nunca gravado
 	// v0.16.0 layout exato da imagem: medico responsavel exibido no
 	// topo (configurado pelo operador, nunca inventado) e parametros
 	// de exibicao/filtros do rodape, persistidos
@@ -98,14 +104,14 @@ type Config struct {
 }
 
 type Patient struct {
-	ID                string `json:"id,omitempty"` // ID do paciente na unidade (cadastro)
-	RequestingDoctor  string `json:"requesting_doctor,omitempty"`
-	Indication        string `json:"indication,omitempty"`
-	Name      string `json:"name,omitempty"`
-	CPF       string `json:"cpf,omitempty"` // opcional, com mascara 000.000.000-00
-	BirthDate string `json:"birth_date,omitempty"`
-	Sex       string `json:"sex,omitempty"`
-	Note      string `json:"note,omitempty"` // nota do exame (medicacao/informacoes)
+	ID               string `json:"id,omitempty"` // ID do paciente na unidade (cadastro)
+	RequestingDoctor string `json:"requesting_doctor,omitempty"`
+	Indication       string `json:"indication,omitempty"`
+	Name             string `json:"name,omitempty"`
+	CPF              string `json:"cpf,omitempty"` // opcional, com mascara 000.000.000-00
+	BirthDate        string `json:"birth_date,omitempty"`
+	Sex              string `json:"sex,omitempty"`
+	Note             string `json:"note,omitempty"` // nota do exame (medicacao/informacoes)
 }
 
 type Record struct {
@@ -250,6 +256,7 @@ func main() {
 	})
 	mux.HandleFunc("/layout-exato.js", handleLayoutExatoJS)
 	mux.HandleFunc("/api/config", handleConfig)
+	mux.HandleFunc("/api/unidade/logo", handleUnitLogo)
 	mux.HandleFunc("/api/api/test", handleAPITest)
 	mux.HandleFunc("/api/api/status", handleAPIStatus)
 	mux.HandleFunc("/api/api/resend", handleAPIResend)
@@ -274,6 +281,8 @@ func main() {
 	mux.HandleFunc("/api/dynamis/records/view", handleViewRecord)
 	mux.HandleFunc("/api/dynamis/records/save", handleSaveExam)
 	mux.HandleFunc("/api/print/pdf", handlePrintPDF)
+	mux.HandleFunc("/api/impressoras", handlePrinters)
+	mux.HandleFunc("/api/impressoras/testar", handlePrinterTest)
 	mux.HandleFunc("/api/dynamis/record/download", handleDynamisRecordDownload)
 	mux.HandleFunc("/api/dynamis/replay", handleDynamisReplay)
 	mux.HandleFunc("/api/dynamis/diaglog", handleDynamisDiagLog)
@@ -412,6 +421,9 @@ func publicConfig() Config {
 	out.APITokenSet = cfg.APITokenProtected != ""
 	out.KioskPIN = ""
 	out.KioskPINHash = ""
+	out.UnitLogoSet = unitLogoSet()
+	out.UnitLogoDataURL = ""
+	out.UnitLogoClear = false
 	return out
 }
 
@@ -471,6 +483,21 @@ func handleConfig(w http.ResponseWriter, r *http.Request) {
 		next.KioskPINHash = cfg.KioskPINHash
 	}
 	next.KioskPIN = ""
+	// logotipo da unidade: vazio mantem o guardado, clear remove,
+	// data URL novo e validado (PNG/JPG ate 512 KB)
+	if next.UnitLogoClear {
+		next.UnitLogoDataURL = ""
+	} else if strings.TrimSpace(next.UnitLogoDataURL) != "" {
+		if _, _, _, err := decodeUnitLogo(next.UnitLogoDataURL); err != nil {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
+	} else {
+		next.UnitLogoDataURL = cfg.UnitLogoDataURL
+	}
+	next.UnitLogoClear = false
+	next.UnitLogoSet = false
+	next.UnitName = strings.TrimSpace(next.UnitName)
 	normalizeDisplayConfig(&next)
 	cfg = next
 	if cfg.OutputFolder == "" {

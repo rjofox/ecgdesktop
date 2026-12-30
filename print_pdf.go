@@ -235,6 +235,10 @@ func printHeaderLines(patient Patient, rec *pendingRecord) (title string, lines 
 		note := strings.Join(strings.Fields(patient.Note), " ")
 		lines = append(lines, "Nota: "+note)
 	}
+	// cadastro da unidade no cabecalho da impressao (v0.19.2)
+	if unit := strings.TrimSpace(cfg.UnitName); unit != "" {
+		return "ECG — " + unit, lines
+	}
 	return "ECG", lines
 }
 
@@ -264,6 +268,35 @@ func buildPrintPDFInternal(patient Patient, rec *pendingRecord, img image.Image,
 	if err != nil {
 		return nil, err
 	}
+	// logotipo da unidade, se cadastrado (v0.19.2): RGB sobre
+	// fundo branco (transparencia do PNG nao vira preto)
+	logoImg, hasLogo := unitLogoImage()
+	var logoStream []byte
+	var logoW, logoH int
+	if hasLogo {
+		lb := logoImg.Bounds()
+		logoW, logoH = lb.Dx(), lb.Dy()
+		lrgb := make([]byte, 0, logoW*logoH*3)
+		for y := lb.Min.Y; y < lb.Max.Y; y++ {
+			for x := lb.Min.X; x < lb.Max.X; x++ {
+				r, g, bl, a := logoImg.At(x, y).RGBA()
+				// compoe sobre branco usando o alfa
+				inv := 0xffff - a
+				lrgb = append(lrgb,
+					byte(((r+inv)>>8)&0xff), byte(((g+inv)>>8)&0xff), byte(((bl+inv)>>8)&0xff))
+			}
+		}
+		logoStream, err = flateCompress(lrgb)
+		if err != nil {
+			return nil, err
+		}
+	}
+	// numero do objeto do logo: depois dos objetos do anexo
+	// (8,9,10 quando ha anexo), antes do Info
+	logoObj := 8
+	if att != nil {
+		logoObj = 11
+	}
 
 	// geometria: margem de 24 pt (~8,5 mm); cabecalho no topo;
 	// imagem encaixada no espaco restante mantendo a proporcao.
@@ -290,6 +323,14 @@ func buildPrintPDFInternal(patient Patient, rec *pendingRecord, img image.Image,
 	// linha fina separando cabecalho da folha
 	y -= 6
 	fmt.Fprintf(&content, "0.75 g %.2f %.2f m %.2f %.2f l 0.7 w S\n", margin, y, pdfPageW-margin, y)
+	if hasLogo {
+		// logo no topo direito do cabecalho, sem passar de
+		// 150x46 pt, mantendo a proporcao
+		ls := math.Min(150.0/float64(logoW), 46.0/float64(logoH))
+		lw, lh := float64(logoW)*ls, float64(logoH)*ls
+		fmt.Fprintf(&content, "q %.2f 0 0 %.2f %.2f %.2f cm /ImLogo Do Q\n",
+			lw, lh, pdfPageW-margin-lw, pdfPageH-margin-lh)
+	}
 	// imagem da folha
 	fmt.Fprintf(&content, "q %.2f 0 0 %.2f %.2f %.2f cm /Im1 Do Q\n", drawW, drawH, drawX, drawY)
 	contentStream, err := flateCompress(content.Bytes())
@@ -309,8 +350,9 @@ func buildPrintPDFInternal(patient Patient, rec *pendingRecord, img image.Image,
 		{body: []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")},
 		{body: []byte(fmt.Sprintf(
 			"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] "+
-				"/Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 6 0 R >> >> "+
-				"/Contents 7 0 R >>", pdfPageW, pdfPageH))},
+				"/Resources << /Font << /F1 4 0 R /F2 5 0 R >> /XObject << /Im1 6 0 R%s >> >> "+
+				"/Contents 7 0 R >>", pdfPageW, pdfPageH,
+			map[bool]string{true: fmt.Sprintf(" /ImLogo %d 0 R", logoObj), false: ""}[hasLogo]))},
 		{body: []byte("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")},
 		{body: []byte("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")},
 		{
@@ -330,6 +372,14 @@ func buildPrintPDFInternal(patient Patient, rec *pendingRecord, img image.Image,
 			return nil, err
 		}
 		objects = append(objects, attObjects...)
+	}
+	if hasLogo {
+		objects = append(objects, pdfObject{
+			dict: fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d "+
+				"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>",
+				logoW, logoH, len(logoStream)),
+			stream: logoStream,
+		})
 	}
 	objects = append(objects,
 		pdfObject{body: []byte(fmt.Sprintf(

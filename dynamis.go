@@ -1599,6 +1599,8 @@ func (c *dynCapture) status() map[string]any {
 	st["disk_free_bytes"] = diskFreeBytes()
 	st["output_folder"] = cfg.OutputFolder
 	st["unit_name"] = cfg.UnitName
+	st["unit_logo_set"] = unitLogoSet()
+	st["unit_logo_version"] = unitLogoVersion()
 	st["doctor_name"] = cfg.DoctorName
 	st["doctor_crm"] = cfg.DoctorCRM
 	return st
@@ -2263,11 +2265,11 @@ type dynRecordPatient struct {
 	ID               string `json:"id"`
 	RequestingDoctor string `json:"requesting_doctor"`
 	Indication       string `json:"indication"`
-	Name      string `json:"name"`
-	CPF       string `json:"cpf"`
-	BirthDate string `json:"birth_date"`
-	Sex       string `json:"sex"`
-	Note      string `json:"note"`
+	Name             string `json:"name"`
+	CPF              string `json:"cpf"`
+	BirthDate        string `json:"birth_date"`
+	Sex              string `json:"sex"`
+	Note             string `json:"note"`
 }
 
 func cleanPatientField(s string, maxRunes int) string {
